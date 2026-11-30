@@ -39,8 +39,9 @@ def ref_cards():
     out+=f'''<figure class="ref todo"><div class="ph">reference image</div><figcaption><b>{s}</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure>'''
   return out
 def form(imgs,key):
-  if not imgs: return f'<div class="todo-box">Static specimen to export: {key} 0 → 1</div>'
-  return '<div class="strip">'+''.join(f'<figure><img loading="lazy" src="assets/print/{i}.svg" alt="{i}"><figcaption>{i.split("_",1)[1].replace("_"," ")}</figcaption></figure>' for i in imgs)+'</div>'
+  fx=f'<div class="fx" data-fx="{key}"></div>'
+  if not imgs: return fx
+  return fx+'<div class="strip print-only">'+''.join(f'<figure><img loading="lazy" src="assets/print/{i}.svg" alt="{i}"><figcaption>{i.split("_",1)[1].replace("_"," ")}</figcaption></figure>' for i in imgs)+'</div>'
 
 toc=''; chapters=''
 for pn,pname,pline,chs in parts:
@@ -54,7 +55,7 @@ for pn,pname,pline,chs in parts:
 <div class="claim"><div><h4>In sound</h4><p>{sound}</p></div><div><h4>In type</h4><p>{type_}</p></div><div><h4>Element doing the most work</h4><p class="el">{el}</p></div></div>
 <h4 class="blk">References</h4>
 {SPREADS[key] if key in SPREADS else '<div class="refs">'+ref_cards()+'</div>'}
-<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<h4 class="blk">Form <small>one word, one parameter, moved by the action that changes it in the build</small></h4>
 {form(imgs,key)}
 <div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>
 <div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">{''.join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))}</div></div></div>
@@ -118,7 +119,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}th,td{{text-align:lef
 h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px 0 12px;font-weight:600}}h4.blk small{{font-weight:normal;color:var(--mute);text-transform:none;letter-spacing:0;margin-left:8px}}
 .refs{{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}}.ref{{margin:0}}.ref .ph{{aspect-ratio:4/3;border:1px dashed var(--todo);display:flex;align-items:center;justify-content:center;color:var(--todo);font-size:12px}}
 .ref figcaption{{font-size:13px;margin-top:8px}}.ref figcaption b{{display:block}}.todo-t{{color:var(--todo)}}
-.strip{{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}}.strip figure{{margin:0;flex:0 0 200px;background:#fff;border:1px solid var(--line);padding:8px}}.strip img{{width:100%;display:block}}.strip figcaption{{font-size:11px;color:var(--mute);margin-top:4px}}
+.fx{{background:#fff;border:1px solid var(--line);margin-bottom:10px}}.fx-cv{{display:block;width:100%;height:220px;cursor:crosshair;touch-action:none}}.fx-bar{{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px}}.fx-act{{flex:1 1 320px;color:var(--mute)}}.fx-act b{{color:var(--ink);font-weight:600;margin-right:10px;letter-spacing:.04em;text-transform:uppercase;font-size:12px}}.fx-sl{{display:flex;align-items:center;gap:8px;color:var(--mute)}}.fx-sl input{{width:140px;accent-color:#111}}.fx-v{{font-variant-numeric:tabular-nums;width:2.6em}}.fx-snd,.fx-tg{{font:inherit;font-size:12px;background:none;border:1px solid var(--ink);padding:4px 10px;cursor:pointer;letter-spacing:.04em}}.fx-snd[aria-pressed=true]{{background:#111;color:#fff}}.fx-viz{{width:160px;height:36px}}.print-only{{display:none}}.strip{{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}}.strip figure{{margin:0;flex:0 0 200px;background:#fff;border:1px solid var(--line);padding:8px}}.strip img{{width:100%;display:block}}.strip figcaption{{font-size:11px;color:var(--mute);margin-top:4px}}
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}.seq{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
 .todo-box{{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}}.todo-box.sm{{min-height:110px}}
 {SPCSS}
@@ -131,7 +132,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
 @media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
-@media print{{body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}.chapter{{display:block!important}}.ch-tabs{{display:none}}}}
+@media print{{.print-only{{display:flex!important}}.fx{{display:none}}body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}.chapter{{display:block!important}}.ch-tabs{{display:none}}}}
 </style></head><body>
 <nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
 <main id="top">
@@ -212,7 +213,7 @@ function step(){{im[i].classList.remove('on');i=(i+1)%im.length;im[i].classList.
 setTimeout(step,1200);}})();
 document.querySelectorAll('.gl-tabs button').forEach(function(b){{b.onclick=function(){{document.querySelectorAll('.gl-tabs button').forEach(function(x){{x.classList.toggle('on',x===b);}});document.getElementById('glyphImg').src='assets/glyphs/glyphs_'+b.dataset.g+'.svg';document.getElementById('glyphCap').textContent=b.dataset.cap;}};}});
 </script>
-{SPJS}<script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script>
+{SPJS}<script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script><script src="assets/form-fx.js"></script>
 <script>
 (function(){{
 var W=window.Whisper,cv=document.getElementById('heroCv'),st=document.getElementById('heroState');
