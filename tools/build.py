@@ -68,7 +68,8 @@ overview_rows=''
 for pn,pname,pline,chs in parts:
   for n,name,zh,sound,type_,key,imgs,el,build in chs:
     f='●' if imgs else '○'
-    overview_rows+=f'<tr><td>{n}</td><td><a href="#ch-{key}">{name}</a></td><td>{pname}</td><td>○</td><td>{f}</td><td>○</td><td>○</td></tr>'
+    r='●' if key in SPREADS else '○'
+    overview_rows+=f'<tr><td>{n}</td><td><a href="#ch-{key}">{name}</a></td><td>{pname}</td><td>{r}</td><td>{f}</td><td>○</td><td>○</td></tr>'
 
 lexicon=[('Tap send','Set a thought down beside you; the AI stays quiet.','Full voice, filled dots, near you'),
 ('Hold send','Say it aloud and ask for a response.','Fragment moves to the center; prompter prepares'),
