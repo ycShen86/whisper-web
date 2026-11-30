@@ -14,7 +14,7 @@ main{max-width:1180px;margin:0 auto;padding:0 32px}
 .wf{font-family:WDot;font-weight:normal}
 .hero{min-height:min(88vh,820px);display:flex;flex-direction:column;justify-content:center}
 .hero h1{font-family:WHollow;font-weight:normal;font-size:clamp(80px,16vw,220px);line-height:1;margin:0;transition:font-family .3s}
-.hero h1:hover{font-family:WDot75}
+#heroCv{width:100%;height:clamp(150px,22vw,300px);display:block}.hero-state{font-size:13px;color:var(--mute);min-height:1.4em;margin-top:6px}
 .hero .def{font-size:22px;max-width:760px;margin:28px 0 8px}.hero .meta{color:var(--mute);font-size:14px}
 .btn{display:inline-block;margin-top:28px;padding:12px 22px;border:1px solid var(--ink);text-decoration:none;font-size:14px;letter-spacing:.05em;text-transform:uppercase}.btn:hover{background:var(--ink);color:var(--paper)}
 section.top{padding:90px 0;border-top:1px solid var(--line)}
@@ -51,7 +51,7 @@ footer{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid v
 </style></head><body>
 <nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
 <main id="top">
-<div class="hero"><h1>whisper</h1>
+<div class="hero"><canvas id="heroCv" aria-label="whisper"></canvas><div id="heroState" class="hero-state"></div>
 <p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
 <p class="meta">Rita · Parts of Speech: Reimagining Computing Through Verbs (VIS 2489) · Harvard GSD · Fall 2026</p>
 <div><a class="btn" href="room/index.html">Enter the room →</a></div></div>
@@ -249,4 +249,43 @@ appear.</p>
 </section>
 </main>
 <footer>Whisper · Rita · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Rita. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
+<script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script>
+<script>
+(function(){
+var W=window.Whisper,cv=document.getElementById('heroCv'),st=document.getElementById('heroState');
+if(!W||!cv)return;var ctx=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
+var roles=['user','assistant','oracle','creature'],narr=['halo','grain','echo'];
+var NUM=['volume','stability','uncertainty','grain','grille','collapse','displacement','distance'];
+var lays={};function lay(style){return lays[style]||(lays[style]=W.layout('whisper',{style:style}));}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function randomSet(){
+  var role=pick(roles),R=W.ROLES[role];
+  return {role:role,register:pick(R.registers),narration:pick(narr),style:Math.random()<.5?'regular':'italic',
+    volume:rnd(.15,1),stability:rnd(.1,.95),uncertainty:Math.random()<.4?0:rnd(0,.8),grain:Math.random()<.5?0:rnd(0,.9),
+    grille:Math.random()<.6?0:rnd(0,.8),collapse:Math.random()<.6?0:rnd(0,.6),displacement:rnd(0,.6),distance:Math.random()<.6?0:rnd(0,.7)};
+}
+var cur=randomSet(),from=Object.assign({},cur),to=cur,t0=performance.now()/1000,HOLD=3.2,MORPH=1.4,mouse=null,age0=t0;
+cv.addEventListener('mousemove',function(e){var b=cv.getBoundingClientRect();mouse={x:e.clientX-b.left,y:e.clientY-b.top};});
+cv.addEventListener('mouseleave',function(){mouse=null;});
+function label(p){var s=p.role+' · '+(W.REGISTERS[p.register]||{label:p.register}).label.toLowerCase();
+  NUM.forEach(function(k){if(p[k]>0.02&&!(k==='stability'&&p.role==='user'))s+=' · '+k+' '+p[k].toFixed(2);});return s;}
+function size(){var w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}return [w,h];}
+function loop(){
+  var now=performance.now()/1000,e=now-t0;
+  if(e>HOLD+MORPH){from=Object.assign({},to);to=randomSet();t0=now;e=0;age0=now;}
+  var u=Math.min(1,Math.max(0,(e-HOLD)/MORPH));u=u*u*(3-2*u);
+  var p=Object.assign({},u<.5?from:to);NUM.forEach(function(k){p[k]=from[k]+(to[k]-from[k])*u;});
+  p.age=now-age0;
+  var wh=size(),L=lay(p.style),cell=Math.min(wh[0]/(L.width+2),wh[1]/(L.height+2));
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,wh[0],wh[1]);
+  var ox=0,oy=(wh[1]-L.height*cell)/2;
+  var lens=mouse?{x:(mouse.x-ox)/cell,y:(mouse.y-oy)/cell,radius:9}:null;
+  W.drawCanvas(ctx,W.frame(L,p,now,lens),{x:ox,y:oy,cell:cell,ink:'#111111',paper:'#fafaf8',ghost:'#b5b5b5'});
+  if(st)st.textContent=label(u<.5?p:Object.assign({},p));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
 </body></html>
