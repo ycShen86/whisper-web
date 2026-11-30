@@ -67,6 +67,25 @@ main{position:relative;min-height:0}
 .slot{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-size:13px;background:var(--bg);border:1px solid var(--dot);border-radius:999px;padding:4px 6px 4px 14px;z-index:2}
 .slot[hidden]{display:none}
 .slot button{min-height:28px;padding:0 10px}
+#coach{position:absolute;z-index:6;width:max-content;max-width:min(260px,calc(100% - 32px));background:var(--bg);border:1px solid var(--red);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+#coach[hidden],#coachDot[hidden]{display:none}
+#coach .cn{font-size:12px;color:var(--red);margin-bottom:4px}
+#coach .cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#coach .cb button{min-height:30px;padding:2px 12px;font-size:13px}
+#coachDot{position:absolute;z-index:5;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid var(--red);pointer-events:none;animation:cpulse 1.2s ease-out infinite}
+@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.guided-cta{width:100%;border-color:var(--red);color:var(--red)}
+#steps{position:absolute;left:16px;bottom:14px;z-index:3;width:max-content;max-width:min(320px,calc(100% - 200px));background:var(--bg);border:1px solid var(--dot);border-radius:10px;padding:10px 14px 12px;font-size:13px;line-height:1.4}
+#steps[hidden]{display:none}
+#steps .sh{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:12px;margin-bottom:6px}
+#steps .sh button{min-height:24px;padding:0 8px;font-size:12px;border-color:var(--dot);color:var(--mute)}
+#steps ol{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+#steps li{display:grid;grid-template-columns:18px 1fr;gap:6px;color:var(--mute)}
+#steps li b{font-weight:600}
+#steps li.now{color:var(--ink)}#steps li.now i{color:var(--red)}
+#steps li.done{color:var(--mute);text-decoration:line-through;opacity:.6}
+#steps li i{font-style:normal}
+@media(max-width:700px){#steps{width:calc(100% - 32px);bottom:64px}}
 .fhint{position:absolute;left:16px;bottom:14px;margin:0;font-size:13px;color:var(--mute);max-width:min(52%,420px);pointer-events:none}
 .fhint[hidden]{display:none}
 #carry{position:absolute;right:16px;bottom:14px;touch-action:none;user-select:none;-webkit-user-select:none;font-size:13px;z-index:2}
@@ -207,6 +226,13 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <input id="say" class="vh" autocomplete="off" maxlength="120" aria-label="Write where you stand. Hold Enter to let it carry: release inside your own range to set it down, past the oracle's line to ask." disabled>
   <button type="button" id="hearOracle" class="vh kb">Hear the oracle</button>
   <div class="slot" id="slot" hidden><span id="slott"></span><button id="slotx" type="button" aria-label="Put it back in materials">×</button></div>
+<div id="coachDot" hidden></div><div id="coach" hidden role="status"><div class="cn" id="coachN"></div><div id="coachT"></div><div class="cb" id="coachB"></div></div>
+<div id="steps" hidden aria-live="polite"><div class="sh"><span id="stepsN">first steps · 1 of 4</span><button type="button" id="stepsX">hide</button></div><ol>
+<li><i>1</i><span>Type a thought.</span></li>
+<li><i>2</i><span>Hold Enter. Let go past the red line.</span></li>
+<li><i>3</i><span>Click a whisper.</span></li>
+<li><i>4</i><span>Keep it, or let it fade.</span></li>
+</ol></div>
   <p class="fhint" id="fieldHint" hidden>Type and your words appear where you stand. Hold Enter, or press and hold on your words, to let them carry. Let go almost at once to whisper (not sure yet), inside your own circle to say it, past the oracle's line to ask.</p>
   <button type="button" id="carry" hidden>Hold to carry</button>
   <div id="canary" hidden><span class="cw"><i></i><span id="cwText">canary · plywood</span></span>
@@ -230,7 +256,8 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
       <label class="hint" for="topicIn">Topic</label>
       <input id="topicIn" maxlength="60" autocomplete="off" placeholder="reuse leftover studio materials">
       <div class="len" role="radiogroup" aria-label="Session length">How long: <label><input type="radio" name="len" value="5"> 5 min</label><label><input type="radio" name="len" value="10" checked> 10 min</label><label><input type="radio" name="len" value="20"> 20 min</label></div>
-      <div class="erow"><button type="button" id="enter" class="red">Enter the room</button><button type="button" class="link" id="sample">or open a sample room, mid-session</button></div>
+      <button type="button" class="guided-cta" id="guided">New here? Take a guided first round</button>
+    <div class="erow"><button type="button" id="enter" class="red">Enter the room</button><button type="button" class="link" id="sample">or open a sample room, mid-session</button></div>
     </div>
   </div>
   <aside id="lean" aria-live="polite">
@@ -1197,9 +1224,19 @@ function asstUncertainty(tx) {
   if (/^i run on this computer only/.test(tx)) return 0.06;
   return 0.12;                                                                                        // explaining: fairly sure, not certain
 }
-function setAsst(tx, u) { if (tx !== asstText) asstT0 = real(); asstU = u == null ? asstUncertainty(tx) : u; asstText = tx; asstLay = null; $('at').textContent = cap(asstOver || tx); }
-function asstHover(tx) { asstOver = tx; asstLay = null; $('at').textContent = cap(tx || asstText); }
+/* each message stays long enough to read: a newer one waits its turn, and hover hints only appear once the pointer rests */
+let asstHold = 0, asstQueued = null, hovTimer = null;
+const holdFor = tx => Math.min(7, 2.6 + 0.045 * String(tx || '').length);
+function showAsst(tx, u) { if (tx !== asstText) asstT0 = real(); asstU = u == null ? asstUncertainty(tx) : u; asstText = tx; asstOver = null; asstLay = null; $('at').textContent = cap(tx); asstHold = real() + holdFor(tx); asstQueued = null; }
+function setAsst(tx, u) { if (tx === asstText && !asstOver) return; if (real() < asstHold) { asstQueued = [tx, u]; return; } showAsst(tx, u); }
+function asstHover(tx) {
+  clearTimeout(hovTimer);
+  if (!tx) { if (asstOver) { asstOver = null; asstLay = null; $('at').textContent = cap(asstText); } return; }
+  const show = () => { const wait = asstHold - real(); if (wait > 0) { hovTimer = setTimeout(show, wait * 1000); return; } asstOver = tx; asstLay = null; $('at').textContent = cap(tx); };
+  hovTimer = setTimeout(show, 450);
+}
 function drawAsst(t) {
+  if (asstQueued && real() >= asstHold) showAsst(asstQueued[0], asstQueued[1]);
   const c = $('ac'), g = c.getContext('2d'), w = c.width / DPR, h = c.height / DPR;
   if (w < 30) return;
   const tx = asstOver || asstText;
@@ -1500,7 +1537,7 @@ function updateWhole() {
 function setMode(m) {
   mode = m; camFree = false;
   $('views').hidden = m === 'local';
-  $('fieldHint').hidden = m !== 'local' || userSent || !entered;
+  $('steps').hidden = stepsOff || m !== 'local' || !entered || stepAt >= 4;
   $('vMap').setAttribute('aria-pressed', String(m === 'map')); $('vGal').setAttribute('aria-pressed', String(m === 'share'));
   if (m === 'local') zTarget = 1.25;
   setAsst(baseAsst());
@@ -1517,8 +1554,20 @@ function fitAll() {
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.max(0.12, Math.min(1.4, z)) };
 }
 
+/* first steps: four things to try, ticked off as you do them */
+let leanedEver = false, decidedEver = false, stepAt = -1, stepsOff = false;
+$('stepsX').addEventListener('click', () => { stepsOff = true; $('steps').hidden = true; focusSay(); });
+function updSteps() {
+  if (!entered || stepsOff || guided) return;
+  const done = [userSent, asks > 0, leanedEver, decidedEver];
+  let k = done.indexOf(false); if (k < 0) k = 4;
+  if (k === stepAt) return; stepAt = k;
+  document.querySelectorAll('#steps li').forEach((li, i) => { li.className = done[i] ? 'done' : i === k ? 'now' : ''; li.querySelector('i').textContent = done[i] ? '✓' : String(i + 1); });
+  $('stepsN').textContent = k >= 4 ? 'all done' : 'first steps · ' + (k + 1) + ' of 4';
+  if (k >= 4) setTimeout(() => { $('steps').hidden = true; }, 2500);
+}
 /* lean in */
-function openLean(f) { selected = f; $('lean').classList.add('on'); fillLean(); fitCanvas('lc'); fitCanvas('la'); }
+function openLean(f) { selected = f; if (f.kind === 'oracle') leanedEver = true; $('lean').classList.add('on'); fillLean(); fitCanvas('lc'); fitCanvas('la'); }
 function closeLean() { selected = null; $('lean').classList.remove('on'); }
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function ago(f) {
@@ -1562,13 +1611,13 @@ function fillLean() {
   const btn = (txt, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.disabled = !!dis; b.onclick = fn; B.appendChild(b); };
   if (f.kind === 'oracle' && f.img) {
     btn('Go out to ' + f.src, () => openGoOut(f));
-    btn('Let it fade', () => { f.fading = now(); gest.fade(); closeLean(); });
+    btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
   } else if (f.kind === 'oracle' && !f.adoptT) {
-    btn(f.reg === 'full' ? 'Confirmed' : 'Confirm into full voice', () => { f.reg = 'full'; f.confirmed = true; f.quiet = false; gest.confirm(); fillLean(); }, f.reg === 'full');
-    btn('Make it mine', () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); fillLean(); }, f.reg !== 'full');
-    btn('Let it fade', () => { f.fading = now(); gest.fade(); closeLean(); });
+    btn(f.reg === 'full' ? 'Confirmed' : 'Confirm into full voice', () => { f.reg = 'full'; f.confirmed = true; f.quiet = false; gest.confirm(); decidedEver = true; fillLean(); }, f.reg === 'full');
+    btn('Make it mine', () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); decidedEver = true; fillLean(); }, f.reg !== 'full');
+    btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
   } else if ((f.kind === 'user' && !f.img) || f.adoptT) {
-    if (f.kind === 'user' && !f.media) btn(f.reg === 'whisper' ? 'Say it' : 'Whisper it', () => { if (f.reg === 'whisper') { f.reg = 'full'; gest.confirm(); } else { f.reg = 'whisper'; gest.drop(true); } fillLean(); });
+    if (f.kind === 'user' && !f.media) btn(f.reg === 'whisper' ? 'Say it' : 'Whisper it', () => { if (f.reg === 'whisper') { f.reg = 'full'; gest.confirm(); decidedEver = true; } else { f.reg = 'whisper'; gest.drop(true); } fillLean(); });
     btn('Quieter', () => { f.vol = Math.max(0.05, f.vol - 0.1); fillLean(); });
     btn('Louder', () => { f.vol = Math.min(1, f.vol + 0.1); fillLean(); });
   }
@@ -1614,7 +1663,7 @@ function drawEntry(t) {
 }
 function startRoom(topic, minutes) {
   entered = true; T0 = now(); SESSION = minutes * 60;
-  $('entry').hidden = true; $('say').disabled = false; setTimeout(focusSay, 50); $('carry').hidden = false; $('fieldHint').hidden = false;
+  $('entry').hidden = true; $('say').disabled = false; setTimeout(focusSay, 50); $('carry').hidden = false; if (!stepsOff) $('steps').hidden = false;
   const tb = $('topicBar'); tb.textContent = 'room 1 · '; const b = document.createElement('b'); b.textContent = topic; tb.appendChild(b);
   const cw = topic.split(/\s+/).filter(w => w.length > 3).sort((a, b) => b.length - a.length)[0];
   canaryWord = /studio|material/.test(topic) ? 'plywood' : (cw || 'topic');
@@ -1630,6 +1679,60 @@ $('enter').addEventListener('click', () => {
 });
 $('topicIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('enter').click(); });
 
+
+/* a guided first round: one bubble at a time, pointing at where to act, until one whisper has been decided */
+let guided = false, gStep = -1, gSend0 = 0, gTarget = null;
+const G = [
+  { n: '1/5', t: 'Type a thought.', b: [['Type one for me', () => { say.value = 'offcuts as a lamp shade?'; say.dispatchEvent(new Event('input')); focusSay(); }]] },
+  { n: '2/5', t: 'Hold Enter. Let go past the red line.' },
+  { n: '3/5', t: 'Click the dots.' },
+  { n: '4/5', t: 'Click a whisper.' },
+  { n: '5/5', t: 'Keep it, or let it fade.' },
+  { n: '', t: 'Done. Keep going.', b: [['Got it', () => endGuide()]] }
+];
+function endGuide() { guided = false; $('coach').hidden = true; $('coachDot').hidden = true; if (!stepsOff) { stepsOff = true; } $('steps').hidden = true; focusSay(); }
+function gShow(k) {
+  gStep = k; const g = G[k];
+  $('coachN').textContent = g.n; $('coachT').textContent = g.t;
+  const cb = $('coachB'); cb.innerHTML = '';
+  (g.b || []).concat(k < G.length - 1 ? [['Skip', endGuide]] : []).forEach(([l, fn], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; if (i === 0 && g.b) b.className = 'red'; b.onclick = fn; cb.appendChild(b); });
+  $('coach').hidden = false;
+}
+function gWhisper() {
+  const p = pockets[pockets.length - 1]; if (!p) return null;
+  const vis = frags.filter(f => f.kind === 'oracle' && !f.hidden && !f.fading && f.sx != null && f.born >= p.born - 0.01);
+  return vis.sort((a, b) => (b._lvl || 0) - (a._lvl || 0))[0] || null;
+}
+function updGuide() {
+  if (!guided) return;
+  let k = gStep;
+  if (k === 0 && say.value.trim()) k = 1;
+  if (k === 1 && asks > 0) k = 2;
+  if (k === 1 && sendCount > gSend0 && asks === 0) { $('coachT').textContent = 'Hold longer.'; gSend0 = sendCount; }
+  if (k === 2 && !pending.length && gWhisper()) k = 3;
+  if (k === 3 && leanedEver) k = 4;
+  if (k === 4 && decidedEver) k = 5;
+  if (k !== gStep) gShow(k);
+  // where to point
+  const m = $('space').getBoundingClientRect(); let pt = null;
+  if (k <= 1) pt = toScreen(you.x, you.y);
+  else if (k === 2) pt = pending.length ? grainAnchor() : toScreen(you.x, you.y);
+  else if (k === 3) { const f = gWhisper(); if (f) pt = { x: f.sx, y: f.sy }; }
+  else if (k === 4) { const r = $('lb').getBoundingClientRect(); if (r.width) pt = { x: r.left - m.left + 10, y: r.top - m.top + r.height / 2 }; }
+  const dot = $('coachDot'), c = $('coach');
+  if (pt) { dot.hidden = false; dot.style.left = pt.x + 'px'; dot.style.top = pt.y + 'px'; } else dot.hidden = true;
+  const W2 = c.offsetWidth, H2 = c.offsetHeight;
+  let x, y;
+  if (!pt || k === 5) { x = 16; y = m.height - H2 - 70; }
+  else if (k === 4) { x = Math.max(16, pt.x - W2 - 30); y = pt.y - H2 / 2; }
+  else { x = pt.x + 34; y = pt.y - H2 - 34; if (x + W2 > m.width - 16) x = pt.x - W2 - 34; if (y < 16) y = pt.y + 34; }
+  c.style.left = Math.max(16, Math.min(m.width - W2 - 16, x)) + 'px'; c.style.top = Math.max(16, Math.min(m.height - H2 - 16, y)) + 'px';
+}
+$('guided').addEventListener('click', () => {
+  $('topicIn').value = $('topicIn').value.trim() || 'reuse leftover studio materials';
+  $('enter').click();
+  guided = true; gSend0 = sendCount; $('steps').hidden = true; gShow(0);
+});
 /* sample room: the same blank start, with three rounds already walked */
 $('sample').addEventListener('click', () => {
   startRoom('reuse leftover studio materials', 10);
@@ -1731,7 +1834,7 @@ $('aform').addEventListener('submit', e => {
   const q = $('aq').value.trim(); if (!q) return;
   $('aqlast').textContent = 'You asked: ' + q;
   $('aq').value = '';
-  setAsst(answer(q));
+  showAsst(answer(q)); asstHold = Math.max(asstHold, real() + 9);   // you asked it directly: answer at once, and keep it up
 });
 
 /* the canary: not part of the map. It hangs beside your cursor, or parks in the corner where you can change the word, once a round. */
@@ -1905,7 +2008,7 @@ function loop() {
   drawShare(t, shT);
   drawDraft(t); drawGrains(t, dt); drawCarry(t);
   renderCanary();
-  drawLean(t); drawAsst(real()); drawEntry(t); updateSound(t);
+  drawLean(t); drawAsst(real()); updSteps(); updGuide(); drawEntry(t); updateSound(t);
   if (t - lastClock > 0.5) { lastClock = t; tickClock(t); }
   requestAnimationFrame(loop);
 }
