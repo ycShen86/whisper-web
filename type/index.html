@@ -81,12 +81,14 @@ html.embed main{grid-template-columns:minmax(0,1fr) 230px}
 html.embed aside.panel{padding:12px 14px 20px}
 html.embed header{display:none}html.embed .sound{margin:0 0 14px}html.embed .sound button{flex:none}html.embed .exGl,.exG{display:none}html.embed .exG{display:inline}
 html.embed .tab[data-tab=explore] .note,html.embed .legend{display:none}
-html.embed .tab[data-tab=explore] label.sl{grid-template-columns:1fr 34px;gap:2px 8px}
-html.embed .tab[data-tab=explore] label.sl span:first-child{grid-column:1/3}
+html.embed label.sl{grid-template-columns:1fr 34px;gap:2px 8px}
+html.embed label.sl span:first-child{grid-column:1/3}
+html.embed .tab[data-tab=overlap] .note,html.embed #ovView,html.embed #ovText,html.embed label.sl:has(#ovW),html.embed .tab[data-tab=overlap] .btns:not(#ovPre),html.embed .tab[data-tab=overlap] h3 ~ h3,html.embed .tab[data-tab=overlap] label.ck{display:none}
+html.embed #ovPre{margin-top:10px}html.embed #ovPre button{padding:4px 8px;font-size:12px}
 html.embed #vcv{height:110px}
 .exKeys{display:none}
-html.embed .exKeys{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:4px 0 14px;font-size:12px}
-.exKeys b{font-weight:600}.exKeys span{color:var(--mute)}
+html.embed .exKeys,html.embed .ovKeys{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:4px 0 14px;font-size:12px}
+.exKeys b,.ovKeys b{font-weight:600}.exKeys span,.ovKeys span{color:var(--mute)}.ovKeys{display:none}
 </style>
 </head>
 <body>
@@ -191,6 +193,7 @@ html.embed .exKeys{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;marg
     <div class="tab" data-tab="overlap">
       <h3>Overlap · form study</h3>
       <p class="note">The AI's voice and yours on one skeleton. Not mapped to a function yet: play with it. <b>Drag on the text</b>: sideways (left to right) is you coming in, your round dots growing. Up and down is the AI: drag up and it speaks louder (filled squares); drag down and it steps back into an outline, rounds off into your shape, then is gone. The index in the corner names the relationship you are in; you can also drag the point there. It reads like a conversation over time: bottom-left is the start, both quiet; the more turns, the further up and right, until both are loud. Top-left = the AI alone, bottom-right = you alone.</p>
+      <div class="ovKeys"><b>Drag →</b><span>you come in</span><b>Drag ↑</b><span>the AI speaks louder</span><b>Drag ↓</b><span>it steps back: outline → rounds off into you → gone</span><b>Index</b><span>names the relationship; drag its point</span></div>
       <div class="seg" id="ovView"><button data-v="type" class="on">Type</button><button data-v="elements">Elements</button></div>
       <p class="note">Elements: the same relationship with only the type's two basic shapes, one square (the AI) and one circle (you).</p>
       <input type="text" id="ovText" value="whisper">
@@ -732,7 +735,7 @@ function drawOverlap(t){
   if (!red) { dc.globalCompositeOperation = 'source-over'; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ovOff, 0, 0); ctx.restore(); }
   var ly = ovView === 'elements' ? CH / 2 + 170 : oy + (L.height + 3) * cell; if (ovView === 'elements') ox = (CW - 260) / 2 - 230;
   label(a >= 0.95 ? '   ai: gone' : (m > 0.5 ? '○' : '▢') + '  ai: ' + (a < 0.3 ? 'fill' : 'outline') + ', ' + (m > 0.5 ? 'rounded' : 'square') + ', size ' + aiV.toFixed(2), ox, ly, aiCol); label(grow > 0 ? '●  you: fill, round, size ' + you.toFixed(2) : '   you: not here', ox + 300, ly, C.ink);
-  label('drag · sideways: you come in · up: the AI speaks louder · down: it steps back (outline → rounds off into you → gone)', ox, ly + 20, C.mute);
+  if (!document.documentElement.classList.contains('embed')) label('drag · sideways: you come in · up: the AI speaks louder · down: it steps back (outline → rounds off into you → gone)', ox, ly + 20, C.mute);
   // index: the relationship as a point in a field
   var R = ovRead(a, y, m), P = ovPad(), S = P.s;
   if (R.name !== ovState) { if (ovState && snd && soundOn) snd.tick(R.own > 0.5); ovState = R.name; }
@@ -1447,7 +1450,7 @@ function drawViz(t){
       }
     }
   }
-  if (!live) { vctx.fillStyle = C.mute; vctx.font = '12px ui-monospace,Menlo,monospace'; vctx.fillText(exList ? 'Sound is off.' : 'Sound is off. Press "Sound off" at the top to turn it on.', 16, 22); }
+  if (!live) { vctx.fillStyle = C.mute; vctx.font = '12px ui-monospace,Menlo,monospace'; vctx.fillText(exList ? 'Sound is off.' : document.documentElement.classList.contains('embed') ? 'Sound is off. Turn it on at the right.' : 'Sound is off. Press "Sound off" at the top to turn it on.', 16, 22); }
   if (exList) drawSignals(w + 18, w0, h);
 }
 // Explore: which signals reach you right now, from what, how far, and from which side
@@ -1495,7 +1498,13 @@ function drawSignals(x0, x1, h){
   if (q.get('embed')) {
     document.documentElement.classList.add('embed');
     document.documentElement.setAttribute('data-mode', 'day'); readColors();
-    var h = document.querySelector('.tab[data-tab=explore] h3'); if (h) { h.textContent = 'Explore'; h.after(document.querySelector('header .sound')); }
+    var tabName = q.get('embed'), h = document.querySelector('.tab[data-tab="' + tabName + '"] h3');
+    if (tabName === 'overlap') {
+      var v = q.get('view') === 'elements' ? 'elements' : 'type', vb = document.querySelector('#ovView button[data-v="' + v + '"]'); if (vb) vb.click();
+      if (h) h.textContent = 'Overlap · ' + v;
+      var pr = document.querySelectorAll('#ovPre button')[+q.get('preset')]; if (q.get('preset') && pr) setTimeout(function(){ pr.click(); }, 0);
+    } else if (h) h.textContent = 'Explore';
+    if (h) h.after(document.querySelector('header .sound'));
   }
   var b = want && document.querySelector('#tabs button[data-tab="' + want + '"]'); if (b) b.click();
 })();

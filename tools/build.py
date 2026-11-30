@@ -48,9 +48,13 @@ def form(imgs,key):
 
 def lsbody(key,name):
     seq=f'<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">{"".join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))}</div></div>'
-    if key=='distance':
-        return ('<div class="ls-live"><h4 class="blk">Layout <small>live · explore the space</small> <a class="ls-open" href="type/#explore" target="_blank" rel="noopener">open full</a></h4>'
-                '<iframe class="ls-ex" src="type/?embed=explore&v='+VER+'" title="Explore: spatial preview" loading="lazy"></iframe>'
+    LIVE={'distance':('explore','','live · explore the space','Explore: spatial preview'),
+          'volume':('overlap','&view=type','live · overlap, type: who is louder on one skeleton','Overlap: type'),
+          'fade':('overlap','&view=elements&preset=2','live · overlap, elements: the AI steps back, rounds off into you, is gone','Overlap: elements')}
+    if key in LIVE:
+        tab,extra,cap,title=LIVE[key]
+        return ('<div class="ls-live"><h4 class="blk">Layout <small>'+cap+'</small> <a class="ls-open" href="type/#'+tab+'" target="_blank" rel="noopener">open full</a></h4>'
+                '<iframe class="ls-ex'+(' ls-ov' if tab=='overlap' else '')+'" src="type/?embed='+tab+extra+'&v='+VER+'" title="'+title+'" loading="lazy"></iframe>'
                 '<div class="ls-ex-print todo-box">Live 3D preview: see the website</div></div>'
                 f'<div class="ls-seqwide">{seq}</div>')
     return (f'<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>{seq}</div>')
@@ -134,7 +138,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}.seq{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
 .todo-box{{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}}.todo-box.sm{{min-height:110px}}
 {SPCSS}
-.ls-live{{margin-bottom:22px}}.ls-ex{{display:block;width:100%;height:min(78vh,680px);border:1px solid var(--line);background:#fff}}.ls-open{{font-size:12px;color:var(--mute);margin-left:12px;letter-spacing:0;text-transform:none;font-weight:400}}.ls-ex-print{{display:none}}.ls-seqwide .seq{{max-width:100%}}@media print{{.ls-ex{{display:none}}.ls-ex-print{{display:flex}}}}.ls-row{{padding:34px 0;border-top:1px solid var(--line)}}.ls-h{{display:grid;grid-template-columns:28px auto 1fr;gap:4px 18px;align-items:baseline;margin-bottom:14px}}.ls-h .num{{color:var(--mute);font-size:13px}}.ls-h a.wf{{font-size:40px;color:var(--ink);text-decoration:none}}.ls-h .ls-part{{color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.ls-h p{{grid-column:2/4;margin:4px 0 0;color:var(--mute)}}.inbuild a{{font-size:13px;color:var(--mute);margin-left:8px}}.inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
+.ls-live{{margin-bottom:22px}}.ls-ex{{display:block;width:100%;height:min(78vh,680px);border:1px solid var(--line);background:#fff}}.ls-open{{font-size:12px;color:var(--mute);margin-left:12px;letter-spacing:0;text-transform:none;font-weight:400}}.ls-ex-print{{display:none}}.ls-ov{{height:min(84vh,700px)}}.ls-seqwide .seq{{max-width:100%}}@media print{{.ls-ex{{display:none}}.ls-ex-print{{display:flex}}}}.ls-row{{padding:34px 0;border-top:1px solid var(--line)}}.ls-h{{display:grid;grid-template-columns:28px auto 1fr;gap:4px 18px;align-items:baseline;margin-bottom:14px}}.ls-h .num{{color:var(--mute);font-size:13px}}.ls-h a.wf{{font-size:40px;color:var(--ink);text-decoration:none}}.ls-h .ls-part{{color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.ls-h p{{grid-column:2/4;margin:4px 0 0;color:var(--mute)}}.inbuild a{{font-size:13px;color:var(--mute);margin-left:8px}}.inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
 .typegrid{{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;margin:60px 0 30px}}.typegrid .lead,.gl-tabs{{margin:0 0 24px;min-height:3.2em;align-items:flex-start}}.cap.ind{{margin-left:8%}}.mcol .morph{{width:80%;margin:40px auto 0}}#glyphImg{{margin-top:40px}}.gl img{{width:100%;display:block}}.gl-tabs{{display:flex;gap:22px}}.gl-tabs button{{font:inherit;background:none;border:0;padding:0;cursor:pointer;color:var(--mute)}}.gl-tabs button.on{{color:var(--ink)}}.gl-tabs button::before{{content:"• "}}
 .morph{{position:relative;width:100%;aspect-ratio:1}}.cap{{font-style:italic;color:#444;font-size:16px;line-height:1.55;margin:0;max-width:560px;min-height:4.7em}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}.morph img.base{{opacity:.3;transition:none}}
 .spec img{{width:100%;background:#fff;border:1px solid var(--line)}}
