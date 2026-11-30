@@ -41,6 +41,7 @@ h4.blk{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px 
 .two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.seq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .todo-box{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}.todo-box.sm{min-height:110px}
 .inbuild{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}
+.morph{position:relative;width:min(420px,80%);aspect-ratio:1;margin:30px auto 20px}.morph img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}.morph img.on{opacity:1}
 .spec img{width:100%;background:#fff;border:1px solid var(--line)}
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.gallery img{width:100%;border:1px solid var(--line);background:#fff}.gallery figure{margin:0}.gallery figcaption{font-size:12px;color:var(--mute)}
 .builds{display:grid;grid-template-columns:2fr 1fr;gap:28px}.frame{aspect-ratio:16/10;border:1px solid var(--ink);background:#000}.frame iframe{width:100%;height:100%;border:0}
@@ -222,12 +223,11 @@ appear.</p>
 </section>
 
 <section class="top" id="type"><div class="label">04 · Typography study</div><h2 class="sec">the whisper type system</h2>
-<p style="max-width:760px">One drawn skeleton on an 8 × 10 dot grid, with a Times New Roman underlay. A particle layer generated from it changes with how loud, how sure, and who is speaking. The letter shapes stay the same. Three families (Dot, Hollow, Square) in three weights.</p>
+<p style="max-width:760px">One drawn skeleton on an 8 × 10 dot grid, with a Times New Roman underlay.</p>
+<div class="morph" id="morphR" role="img" aria-label="The letter r evolving from the dot grid and Times New Roman Regular and Italic into the Whisper glyph and its parameters"><img src="assets/motion_r/r_0.svg" alt="" class=on><img src="assets/motion_r/r_1.svg" alt=""><img src="assets/motion_r/r_2.svg" alt=""><img src="assets/motion_r/r_3.svg" alt=""><img src="assets/motion_r/r_4.svg" alt=""><img src="assets/motion_r/r_5.svg" alt=""><img src="assets/motion_r/r_6.svg" alt=""><img src="assets/motion_r/r_7.svg" alt=""><img src="assets/motion_r/r_8.svg" alt=""><img src="assets/motion_r/r_9.svg" alt=""><img src="assets/motion_r/r_10.svg" alt=""><img src="assets/motion_r/r_11.svg" alt=""><img src="assets/motion_r/r_12.svg" alt=""><img src="assets/motion_r/r_13.svg" alt=""><img src="assets/motion_r/r_14.svg" alt=""><img src="assets/motion_r/r_15.svg" alt=""><img src="assets/motion_r/r_16.svg" alt=""><img src="assets/motion_r/r_17.svg" alt=""></div>
+<p style="max-width:760px">A particle layer generated from it changes with how loud, how sure, and who is speaking. The letter shapes stay the same. Three families (Dot, Hollow, Square) in three weights.</p>
 <div class="spec"><img loading="lazy" src="assets/print/whisper_specimen_sheet.svg" alt="Whisper specimen sheet"></div>
 <p><a class="btn" href="type/index.html">Open the type playground →</a></p>
-<h4 class="blk">Drawing studies</h4>
-<div class="gallery"><figure><img loading="lazy" src="assets/img/overlap-dominance.png" alt=""><figcaption>Overlap: who holds each spot</figcaption></figure><figure><img loading="lazy" src="assets/img/overlap-elements.png" alt=""><figcaption>Overlap: elements</figcaption></figure><figure><img loading="lazy" src="assets/img/overlap-handover.png" alt=""><figcaption>Overlap: handover</figcaption></figure></div>
-<p class="todo-t">TODO · scans of hand sketches and glyph drafts; interaction map v1 → v2 with what each change gave up</p>
 </section>
 
 <section class="top" id="build"><div class="label">05 · Interaction build</div><h2 class="sec">whisper room</h2>
@@ -249,6 +249,11 @@ appear.</p>
 </section>
 </main>
 <footer>Whisper · Rita · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Rita. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
+<script>
+(function(){var box=document.getElementById('morphR');if(!box)return;var im=box.querySelectorAll('img'),i=0;
+function step(){im[i].classList.remove('on');i=(i+1)%im.length;im[i].classList.add('on');setTimeout(step,i===im.length-1?2200:(i===0?1200:750));}
+setTimeout(step,1200);})();
+</script>
 <script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script>
 <script>
 (function(){
