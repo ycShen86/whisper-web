@@ -43,7 +43,7 @@ def form(imgs,key):
   if not imgs: return fx
   return fx+'<div class="strip print-only">'+''.join(f'<figure><img loading="lazy" src="assets/print/{i}.svg" alt="{i}"><figcaption>{i.split("_",1)[1].replace("_"," ")}</figcaption></figure>' for i in imgs)+'</div>'
 
-toc=''; chapters=''
+toc=''; chapters=''; lsrows=''
 for pn,pname,pline,chs in parts:
   toc+=f'<li class="part"><span>{pn}</span> {pname}<ol>'
   chapters+=f'<header class="part-h" id="part-{pname.lower()}"><span class="num">Part {pn}</span><h2 class="wf">{pname.lower()}</h2><p>{pline}</p></header>'
@@ -57,10 +57,11 @@ for pn,pname,pline,chs in parts:
 {SPREADS[key] if key in SPREADS else '<div class="refs">'+ref_cards()+'</div>'}
 <h4 class="blk">Form <small>one word, one parameter, moved by the action that changes it in the build</small></h4>
 {form(imgs,key)}
-<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>
-<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">{''.join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))}</div></div></div>
-<p class="inbuild"><b>In the build →</b> {build}</p>
+<p class="inbuild"><b>In the build →</b> {build} <a href="#ls-{key}">Layout and sequence ↓</a></p>
 </section>'''
+    lsrows+=f'''<div class="ls-row" id="ls-{key}"><div class="ls-h"><span class="num">{n}</span><a class="wf" href="#ch-{key}">{name.lower()}</a><span class="ls-part">{pname}</span><p>{build}</p></div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">{''.join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))}</div></div></div></div>'''
   toc+='</ol></li>'
 
 overview_rows=''
@@ -123,7 +124,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}.seq{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
 .todo-box{{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}}.todo-box.sm{{min-height:110px}}
 {SPCSS}
-.inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
+.ls-row{{padding:34px 0;border-top:1px solid var(--line)}}.ls-h{{display:grid;grid-template-columns:28px auto 1fr;gap:4px 18px;align-items:baseline;margin-bottom:14px}}.ls-h .num{{color:var(--mute);font-size:13px}}.ls-h a.wf{{font-size:40px;color:var(--ink);text-decoration:none}}.ls-h .ls-part{{color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.ls-h p{{grid-column:2/4;margin:4px 0 0;color:var(--mute)}}.inbuild a{{font-size:13px;color:var(--mute);margin-left:8px}}.inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
 .typegrid{{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;margin:60px 0 30px}}.typegrid .lead,.gl-tabs{{margin:0 0 24px;min-height:3.2em;align-items:flex-start}}.cap.ind{{margin-left:8%}}.mcol .morph{{width:80%;margin:40px auto 0}}#glyphImg{{margin-top:40px}}.gl img{{width:100%;display:block}}.gl-tabs{{display:flex;gap:22px}}.gl-tabs button{{font:inherit;background:none;border:0;padding:0;cursor:pointer;color:var(--mute)}}.gl-tabs button.on{{color:var(--ink)}}.gl-tabs button::before{{content:"• "}}
 .morph{{position:relative;width:100%;aspect-ratio:1}}.cap{{font-style:italic;color:#444;font-size:16px;line-height:1.55;margin:0;max-width:560px;min-height:4.7em}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}.morph img.base{{opacity:.3;transition:none}}
 .spec img{{width:100%;background:#fff;border:1px solid var(--line)}}
@@ -134,7 +135,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 @media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
 @media print{{.print-only{{display:flex!important}}.fx{{display:none}}body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}.chapter{{display:block!important}}.ch-tabs{{display:none}}}}
 </style></head><body>
-<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
+<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#layout">Layout</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
 <main id="top">
 <div class="hero"><canvas id="heroCv" aria-label="whisper"></canvas><div id="heroState" class="hero-state"></div>
 <p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
@@ -158,7 +159,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <section class="top" id="catalog"><div class="label">03 · Visual research catalog</div><h2 class="sec">catalog</h2>
 
 <div class="label">Structure</div>
-<p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to form, layout and sequence studies, and ends where the parameter lands in the build.</p>
+<p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to a form study moved by its interface action. Layout and sequence studies, where each parameter lands in the interface, follow in section 05.</p>
 <ol class="toc">{toc}</ol>
 <table class="overview"><thead><tr><th>#</th><th>Chapter</th><th>Part</th><th>References</th><th>Form</th><th>Layout</th><th>Sequence</th></tr></thead><tbody>{overview_rows}</tbody></table>
 <p class="todo-t" style="font-size:13px">● done ○ to fill (this table is the gap check; remove before submission)</p>
@@ -176,7 +177,12 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <p><a class="btn" href="type/index.html">Open the type playground →</a></p>
 </section>
 
-<section class="top" id="build"><div class="label">05 · Interaction build</div><h2 class="sec">whisper room</h2>
+<section class="top" id="layout"><div class="label">05 · Layout and sequence</div><h2 class="sec">in the interface</h2>
+<p style="max-width:760px;font-size:18px">Where each parameter lands in the build: one frame of the Whisper Room showing it across several fragments, then a short sequence of frames showing it change.</p>
+{lsrows}
+</section>
+
+<section class="top" id="build"><div class="label">06 · Interaction build</div><h2 class="sec">whisper room</h2>
 <div class="builds"><div class="frame"><iframe src="room/index.html" title="Whisper Room" loading="lazy"></iframe></div>
 <div><p><b>Scale:</b> one person thinking at a screen, a room of fragments around them. <span class="todo-t">(confirm wording)</span></p>
 <p>A brainstorming session replayed from real model samples: the data was measured in advance, playback is recorded, so no model is called live.</p>
@@ -184,11 +190,11 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <p class="todo-t">TODO · 2-minute screen recording; v1 → v2 iteration note</p></div></div>
 </section>
 
-<section class="top" id="lexicon"><div class="label">06 · Lexicon</div><h2 class="sec">ways of speaking</h2>
+<section class="top" id="lexicon"><div class="label">07 · Lexicon</div><h2 class="sec">ways of speaking</h2>
 <table><thead><tr><th>Action</th><th>What you mean</th><th>What you see</th></tr></thead><tbody>{lex}</tbody></table>
 </section>
 
-<section class="top" id="sources"><div class="label">07 · Sources</div><h2 class="sec">sources</h2>
+<section class="top" id="sources"><div class="label">08 · Sources</div><h2 class="sec">sources</h2>
 <div class="proposal" style="max-width:none"><div class="refs-list">{refs}</div></div>
 <h4 class="blk">Images</h4><p class="todo-t">Each reference image's source is listed beneath it in the catalog.</p>
 <h4 class="blk">Use of generative AI</h4><p class="todo-t">TODO · tools, companies, dates, URLs and full prompts, as the course policy requires.</p>
