@@ -218,8 +218,6 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <div class="label">Structure</div>
 <p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to a form study moved by its interface action. Interface studies, where each parameter lands in an interface action, follow in section 05.</p>
 <ol class="toc">{toc}</ol>
-<table class="overview"><thead><tr><th>#</th><th>Chapter</th><th>Part</th><th>References</th><th>Form</th><th>Layout</th><th>Sequence</th></tr></thead><tbody>{overview_rows}</tbody></table>
-<p class="todo-t" style="font-size:13px">● done ○ to fill (this table is the gap check; remove before submission)</p>
 <h4 class="blk">Visual reference</h4>
 {VISREF}
 <h4 class="blk">Letter study</h4>
