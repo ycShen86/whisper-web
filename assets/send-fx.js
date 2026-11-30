@@ -46,8 +46,15 @@
     function end() {
       if (!hold) return;
       var s = (performance.now() - hold.t0) / 1000, st = stateFor(s);
-      lines.push({ text: inp.value.trim().toLowerCase(), kind: st.kind, p: st.p, born: performance.now() / 1000, x: hold.x, y: heightFor(s, cv.clientHeight) });
-      if (lines.length > 5) lines.shift();
+      var nowS = performance.now() / 1000, H = cv.clientHeight, ny = heightFor(s, H), rh = Math.min(52, H / 7);
+      // no jump: the line stays exactly where the draft was. Lines already there make room by moving up a step.
+      lines.push({ text: inp.value.trim().toLowerCase(), kind: st.kind, p: st.p, born: nowS, x: hold.x, y0: ny, y: ny, t: nowS });
+      for (var i = lines.length - 2; i >= 0; i--) {   // newest keeps its place; each older line steps up until it clears every newer one
+        var L = lines[i], ty = L.y, moved = false, guard = 0;
+        while (guard++ < 10 && lines.slice(i + 1).some(function (M) { return Math.abs(M.y - ty) < rh * 0.95; })) { ty -= rh; moved = true; }
+        if (moved) { L.y0 = curY(L, nowS); L.y = ty; L.t = nowS; if (L.kind !== 'ask' && ty < H * 0.3 + rh * 0.6) L.dead = L.dead || nowS; }
+      }
+      while (lines.length > 6 || (lines.length && lines[0].y < 6)) lines.shift();
       tick(st.kind === 'ask' ? 1320 : 990, st.kind === 'whisper' ? 0.03 : 0.08);
       hold = null; btn.className = 'sx-send'; lab.textContent = LABEL[st.kind];
     }
@@ -70,6 +77,7 @@
       if (s < T_ASK) return mid0 - (mid0 - mid1) * (s - T_WHISPER) / (T_ASK - T_WHISPER);
       return mid1 - (mid1 - ask) * Math.min(1, (s - T_ASK) / 0.3);
     }
+    function curY(L, now) { var k = Math.min(1, (now - L.t) / 0.6), e = 1 - Math.pow(1 - k, 3); return L.y0 + (L.y - L.y0) * e; }
     function draw(now) {
       var w = cv.clientWidth, h = cv.clientHeight;
       if (!w) return;
@@ -86,9 +94,9 @@
       var rowH = Math.min(52, h / 7);
       // lines already sent: they rise to their height, then slowly fade
       for (var i = 0; i < lines.length; i++) {
-        var L = lines[i], k = Math.min(1, (now - L.born) / 0.9), e = 1 - Math.pow(1 - k, 3);
-        var y = (h - 20) + (L.y - (h - 20)) * e, a = Math.max(0.2, 1 - (lines.length - 1 - i) * 0.2);
-        drawLine(L.text, L.p, L.x * w, y, rowH, now, L.kind === 'ask', a, k >= 1 ? LABEL[L.kind] : '');
+        var L = lines[i], a = Math.max(0.2, 1 - (lines.length - 1 - i) * 0.2);
+        if (L.dead) { a *= Math.max(0, 1 - (now - L.dead) / 0.5); if (a <= 0) continue; }   // a line pushed out of its band dissolves instead of drifting into the AI's field
+        drawLine(L.text, L.p, L.x * w, curY(L, now), rowH, now, L.kind === 'ask', a, LABEL[L.kind]);
       }
       // the draft while you hold: it rises with your breath
       if (hold) {
