@@ -31,6 +31,7 @@ parts=[
  ('III','Trust','Whether to believe. Offered in confidence, off the record.',[
   ('6','Noise','噪声','Signal-to-noise: a weak signal drowns in hiss.','Dots drift off the grid where samples contradict each other.','noise',['param_uncertainty_0','param_uncertainty_025','param_uncertainty_05','param_uncertainty_075','param_uncertainty_1','param_grain_0','param_grain_05','param_grain_1','canary_lost_0','canary_lost_33','canary_lost_66','canary_lost_100'],'Line','Noise is measured, not adjustable: you can check it, or accept it.'),
   ('7','Echo','回声','A reflection: the same sound, later and softer, from somewhere else.','A ghost behind the letters marks an outside source.','echo',['narration_echo','narration_halo','narration_grain'],'Shape','Material from links and search arrives with an echo and its source.'),
+  ('8','Voice','','Timbre: you know who is speaking before you know what is said.','Each speaker has its own dot, so the role is read before the words.','voice',['state_user_full','state_assistant_full','state_oracle_full','state_creature_full'],'Shape','Four roles: user, assistant, oracle, creature. Whom you picture changes whether you trust the whisper.'),
  ]),
 ]
 strategies=['Illustrative','Abstract','Emotive','Antithetical']

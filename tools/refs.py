@@ -91,3 +91,13 @@ gal=cloud(gal_text,[
   ('Whispering-gallery modes',78,44,16,[(G+'04.jpg','04','WGM microcavity, Springer Nature',160),(G+'05.jpg','05','Disk vs. limaçon cavity, Kim et al. 2016',210),(G+'06.jpg','06','Free space into a WGM cavity, Zhu et al. 2014',210),(G+'07.jpg','07','Lattice-confined atoms, Yu and Vollmer 2021',150)]),
 ],seed=17)
 SPREADS['echo']=gal
+
+C='assets/refs/character/'
+chr_text='<h5>Who are you talking to?</h5><p>Assistant, oracle, creature. Each character brings a different feeling to the conversation: should I trust this or not? Which character suits which task?</p><p><b>Confessional.</b> A voice through a grille to someone half seen.</p><p><b>Oracle.</b> A question whispered to an unseen authority; the answer comes back ambiguous, and the listener makes its meaning.</p><p><b>Cthulhu.</b> An unknowable speaker given a face so people can address it. When I whisper to software, whom do I picture?</p><p><b>Shoggoth with smiley face.</b> A friendly mask over an unfamiliar body. Same sentence, different mask: does the reply change?</p><p class="src"><a href="https://cfa.lmu.edu/labandgallery/exhibitions/confess">Trina McKillen, Confess, Laband Art Gallery</a> · <a href="https://en.wikipedia.org/wiki/Oracle_bone">Oracle bone</a> · <a href="https://en.wikipedia.org/wiki/Cthulhu">Cthulhu</a>, Wikipedia · <a href="https://journals.openedition.org/hybrid/4880?lang=en">Hybrid</a></p>'
+chr_=cloud(chr_text,[
+  ('Confessional',38,36,14,[(C+'01.jpg','01','Trina McKillen, Bless Me Child For I Have Sinned, 2010–2018',150),(C+'02.jpg','02','The confessional grille',130)]),
+  ('Oracle',52,60,3,[(C+'03.jpg','03','Oracle bone, Shang dynasty, Academia Sinica',130)]),
+  ('Cthulhu',74,32,22,[(C+'04.jpg','04','Cthulhu, Wikipedia',220),(C+'05.jpg','05','H. P. Lovecraft, sketch of Cthulhu, 1934',110),(C+'06.jpg','06','Cthulhu rising',120),(C+'07.jpg','07','Tentacled face, drawing',170),(C+'08.jpg','08','Tentacled head, marble',110)]),
+  ('Shoggoth',90,70,3,[(C+'09.jpg','09','Shoggoth with smiley face, @TetraspaceWest, 2023',190)]),
+],seed=23,height=560)
+SPREADS['voice']=chr_
