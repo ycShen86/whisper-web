@@ -70,7 +70,7 @@ def lsbody(key,name):
                 '<div class="ls-ex-print todo-box">Live 3D preview: see the website</div></div>'
                 f'<div class="ls-seqwide">{seq}</div>')
     return (f'<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>{seq}</div>')
-toc=''; chapters=''; lsrows=''
+toc=''; chapters=''; lsrows=''; CHMAP={}
 for pn,pname,pline,chs in parts:
   toc+=f'<li class="part"><span>{pn}</span> {pname}<ol>'
   chapters+=f'<header class="part-h" id="part-{pname.lower()}"><span class="num">Part {pn}</span><h2 class="wf">{pname.lower()}</h2><p>{pline}</p></header>'
@@ -88,9 +88,40 @@ for pn,pname,pline,chs in parts:
 </section>'''
     lsrows+=f'''<div class="ls-row" id="ls-{key}"><div class="ls-h"><span class="num">{n}</span><a class="wf" href="#ch-{key}">{name.lower()}</a><span class="ls-part">{pname}</span><p>{build}</p></div>
 {lsbody(key,name)}</div>'''
+    CHMAP[key]=(n,name.lower(),pname)
   toc+='</ol></li>'
 
 overview_rows=''
+SEQ='<div class="ls-seqwide"><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">'+''.join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))+'</div></div>'
+def iframe(tab,extra,title,h=''):
+    return ('<iframe class="ls-ex'+h+'" src="type/?embed='+tab+extra+'&v='+VER+'" title="'+title+'" loading="lazy"></iframe>'
+            '<div class="ls-ex-print todo-box">Live interface: see the website</div>')
+INTER=[
+ ('send','one send key','Hold it to speak. How long you hold is how the line leaves you: a tap stays a whisper, a hold rises and grows louder, and held long enough it reaches the AI.',['breath','volume'],
+  '<div class="sx" data-sendfx></div><div class="ls-ex-print todo-box">Live send key: see the website</div>',''),
+ ('explore','walk the room','A brainstorm laid out in space. Walk toward a fragment to read and hear it; the hearing threshold sets how far a whisper carries.',['distance'],
+  iframe('explore','','Explore: spatial preview'),'type/#explore'),
+ ('overlap-type','two voices, one skeleton','Drag sideways to come in, up for the AI to speak louder, down for it to step back. The index names who leads.',['volume','fade'],
+  iframe('overlap','&view=type','Overlap: type',' ls-ov'),'type/#overlap'),
+ ('overlap-elements','a square and a circle','The same relationship reduced to the two basic shapes: the AI steps back into an outline, rounds off into you, and is gone.',['fade'],
+  iframe('overlap','&view=elements&preset=2','Overlap: elements',' ls-ov'),'type/#overlap'),
+]
+FIRST={}
+lsrows=''
+for i,(iid,title,desc,tags,body,full) in enumerate(INTER,1):
+    for k in tags: FIRST.setdefault(k,iid)
+    tg=''.join(f'<a class="ix-tag" href="#ch-{k}"><span>{CHMAP[k][2]}</span>{CHMAP[k][1]}</a>' for k in tags)
+    op=f' <a class="ls-open" href="{full}" target="_blank" rel="noopener">open full</a>' if full else ''
+    lsrows+=(f'<div class="ls-row ix" id="ix-{iid}"><div class="ix-h"><span class="num">{i}</span><h3 class="ix-t">{title}</h3><div class="ix-tags">{tg}</div>'
+             f'<p>{desc}{op}</p></div><div class="ls-live">{body}</div></div>')
+missing=[k for k in CHMAP if k not in FIRST]
+if missing:
+    lsrows+='<p class="ix-miss">Not yet in an interface study: '+', '.join(f'<a href="#ch-{k}">{CHMAP[k][1]}</a> ({CHMAP[k][2].lower()})' for k in missing)+'.</p>'
+import re as _re2
+def _ib(m):
+    k=m.group(1)
+    return f'<a href="#ix-{FIRST[k]}">In the interface ↓</a>' if k in FIRST else ''
+chapters=_re2.sub(r'<a href="#ls-([a-z]+)">Layout and sequence ↓</a>',_ib,chapters)
 for pn,pname,pline,chs in parts:
   for n,name,zh,sound,type_,key,imgs,el,build in chs:
     f='●' if imgs else '○'
@@ -150,7 +181,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}.seq{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
 .todo-box{{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}}.todo-box.sm{{min-height:110px}}
 {SPCSS}
-.ls-live{{margin-bottom:22px}}.ls-ex{{display:block;width:100%;height:min(78vh,680px);border:1px solid var(--line);background:#fff}}.ls-open{{font-size:12px;color:var(--mute);margin-left:12px;letter-spacing:0;text-transform:none;font-weight:400}}.ls-ex-print{{display:none}}.sx{{background:#fff;border:1px solid var(--line)}}.sx-cv{{display:block;width:100%;height:440px}}.sx-bar{{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}}.sx-in{{flex:1;font:15px ui-monospace,Menlo,monospace;border:0;border-bottom:1px solid var(--ink);padding:6px 2px;background:none;text-transform:lowercase;outline:none}}.sx-bar{{align-items:center}}.sx-send{{flex:none;width:104px;height:104px;border:0;border-radius:50%;background:none;padding:0;cursor:pointer;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}}.sx-send:focus-visible{{outline:1px dotted var(--ink);outline-offset:2px}}.sx-key{{display:block;width:100%;height:100%}}.sx-lab{{width:110px;font:12px ui-monospace,Menlo,monospace;color:var(--mute)}}.sx-send.k-ask + .sx-lab{{color:#e8321e}}.sx-keys{{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 16px;border-top:1px solid var(--line);font:12px ui-monospace,Menlo,monospace;color:var(--mute)}}.sx-keys b{{color:var(--ink);font-weight:600;margin-right:6px}}.sx-alt{{margin-left:auto}}@media print{{.sx{{display:none}}}}.ls-ov{{height:min(84vh,700px)}}.ls-seqwide .seq{{max-width:100%}}@media print{{.ls-ex{{display:none}}.ls-ex-print{{display:flex}}}}.ls-row{{padding:34px 0;border-top:1px solid var(--line)}}.ls-h{{display:grid;grid-template-columns:28px auto 1fr;gap:4px 18px;align-items:baseline;margin-bottom:14px}}.ls-h .num{{color:var(--mute);font-size:13px}}.ls-h a.wf{{font-size:40px;color:var(--ink);text-decoration:none}}.ls-h .ls-part{{color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.ls-h p{{grid-column:2/4;margin:4px 0 0;color:var(--mute)}}.inbuild a{{font-size:13px;color:var(--mute);margin-left:8px}}.inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
+.ls-live{{margin-bottom:22px}}.ix-h{{display:grid;grid-template-columns:28px 1fr;gap:6px 18px;align-items:baseline;margin-bottom:16px}}.ix-h .num{{color:var(--mute);font-size:13px}}.ix-t{{margin:0;font-size:28px;font-weight:400;font-style:italic}}.ix-tags{{grid-column:2;display:flex;flex-wrap:wrap;gap:8px}}.ix-tag{{display:inline-flex;gap:8px;align-items:baseline;border:1px solid var(--ink);padding:3px 10px;font-size:13px;color:var(--ink);text-decoration:none;border-radius:20px}}.ix-tag span{{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}}.ix-tag:hover{{background:var(--ink);color:#fff}}.ix-tag:hover span{{color:#ccc}}.ix-h p{{grid-column:2;margin:2px 0 0;color:var(--mute);max-width:820px}}.ix-miss{{color:var(--mute);border-top:1px solid var(--line);padding-top:24px}}.ls-ex{{display:block;width:100%;height:min(78vh,680px);border:1px solid var(--line);background:#fff}}.ls-open{{font-size:12px;color:var(--mute);margin-left:12px;letter-spacing:0;text-transform:none;font-weight:400}}.ls-ex-print{{display:none}}.sx{{background:#fff;border:1px solid var(--line)}}.sx-cv{{display:block;width:100%;height:440px}}.sx-bar{{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}}.sx-in{{flex:1;font:15px ui-monospace,Menlo,monospace;border:0;border-bottom:1px solid var(--ink);padding:6px 2px;background:none;text-transform:lowercase;outline:none}}.sx-bar{{align-items:center}}.sx-send{{flex:none;width:104px;height:104px;border:0;border-radius:50%;background:none;padding:0;cursor:pointer;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}}.sx-send:focus-visible{{outline:1px dotted var(--ink);outline-offset:2px}}.sx-key{{display:block;width:100%;height:100%}}.sx-lab{{width:110px;font:12px ui-monospace,Menlo,monospace;color:var(--mute)}}.sx-send.k-ask + .sx-lab{{color:#e8321e}}.sx-keys{{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 16px;border-top:1px solid var(--line);font:12px ui-monospace,Menlo,monospace;color:var(--mute)}}.sx-keys b{{color:var(--ink);font-weight:600;margin-right:6px}}.sx-alt{{margin-left:auto}}@media print{{.sx{{display:none}}}}.ls-ov{{height:min(84vh,700px)}}.ls-seqwide .seq{{max-width:100%}}@media print{{.ls-ex{{display:none}}.ls-ex-print{{display:flex}}}}.ls-row{{padding:34px 0;border-top:1px solid var(--line)}}.ls-h{{display:grid;grid-template-columns:28px auto 1fr;gap:4px 18px;align-items:baseline;margin-bottom:14px}}.ls-h .num{{color:var(--mute);font-size:13px}}.ls-h a.wf{{font-size:40px;color:var(--ink);text-decoration:none}}.ls-h .ls-part{{color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}}.ls-h p{{grid-column:2/4;margin:4px 0 0;color:var(--mute)}}.inbuild a{{font-size:13px;color:var(--mute);margin-left:8px}}.inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
 .typegrid{{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;margin:60px 0 30px}}.typegrid .lead,.gl-tabs{{margin:0 0 24px;min-height:3.2em;align-items:flex-start}}.cap.ind{{margin-left:8%}}.mcol .morph{{width:80%;margin:40px auto 0}}#glyphImg{{margin-top:40px}}.gl img{{width:100%;display:block}}.gl-tabs{{display:flex;gap:22px}}.gl-tabs button{{font:inherit;background:none;border:0;padding:0;cursor:pointer;color:var(--mute)}}.gl-tabs button.on{{color:var(--ink)}}.gl-tabs button::before{{content:"• "}}
 .morph{{position:relative;width:100%;aspect-ratio:1}}.cap{{font-style:italic;color:#444;font-size:16px;line-height:1.55;margin:0;max-width:560px;min-height:4.7em}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}.morph img.base{{opacity:.3;transition:none}}
 .spec img{{width:100%;background:#fff;border:1px solid var(--line)}}
@@ -185,7 +216,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <section class="top" id="catalog"><div class="label">03 · Visual research catalog</div><h2 class="sec">catalog</h2>
 
 <div class="label">Structure</div>
-<p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to a form study moved by its interface action. Layout and sequence studies, where each parameter lands in the interface, follow in section 05.</p>
+<p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to a form study moved by its interface action. Interface studies, where each parameter lands in an interface action, follow in section 05.</p>
 <ol class="toc">{toc}</ol>
 <table class="overview"><thead><tr><th>#</th><th>Chapter</th><th>Part</th><th>References</th><th>Form</th><th>Layout</th><th>Sequence</th></tr></thead><tbody>{overview_rows}</tbody></table>
 <p class="todo-t" style="font-size:13px">● done ○ to fill (this table is the gap check; remove before submission)</p>
@@ -203,8 +234,8 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <p><a class="btn" href="type/index.html">Open the type playground →</a></p>
 </section>
 
-<section class="top" id="layout"><div class="label">05 · Layout and sequence</div><h2 class="sec">in the interface</h2>
-<p style="max-width:760px;font-size:18px">Where each parameter lands in the build: one frame of the Whisper Room showing it across several fragments, then a short sequence of frames showing it change.</p>
+<section class="top" id="layout"><div class="label">05 · Layout</div><h2 class="sec">in the interface</h2>
+<p style="max-width:760px;font-size:18px">Each study is one interface action. Its tags name the chapters of the catalog it carries; one action can carry more than one parameter.</p>
 {lsrows}
 </section>
 
