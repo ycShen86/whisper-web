@@ -37,9 +37,45 @@
     });
     html += '</div>';
   });
-  html += '<div class="sl-bar"><button class="sl-snd" type="button" aria-pressed="false">Sound off</button><span class="sl-hint">Turn the sound on, then hover a cell to hear it. The same parameters that move the dots shape the sound.</span></div>';
-  html += '<details class="sl-viz" open><summary>sound visualizer <span class="sl-seg"><button data-v="particles" class="on">Particles</button><button data-v="wave">Waveform</button><button data-v="spectrum">Spectrum</button></span></summary><canvas class="sl-vcv"></canvas></details>';
+  html += '<div class="sl-bar"><button class="sl-snd" type="button" aria-pressed="false">Sound off</button><span class="sl-hint">Turn the sound on, then hover a cell to hear it. The same parameters that move the dots shape the sound.</span><button class="sl-vopen" type="button">Sound visualizer</button></div>';
   root.innerHTML = html;
+  /* floating visualizer: opens over the type section, can be dragged, disappears outside it */
+  var fw = document.createElement('div'); fw.className = 'sl-float'; fw.hidden = true;
+  fw.innerHTML = '<div class="sl-fhead"><span class="sl-ftitle">sound visualizer</span><span class="sl-seg"><button data-v="particles" class="on">Particles</button><button data-v="wave">Waveform</button><button data-v="spectrum">Spectrum</button></span><button class="sl-fx" type="button" aria-label="Close">×</button></div>'
+    + '<canvas class="sl-vcv"></canvas><div class="sl-ffoot"><button class="sl-snd" type="button" aria-pressed="false">Sound off</button><span>drag the bar to move</span></div>';
+  document.body.appendChild(fw);
+  var vbtn = document.createElement('button'); vbtn.className = 'sl-vfab'; vbtn.type = 'button'; vbtn.textContent = 'Sound visualizer'; vbtn.hidden = true;
+  document.body.appendChild(vbtn);
+  var fOpen = false, inType = false, fPos = null;
+  function fShow() {
+    fw.hidden = !(fOpen && inType); vbtn.hidden = !(inType && !fOpen);
+    if (!fw.hidden) fClamp();
+  }
+  function fClamp() {
+    var w = fw.offsetWidth, h = fw.offsetHeight, W0 = innerWidth, H0 = innerHeight;
+    if (!fPos) fPos = { x: W0 - w - 24, y: H0 - h - 24 };
+    fPos.x = Math.max(8, Math.min(W0 - w - 8, fPos.x)); fPos.y = Math.max(8, Math.min(H0 - h - 8, fPos.y));
+    fw.style.left = fPos.x + 'px'; fw.style.top = fPos.y + 'px';
+  }
+  function setOpen(o) { fOpen = o; fShow(); }
+  root.querySelector('.sl-vopen').addEventListener('click', function () { setOpen(true); });
+  vbtn.addEventListener('click', function () { setOpen(true); });
+  fw.querySelector('.sl-fx').addEventListener('click', function () { setOpen(false); });
+  addEventListener('resize', function () { if (!fw.hidden) fClamp(); });
+  (function () {
+    var head = fw.querySelector('.sl-fhead'), drag = null;
+    head.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      drag = { x: e.clientX - fPos.x, y: e.clientY - fPos.y }; head.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    head.addEventListener('pointermove', function (e) { if (!drag) return; fPos.x = e.clientX - drag.x; fPos.y = e.clientY - drag.y; fClamp(); });
+    head.addEventListener('pointerup', function () { drag = null; });
+    head.addEventListener('pointercancel', function () { drag = null; });
+  })();
+  var typeSec = document.getElementById('type') || root;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { inType = e[0].isIntersecting; fShow(); }, { rootMargin: '-35% 0px -35% 0px' }).observe(typeSec);
+  } else { inType = true; }
 
   var lays = {};
   function lay(style) { return lays[style] || (lays[style] = W.layout('whisper', { style: style })); }
@@ -53,17 +89,18 @@
   } else visible = true;
   /* ---- sound: hover a cell to hear it (whisper-sound.js, same engine as the playground) ---- */
   var snd = null, soundOn = false, hoverP = null, analyser = null, wave = null, spec = null, sFrame = 0;
-  var sb = root.querySelector('.sl-snd');
-  sb.addEventListener('click', function () {
+  var sbs = [root.querySelector('.sl-snd'), fw.querySelector('.sl-snd')];
+  function setSb(txt) { sbs.forEach(function (b) { b.textContent = txt; b.setAttribute('aria-pressed', soundOn); }); }
+  sbs.forEach(function (sb) { sb.addEventListener('click', function () {
     soundOn = !soundOn;
-    if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: 0.7 }); if (!snd) { sb.textContent = 'No audio here'; soundOn = false; return; } }
+    if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: 0.7 }); if (!snd) { soundOn = false; setSb('No audio here'); return; } }
     if (snd) { if (soundOn) { snd.context.resume(); snd.setMaster(0.7); } else snd.mute(true); }
     if (snd && !analyser) {
       analyser = snd.context.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.8;
       snd.output.connect(analyser); wave = new Float32Array(analyser.fftSize); spec = new Float32Array(analyser.frequencyBinCount);
     }
-    sb.textContent = soundOn ? 'Sound on' : 'Sound off'; sb.setAttribute('aria-pressed', soundOn);
-  });
+    setSb(soundOn ? 'Sound on' : 'Sound off');
+  }); });
   cells.forEach(function (c) {
     c.cv.addEventListener('mouseenter', function () { hoverP = c; });
     c.cv.addEventListener('mouseleave', function () { if (hoverP === c) hoverP = null; });
@@ -75,14 +112,14 @@
   }
 
   /* ---- visualizer (ported from the playground) ---- */
-  var vEl = root.querySelector('.sl-viz'), vcv = root.querySelector('.sl-vcv'), vg = vcv.getContext('2d'), vMode = 'particles';
-  Array.prototype.forEach.call(root.querySelectorAll('.sl-seg button'), function (b) {
+  var vcv = fw.querySelector('.sl-vcv'), vg = vcv.getContext('2d'), vMode = 'particles';
+  Array.prototype.forEach.call(fw.querySelectorAll('.sl-seg button'), function (b) {
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); vMode = b.dataset.v;
-      Array.prototype.forEach.call(root.querySelectorAll('.sl-seg button'), function (x) { x.classList.toggle('on', x === b); }); });
+      Array.prototype.forEach.call(fw.querySelectorAll('.sl-seg button'), function (x) { x.classList.toggle('on', x === b); }); });
   });
   var VC = { ink: '#111111', panel: '#f4f4f2', faint: '#dcdcd8', ghost: '#c8c8c4', mute: '#8a8a86' };
   function drawViz(t) {
-    if (!vEl.open) return;
+    if (fw.hidden) return;
     var w = vcv.clientWidth, h = vcv.clientHeight;
     if (vcv.width !== Math.round(w * dpr) || vcv.height !== Math.round(h * dpr)) { vcv.width = Math.round(w * dpr); vcv.height = Math.round(h * dpr); }
     vg.setTransform(dpr, 0, 0, dpr, 0, 0); vg.fillStyle = VC.panel; vg.fillRect(0, 0, w, h);
@@ -114,7 +151,7 @@
         for (var k = 0; k < maxDots; k++) { vg.fillStyle = k < nd ? VC.ink : VC.faint; vg.beginPath(); vg.arc(i * 10 + 5, h - 8 - k * step, k < nd ? 2.6 : 1.6, 0, 6.2832); vg.fill(); }
       }
     }
-    if (!live) { vg.fillStyle = VC.mute; vg.font = '12px ui-monospace,Menlo,monospace'; vg.fillText('Sound is off. Press "Sound off" above to turn it on, then hover a cell.', 16, 22); }
+    if (!live) { vg.fillStyle = VC.mute; vg.font = '12px ui-monospace,Menlo,monospace'; vg.fillText('Sound is off. Turn it on below, then hover a cell.', 16, 22); }
     else if (!hoverP) { vg.fillStyle = VC.mute; vg.font = '12px ui-monospace,Menlo,monospace'; vg.fillText('Hover a cell to hear it.', 16, 22); }
   }
 
