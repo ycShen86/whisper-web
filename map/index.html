@@ -107,6 +107,10 @@ footer{color:var(--mute);font-size:14px}
 @media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 4px}}
 @media (prefers-reduced-motion:reduce){.sw canvas{opacity:.95}}
 </style>
+<script>/* day / night follows the Whisper site (localStorage 'whisper-mode') */
+(function(){var D=document.documentElement;function ap(m){if(m)D.setAttribute('data-theme',m==='night'?'dark':'light');}
+try{ap(localStorage.getItem('whisper-mode'));}catch(e){}
+addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);});})();</script>
 </head>
 <body>
 <header class="band grid-bg">
@@ -172,8 +176,8 @@ footer{color:var(--mute);font-size:14px}
 
 <footer class="band"><div class="wrap" id="foot"></div></footer>
 
-<script src="whisper-glyphs.js"></script>
-<script src="whisper.js"></script>
+<script src="whisper-glyphs.js?v=202611301241"></script>
+<script src="whisper.js?v=202611301241"></script>
 <script>
 {
 const LANG = 'en'.startsWith('zh') ? 'zh' : 'en';

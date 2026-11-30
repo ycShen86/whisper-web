@@ -1,6 +1,8 @@
 /* Whisper specimen, live: every cell is drawn by the type engine, so it moves the way the playground does.
  * (c) 2026 Yanchen Shen. All Rights Reserved.
  */
+var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fafaf8', ghost: '#b5b5b5', mute: '#8a8a86', faint: '#dcdcd8', guide: '#c8c8c4', panel: '#f4f4f2', red: '#e8321e' });
+
 (function () {
   var W = window.Whisper, root = document.getElementById('specLive');
   if (!W || !root) return;
@@ -117,7 +119,7 @@
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); vMode = b.dataset.v;
       Array.prototype.forEach.call(fw.querySelectorAll('.sl-seg button'), function (x) { x.classList.toggle('on', x === b); }); });
   });
-  var VC = { ink: '#111111', panel: '#f4f4f2', faint: '#dcdcd8', ghost: '#c8c8c4', mute: '#8a8a86' };
+  var VC = WT;
   function drawViz(t) {
     if (fw.hidden) return;
     var w = vcv.clientWidth, h = vcv.clientHeight;
@@ -168,7 +170,7 @@
         var cell = Math.min(w / (L.width + 3), h / (L.height + 2));
         var ox = (w - L.width * cell) / 2, oy = (h - L.height * cell) / 2;
         c.g.setTransform(dpr, 0, 0, dpr, 0, 0); c.g.clearRect(0, 0, w, h);
-        W.drawCanvas(c.g, W.frame(L, p, now + c.t0), { x: ox, y: oy, cell: cell, ink: '#111111', paper: '#ffffff', ghost: '#b5b5b5' });
+        W.drawCanvas(c.g, W.frame(L, p, now + c.t0), { x: ox, y: oy, cell: cell, ink: WT.ink, paper: WT.card, ghost: WT.ghost });
       });
       sound(); drawViz(now);
     } else if (snd && soundOn) snd.mute(true);

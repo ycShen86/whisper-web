@@ -3,6 +3,8 @@
  * Each study can also sound: a small Web Audio voice whose breath, loudness, filter and echo follow the same value.
  * (c) 2026 Yanchen Shen. All Rights Reserved.
  */
+var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fafaf8', ghost: '#b5b5b5', mute: '#8a8a86', faint: '#dcdcd8', guide: '#c8c8c4', panel: '#f4f4f2', red: '#e8321e' });
+
 (function () {
   var W = window.Whisper;
   if (!W) return;
@@ -218,7 +220,7 @@
           st.near = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / (L.width * 0.6));
         }
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-        W.drawCanvas(g, W.frame(L, p, now, lens), { x: ox, y: oy, cell: cell, ink: '#111111', paper: '#ffffff', ghost: '#b5b5b5' });
+        W.drawCanvas(g, W.frame(L, p, now, lens), { x: ox, y: oy, cell: cell, ink: WT.ink, paper: WT.card, ghost: WT.ghost });
 
         // sound + visualizer
         var s = C.sound(st.v, st);
@@ -233,7 +235,7 @@
     function drawViz(s) {
       var W2 = viz.width, H2 = viz.height;
       vg.clearRect(0, 0, W2, H2);
-      vg.strokeStyle = soundOn ? '#111' : '#9a9a9a'; vg.lineWidth = 1; vg.beginPath();
+      vg.strokeStyle = soundOn ? WT.ink : WT.mute; vg.lineWidth = 1; vg.beginPath();
       if (soundOn && voice) {
         voice.an.getByteTimeDomainData(wave);
         for (var i = 0; i < wave.length; i++) { var x = i / (wave.length - 1) * W2, y = H2 / 2 + (wave[i] - 128) / 128 * H2 * 1.6; i ? vg.lineTo(x, y) : vg.moveTo(x, y); }

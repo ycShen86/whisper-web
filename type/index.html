@@ -281,6 +281,8 @@ function setMode(m){
   setMode(saved || (dark ? 'night' : 'day'));
 })();
 document.querySelectorAll('#modeSeg button').forEach(function(b){ b.onclick = function(){ setMode(b.dataset.v); }; });
+// follow the site: a switch on the main page (or another tab) changes this page too
+window.addEventListener('storage', function(e){ if (e.key === 'whisper-mode' && e.newValue) { document.documentElement.setAttribute('data-mode', e.newValue); document.querySelectorAll('#modeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === e.newValue); }); readColors(); } });
 
 /* ---------- state ---------- */
 var state = Object.assign({}, W.DEFAULTS, W.ROLES.user, { role: 'user' });
@@ -1497,7 +1499,6 @@ function drawSignals(x0, x1, h){
   var q = new URLSearchParams(location.search), want = q.get('embed') || (location.hash || '').slice(1);
   if (q.get('embed')) {
     document.documentElement.classList.add('embed');
-    document.documentElement.setAttribute('data-mode', 'day'); readColors();
     var tabName = q.get('embed'), h = document.querySelector('.tab[data-tab="' + tabName + '"] h3');
     if (tabName === 'overlap') {
       var v = q.get('view') === 'elements' ? 'elements' : 'type', vb = document.querySelector('#ovView button[data-v="' + v + '"]'); if (vb) vb.click();

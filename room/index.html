@@ -142,6 +142,10 @@ main{position:relative;min-height:0}
  .fhint{display:none}
 }
 </style>
+<script>/* day / night follows the Whisper site (localStorage 'whisper-mode') */
+(function(){var D=document.documentElement;function ap(m){if(m)D.setAttribute('data-theme',m==='night'?'dark':'light');}
+try{ap(localStorage.getItem('whisper-mode'));}catch(e){}
+addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);});})();</script>
 </head>
 <body>
 <header>
@@ -216,9 +220,9 @@ main{position:relative;min-height:0}
   </section>
 </aside>
 </div>
-<script src="whisper-glyphs.js"></script>
-<script src="whisper.js"></script>
-<script src="whisper-sound.js?v=2202611301147"></script>
+<script src="whisper-glyphs.js?v=202611301241"></script>
+<script src="whisper.js?v=202611301241"></script>
+<script src="whisper-sound.js?v=202611301241"></script>
 <script>
 {
 const W = window.Whisper;

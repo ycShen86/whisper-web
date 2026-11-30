@@ -2,6 +2,8 @@
  * tap = whisper (hollow, stays low) · hold = say it (rises, louder the longer) · hold until it reaches the red field = ask the AI.
  * (c) 2026 Yanchen Shen. All Rights Reserved.
  */
+var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fafaf8', ghost: '#b5b5b5', mute: '#8a8a86', faint: '#dcdcd8', guide: '#c8c8c4', panel: '#f4f4f2', red: '#e8321e' });
+
 (function () {
   var W = window.Whisper;
   var roots = document.querySelectorAll('[data-sendfx]');
@@ -89,8 +91,8 @@
       g.fillStyle = grd; g.fillRect(0, 0, w, h);
       var edge = h * 0.3;   // the edge you cross to ask
       g.strokeStyle = 'rgba(232,50,30,0.55)'; g.setLineDash([2, 6]); g.beginPath(); g.moveTo(0, edge); g.lineTo(w, edge); g.stroke(); g.setLineDash([]);
-      g.fillStyle = '#e8321e'; g.font = '11px ui-monospace,Menlo,monospace'; g.fillText('↑ ask the AI', 16, edge - 8);
-      g.fillStyle = '#8a8a86'; g.fillText('said', 16, h * 0.66 + 4); g.fillText('whisper', 16, h - 30);
+      g.fillStyle = WT.red; g.font = '11px ui-monospace,Menlo,monospace'; g.fillText('↑ ask the AI', 16, edge - 8);
+      g.fillStyle = WT.mute; g.fillText('said', 16, h * 0.66 + 4); g.fillText('whisper', 16, h - 30);
       var rowH = Math.min(52, h / 7);
       // lines already sent: they rise to their height, then slowly fade
       for (var i = 0; i < lines.length; i++) {
@@ -105,15 +107,15 @@
         btn.className = 'sx-send on k-' + st.kind; lab.textContent = st.kind === 'whisper' ? 'whisper' : st.kind === 'say' ? 'say it' : 'ask';
         drawLine(inp.value.trim().toLowerCase() || ' ', st.p, hold.x * w, heightFor(s, h), rowH, now, st.kind === 'ask', 1, '');
       } else if (!lines.length) {
-        g.fillStyle = '#b5b5b5'; g.font = '12px ui-monospace,Menlo,monospace'; g.fillText('hold the dot', w / 2 - 40, h - 12);
+        g.fillStyle = WT.ghost; g.font = '12px ui-monospace,Menlo,monospace'; g.fillText('hold the dot', w / 2 - 40, h - 12);
       }
     }
     function drawLine(text, p, cx, y, rowH, now, ask, alpha, label) {
       var w = g.canvas.width / dpr, L = lay(text), cell = Math.min((rowH - 14) / (L.height + 1), (w * 0.6) / (L.width + 2));
       var tw = L.width * cell, xx = Math.max(90, Math.min(w - 12 - tw, cx - tw / 2)), top = y - L.height * cell / 2;
       g.globalAlpha = alpha;
-      W.drawCanvas(g, W.frame(L, p, now), { x: xx, y: top, cell: cell, ink: '#111111', paper: '#ffffff', ghost: '#b5b5b5' });
-      if (label) { g.fillStyle = ask ? '#e8321e' : '#8a8a86'; g.font = '10px ui-monospace,Menlo,monospace'; g.fillText(label, xx, top + (L.height + 1.6) * cell); }
+      W.drawCanvas(g, W.frame(L, p, now), { x: xx, y: top, cell: cell, ink: WT.ink, paper: WT.card, ghost: WT.ghost });
+      if (label) { g.fillStyle = ask ? WT.red : WT.mute; g.font = '10px ui-monospace,Menlo,monospace'; g.fillText(label, xx, top + (L.height + 1.6) * cell); }
       g.globalAlpha = 1;
     }
     /* the key: not a button with an arrow but a breath. One dot at rest; hold it and a ring of dots
@@ -127,12 +129,12 @@
       var r = !hold ? 0 : s < T_WHISPER ? rW * s / T_WHISPER : s < T_ASK ? rW + (rS - rW) * (s - T_WHISPER) / (T_ASK - T_WHISPER) : Math.min(rA, rS + (rA - rS) * Math.min(1, (s - T_ASK) / 0.25));
       function ring(rad, n, col, size, a) { kg.fillStyle = col; kg.globalAlpha = a; for (var i = 0; i < n; i++) { var t = i / n * 6.2832; kg.beginPath(); kg.arc(cx + Math.cos(t) * rad, cy + Math.sin(t) * rad, size, 0, 6.2832); kg.fill(); } kg.globalAlpha = 1; }
       // guides: whisper (grey, hollow feel), your circle (ink), the AI's ring (red)
-      ring(rW, 10, '#c8c8c4', 1, 1); ring(rS, 18, '#c8c8c4', 1, 1); ring(rA, 26, '#e8321e', 1, 0.5);
+      ring(rW, 10, WT.guide, 1, 1); ring(rS, 18, WT.guide, 1, 1); ring(rA, 26, WT.red, 1, 0.5);
       // rest: the dot breathes slowly, waiting
       var rest = hold ? 0 : 0.5 + 0.5 * Math.sin(now * 2);
-      kg.fillStyle = '#111'; kg.beginPath(); kg.arc(cx, cy, 4 + rest * 1.2, 0, 6.2832); kg.fill();
+      kg.fillStyle = WT.ink; kg.beginPath(); kg.arc(cx, cy, 4 + rest * 1.2, 0, 6.2832); kg.fill();
       if (hold && r > 1) {
-        var kind = hold.kind, col = kind === 'ask' ? '#e8321e' : '#111', n = Math.max(6, Math.round(r * 0.55));
+        var kind = hold.kind, col = kind === 'ask' ? WT.red : WT.ink, n = Math.max(6, Math.round(r * 0.55));
         if (kind === 'whisper') { kg.strokeStyle = col; kg.lineWidth = 1; for (var i = 0; i < n; i++) { var t = i / n * 6.2832 + now * 0.6; kg.beginPath(); kg.arc(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 2.2, 0, 6.2832); kg.stroke(); } }
         else ring(r, n, col, 2.4, 1);
       }
