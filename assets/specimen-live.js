@@ -28,7 +28,7 @@
   sweep('distance', 'user', V5, function (p, v) { p.distance = v; });
   sweep('collapse', 'user', V5, function (p, v) { p.collapse = v; });
 
-  var html = '<div class="sl-head">whisper · specimen, live. Lowercase only. Skeleton by Rita, 8 × 10 grid. First four rows: full voice / whisper / aside. Then one parameter per row, 0 → 1.</div>';
+  var html = '';
   rows.forEach(function (r, i) {
     html += '<div class="sl-row"><div class="sl-lab">' + r.label + '</div>';
     r.cells.forEach(function (c, j) {
@@ -37,11 +37,13 @@
     });
     html += '</div>';
   });
+  html += '<div class="sl-bar"><button class="sl-snd" type="button" aria-pressed="false">Sound off</button><span class="sl-hint">Turn the sound on, then hover a cell to hear it. The same parameters that move the dots shape the sound.</span></div>';
+  html += '<details class="sl-viz" open><summary>sound visualizer <span class="sl-seg"><button data-v="particles" class="on">Particles</button><button data-v="wave">Waveform</button><button data-v="spectrum">Spectrum</button></span></summary><canvas class="sl-vcv"></canvas></details>';
   root.innerHTML = html;
 
   var lays = {};
   function lay(style) { return lays[style] || (lays[style] = W.layout('whisper', { style: style })); }
-  var cells = Array.prototype.map.call(root.querySelectorAll('canvas'), function (cv) {
+  var cells = Array.prototype.map.call(root.querySelectorAll('canvas[data-r]'), function (cv) {
     var c = rows[+cv.dataset.r].cells[+cv.dataset.c];
     return { cv: cv, g: cv.getContext('2d'), p: c.p, t0: Math.random() * 6 };
   });
@@ -49,6 +51,73 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }, { rootMargin: '200px' }).observe(root);
   } else visible = true;
+  /* ---- sound: hover a cell to hear it (whisper-sound.js, same engine as the playground) ---- */
+  var snd = null, soundOn = false, hoverP = null, analyser = null, wave = null, spec = null, sFrame = 0;
+  var sb = root.querySelector('.sl-snd');
+  sb.addEventListener('click', function () {
+    soundOn = !soundOn;
+    if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: 0.7 }); if (!snd) { sb.textContent = 'No audio here'; soundOn = false; return; } }
+    if (snd) { if (soundOn) { snd.context.resume(); snd.setMaster(0.7); } else snd.mute(true); }
+    if (snd && !analyser) {
+      analyser = snd.context.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.8;
+      snd.output.connect(analyser); wave = new Float32Array(analyser.fftSize); spec = new Float32Array(analyser.frequencyBinCount);
+    }
+    sb.textContent = soundOn ? 'Sound on' : 'Sound off'; sb.setAttribute('aria-pressed', soundOn);
+  });
+  cells.forEach(function (c) {
+    c.cv.addEventListener('mouseenter', function () { hoverP = c; });
+    c.cv.addEventListener('mouseleave', function () { if (hoverP === c) hoverP = null; });
+  });
+  function sound() {
+    if (!snd || !soundOn) return;
+    if ((sFrame++ % 3) !== 0) return;
+    if (hoverP) snd.update(W.resolve(hoverP.p)); else snd.mute(true);
+  }
+
+  /* ---- visualizer (ported from the playground) ---- */
+  var vEl = root.querySelector('.sl-viz'), vcv = root.querySelector('.sl-vcv'), vg = vcv.getContext('2d'), vMode = 'particles';
+  Array.prototype.forEach.call(root.querySelectorAll('.sl-seg button'), function (b) {
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); vMode = b.dataset.v;
+      Array.prototype.forEach.call(root.querySelectorAll('.sl-seg button'), function (x) { x.classList.toggle('on', x === b); }); });
+  });
+  var VC = { ink: '#111111', panel: '#f4f4f2', faint: '#dcdcd8', ghost: '#c8c8c4', mute: '#8a8a86' };
+  function drawViz(t) {
+    if (!vEl.open) return;
+    var w = vcv.clientWidth, h = vcv.clientHeight;
+    if (vcv.width !== Math.round(w * dpr) || vcv.height !== Math.round(h * dpr)) { vcv.width = Math.round(w * dpr); vcv.height = Math.round(h * dpr); }
+    vg.setTransform(dpr, 0, 0, dpr, 0, 0); vg.fillStyle = VC.panel; vg.fillRect(0, 0, w, h);
+    var live = !!(snd && soundOn && analyser);
+    if (live) { analyser.getFloatTimeDomainData(wave); analyser.getFloatFrequencyData(spec); }
+    function sample(i, n) { return live ? wave[Math.floor(i / n * (wave.length - 1))] : 0; }
+    var gain = 6, mid = h / 2, x, y, i;
+    vg.fillStyle = VC.ink;
+    if (vMode === 'particles') {
+      var cols = Math.floor(w / 7), rr = 15, gap = h / (rr + 1);
+      for (i = 0; i < cols; i++) {
+        var dx = sample(i, cols) * gain * 22;
+        for (var r = 0; r < rr; r++) {
+          var jit = live ? Math.sin(i * 12.9898 + r * 78.233 + t * 3) * 0.5 : 0;
+          vg.globalAlpha = 0.85; vg.beginPath(); vg.arc((i + 0.5) * 7 + dx + jit, gap * (r + 1), 1.4, 0, 6.2832); vg.fill();
+        }
+      }
+      vg.globalAlpha = 1;
+    } else if (vMode === 'wave') {
+      var n = Math.floor(w / 4);
+      for (i = 0; i < n; i++) { x = i * 4 + 2; y = mid - Math.max(-1, Math.min(1, sample(i, n) * gain)) * (h / 2 - 8); vg.beginPath(); vg.arc(x, y, 1.6, 0, 6.2832); vg.fill(); }
+      vg.fillStyle = VC.ghost; vg.fillRect(0, mid, w, 1);
+    } else {
+      var bands = Math.floor(w / 10), step = 8, maxDots = Math.floor((h - 12) / step);
+      for (i = 0; i < bands; i++) {
+        var f0 = 40 * Math.pow(400, i / bands), f1 = 40 * Math.pow(400, (i + 1) / bands), db = -140;
+        if (live) { var hz = snd.context.sampleRate / analyser.fftSize; for (var b = Math.floor(f0 / hz); b <= Math.ceil(f1 / hz) && b < spec.length; b++) db = Math.max(db, spec[b]); }
+        var nd = Math.round(Math.max(0, Math.min(1, (db + 105) / 65)) * maxDots);
+        for (var k = 0; k < maxDots; k++) { vg.fillStyle = k < nd ? VC.ink : VC.faint; vg.beginPath(); vg.arc(i * 10 + 5, h - 8 - k * step, k < nd ? 2.6 : 1.6, 0, 6.2832); vg.fill(); }
+      }
+    }
+    if (!live) { vg.fillStyle = VC.mute; vg.font = '12px ui-monospace,Menlo,monospace'; vg.fillText('Sound is off. Press "Sound off" above to turn it on, then hover a cell.', 16, 22); }
+    else if (!hoverP) { vg.fillStyle = VC.mute; vg.font = '12px ui-monospace,Menlo,monospace'; vg.fillText('Hover a cell to hear it.', 16, 22); }
+  }
+
   var t0 = performance.now() / 1000;
   function loop() {
     if (visible) {
@@ -64,7 +133,8 @@
         c.g.setTransform(dpr, 0, 0, dpr, 0, 0); c.g.clearRect(0, 0, w, h);
         W.drawCanvas(c.g, W.frame(L, p, now + c.t0), { x: ox, y: oy, cell: cell, ink: '#111111', paper: '#ffffff', ghost: '#b5b5b5' });
       });
-    }
+      sound(); drawViz(now);
+    } else if (snd && soundOn) snd.mute(true);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
