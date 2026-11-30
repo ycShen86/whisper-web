@@ -32,7 +32,7 @@ can=cloud(can_text,[
 
 SPREADS={'distance':leit,'noise':can}
 
-CSS='''.cloud{position:relative;margin:26px 0 10px;overflow:visible}
+CSS='''.cloud{position:relative;margin:26px 0 10px;overflow:visible;overflow-x:clip}
 .cl-text{position:absolute;left:0;top:0;width:22%;font-size:14px;line-height:1.45;z-index:1}.cl-text h5{font-size:15px;font-weight:bold;margin:0 0 6px}.cl-text p{margin:0 0 8px}.cl-text .q{font-style:italic}.cl-text .src{font-size:12px;color:var(--mute)}.cl-text .hint{font-size:12px;color:var(--mute);font-style:italic;margin-top:14px}
 .cl-g{position:absolute;transform:translateX(-50%);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap;pointer-events:none}
 .cl-i{position:absolute;display:block;transform:translate(-50%,-50%);transition:box-shadow .2s;cursor:zoom-in;will-change:transform}
@@ -83,3 +83,11 @@ thr=cloud(thr_text,[
   ('Theatre cues',76,44,12,[(T+'03.jpg','03','Theatre lighting cues: positions and directions',210)]),
 ],seed=5)
 SPREADS.update({'volume':unc,'breath':thr})
+
+G='assets/refs/gallery/'
+gal_text='<h5>Whispering gallery</h5><p>Under a dome or a curved wall, a whisper does not cross the room. It creeps along the surface and arrives, intact, on the far side. Lord Rayleigh explained it at St Paul’s around 1878; the same wave, trapped in a glass sphere, is now a whispering-gallery mode of light.</p><p class="src"><a href="https://en.wikipedia.org/wiki/Whispering_gallery">Whispering gallery</a> · <a href="https://en.wikipedia.org/wiki/Whispering-gallery_wave">Whispering-gallery wave</a>, Wikipedia</p><p class="src"><a href="https://doi.org/10.1038/nphoton.2016.184">Kim et al., Nature Photonics 2016</a> · <a href="https://doi.org/10.1038/srep06396">Zhu et al., Sci. Rep. 2014</a> · <a href="https://doi.org/10.1038/s41598-021-93295-5">Yu &amp; Vollmer, Sci. Rep. 2021</a></p>'
+gal=cloud(gal_text,[
+  ('Space',44,46,14,[(G+'03.jpg','03','Whispering-gallery wave, 69 Hz, St Paul’s scale, Wikipedia',130),(G+'01.jpg','01','Grand Central Terminal, New York',210),(G+'02.jpg','02','Whispering Gallery, St Paul’s Cathedral, London',200)]),
+  ('Whispering-gallery modes',78,44,16,[(G+'04.jpg','04','WGM microcavity, Springer Nature',160),(G+'05.jpg','05','Disk vs. limaçon cavity, Kim et al. 2016',210),(G+'06.jpg','06','Free space into a WGM cavity, Zhu et al. 2014',210),(G+'07.jpg','07','Lattice-confined atoms, Yu and Vollmer 2021',150)]),
+],seed=17)
+SPREADS['echo']=gal
