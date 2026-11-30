@@ -119,13 +119,14 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}.seq{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
 .todo-box{{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}}.todo-box.sm{{min-height:110px}}
 .inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
-.morph{{position:relative;width:min(420px,80%);aspect-ratio:1;margin:30px auto 20px}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}
+.typegrid{{display:grid;grid-template-columns:1.4fr 1fr;gap:40px;align-items:center;margin:30px 0}}.gl img{{width:100%;display:block}}.gl-tabs{{display:flex;gap:22px;margin-bottom:14px}}.gl-tabs button{{font:inherit;background:none;border:0;padding:0;cursor:pointer;color:var(--mute)}}.gl-tabs button.on{{color:var(--ink)}}.gl-tabs button::before{{content:"• "}}
+.morph{{position:relative;width:100%;aspect-ratio:1}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}
 .spec img{{width:100%;background:#fff;border:1px solid var(--line)}}
 .gallery{{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}}.gallery img{{width:100%;border:1px solid var(--line);background:#fff}}.gallery figure{{margin:0}}.gallery figcaption{{font-size:12px;color:var(--mute)}}
 .builds{{display:grid;grid-template-columns:2fr 1fr;gap:28px}}.frame{{aspect-ratio:16/10;border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
-@media(max-width:820px){{.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
+@media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
 @media print{{body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}}}
 </style></head><body>
 <nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
@@ -161,7 +162,8 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 
 <section class="top" id="type"><div class="label">04 · Typography study</div><h2 class="sec">the whisper type system</h2>
 <p style="max-width:760px">One drawn skeleton on an 8 × 10 dot grid, with a Times New Roman underlay.</p>
-<div class="morph" id="morphR" role="img" aria-label="The letter r evolving from the dot grid and Times New Roman Regular and Italic into the Whisper glyph and its parameters"><img src="assets/motion_r/r_0.svg" alt="" class=on><img src="assets/motion_r/r_1.svg" alt=""><img src="assets/motion_r/r_2.svg" alt=""><img src="assets/motion_r/r_3.svg" alt=""><img src="assets/motion_r/r_4.svg" alt=""><img src="assets/motion_r/r_5.svg" alt=""><img src="assets/motion_r/r_6.svg" alt=""><img src="assets/motion_r/r_7.svg" alt=""><img src="assets/motion_r/r_8.svg" alt=""><img src="assets/motion_r/r_9.svg" alt=""><img src="assets/motion_r/r_10.svg" alt=""><img src="assets/motion_r/r_11.svg" alt=""><img src="assets/motion_r/r_12.svg" alt=""><img src="assets/motion_r/r_13.svg" alt=""><img src="assets/motion_r/r_14.svg" alt=""><img src="assets/motion_r/r_15.svg" alt=""><img src="assets/motion_r/r_16.svg" alt=""><img src="assets/motion_r/r_17.svg" alt=""></div>
+<div class="typegrid"><div class="gl"><div class="gl-tabs"><button class="on" data-g="italic_user"><i>Italic</i> · user</button><button data-g="regular_ai">Regular · AI</button></div>
+<img id="glyphImg" src="assets/glyphs/glyphs_italic_user.svg" alt="Whisper glyph set"></div><div class="morph" id="morphR" role="img" aria-label="The letter r evolving from the dot grid and Times New Roman Regular and Italic into the Whisper glyph and its parameters"><img src="assets/motion_r/r_0.svg" alt="" class=on><img src="assets/motion_r/r_1.svg" alt=""><img src="assets/motion_r/r_2.svg" alt=""><img src="assets/motion_r/r_3.svg" alt=""><img src="assets/motion_r/r_4.svg" alt=""><img src="assets/motion_r/r_5.svg" alt=""><img src="assets/motion_r/r_6.svg" alt=""><img src="assets/motion_r/r_7.svg" alt=""><img src="assets/motion_r/r_8.svg" alt=""><img src="assets/motion_r/r_9.svg" alt=""><img src="assets/motion_r/r_10.svg" alt=""><img src="assets/motion_r/r_11.svg" alt=""><img src="assets/motion_r/r_12.svg" alt=""><img src="assets/motion_r/r_13.svg" alt=""><img src="assets/motion_r/r_14.svg" alt=""><img src="assets/motion_r/r_15.svg" alt=""><img src="assets/motion_r/r_16.svg" alt=""><img src="assets/motion_r/r_17.svg" alt=""></div></div>
 <p style="max-width:760px">A particle layer generated from it changes with how loud, how sure, and who is speaking. The letter shapes stay the same. Three families (Dot, Hollow, Square) in three weights.</p>
 <div class="spec"><img loading="lazy" src="assets/print/whisper_specimen_sheet.svg" alt="Whisper specimen sheet"></div>
 <p><a class="btn" href="type/index.html">Open the type playground →</a></p>
@@ -190,6 +192,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 (function(){{var box=document.getElementById('morphR');if(!box)return;var im=box.querySelectorAll('img'),i=0;
 function step(){{im[i].classList.remove('on');i=(i+1)%im.length;im[i].classList.add('on');setTimeout(step,i===im.length-1?2200:(i===0?1200:750));}}
 setTimeout(step,1200);}})();
+document.querySelectorAll('.gl-tabs button').forEach(function(b){{b.onclick=function(){{document.querySelectorAll('.gl-tabs button').forEach(function(x){{x.classList.toggle('on',x===b);}});document.getElementById('glyphImg').src='assets/glyphs/glyphs_'+b.dataset.g+'.svg';}};}});
 </script>
 <script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script>
 <script>
