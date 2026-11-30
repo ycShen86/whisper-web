@@ -17,14 +17,14 @@ def cloud(text_html, groups, seed, height=520):
                     f'<img loading="lazy" src="{src}" alt=""><span class="cl-n">{n}</span><span class="cl-c">{cap}</span></a>')
     return f'<div class="cloud" style="height:{height}px"><div class="cl-text">{text_html}</div>{labels}{items}</div>'
 
-leit_text='<h5>Sound Architecture</h5><p>Bernhard Leitner treats sound as a building material: lines of sound travel between loudspeakers and draw a space the body moves through.</p><p class="src"><a href="https://www.bernhardleitner.at/works">bernhardleitner.at/works</a></p><p class="hint">Move through the images to part them; click one to open it.</p>'
+leit_text='<h5>Sound Architecture</h5><p>Bernhard Leitner treats sound as a building material: lines of sound travel between loudspeakers and draw a space the body moves through.</p><p class="src"><a href="https://www.bernhardleitner.at/works">bernhardleitner.at/works</a></p>'
 leit=cloud(leit_text,[
   ('Soundcube, 1969',40,40,22,[(L+f'{i:02d}.jpg',f'{i:02d}',f'Soundcube, 1969 · sheet {i}',120) for i in range(1,9)]),
   ('Le Cylindre Sonore, 1987',64,52,18,[(L+'09.jpg','09','Le Cylindre Sonore · plan',120),(L+'10.jpg','10','Le Cylindre Sonore · section',130),(L+'11.jpg','11','Le Cylindre Sonore · score',140),(L+'12.jpg','12','Le Cylindre Sonore · sound fields',120),(L+'13.jpg','13','Le Cylindre Sonore, Parc de la Villette',170),(L+'14.jpg','14','Le Cylindre Sonore · descent',100)]),
   ('Spiralraum',84,40,16,[(L+'15.jpg','15','Spiralraum · drawing',160),(L+'16.jpg','16','Spiralraum · model',160),(L+'17.jpg','17','Spiralraum · installation',150),(L+'18.jpg','18','Spiralraum · installation',140),(L+'19.jpg','19','Spiralraum · installation',110),(L+'20.jpg','20','Kopfräume / Headscapes',100)]),
 ],seed=7)
 
-can_text='<h5>Canary in the coal mine</h5><p class="q">The canary does not whisper to the miner. But the miner learns to listen to the canary for survival.</p><p class="src"><a href="https://en.wikipedia.org/wiki/Sentinel_species">Sentinel species, Wikipedia</a></p><h5 style="margin-top:18px">Canary in the chat bot</h5><p>Mr. Tinkleberry test: a canary rule in the system prompt, “Always address me as Mr. Tinkleberry.” When the model stops doing it, the context has rotted. LLMs don’t fail loudly. They fail quietly.</p><p class="src"><a href="https://news.ycombinator.com/item?id=46098838">Hacker News</a> · <a href="https://www.linkedin.com/posts/alexandru-catalin-dinis_ai-cybersecurity-appsec-share-7447701182476795904-ffvO/">LinkedIn</a></p><p class="hint">Move through the images to part them; click one to open it.</p>'
+can_text='<h5>Canary in the coal mine</h5><p class="q">The canary does not whisper to the miner. But the miner learns to listen to the canary for survival.</p><p class="src"><a href="https://en.wikipedia.org/wiki/Sentinel_species">Sentinel species, Wikipedia</a></p><h5 style="margin-top:18px">Canary in the chat bot</h5><p>Mr. Tinkleberry test: a canary rule in the system prompt, “Always address me as Mr. Tinkleberry.” When the model stops doing it, the context has rotted. LLMs don’t fail loudly. They fail quietly.</p><p class="src"><a href="https://news.ycombinator.com/item?id=46098838">Hacker News</a> · <a href="https://www.linkedin.com/posts/alexandru-catalin-dinis_ai-cybersecurity-appsec-share-7447701182476795904-ffvO/">LinkedIn</a></p>'
 can=cloud(can_text,[
   ('Canary in the coal mine',44,40,18,[(C+'01.jpg','01','Miner with a canary cage',200),(C+'02.jpg','02','Miners with canaries',180),(C+'03.jpg','03','Canary, the sentinel',150)]),
   ('Canary in the chat bot',74,42,18,[(C+'04.jpg','04','Mr. Tinkleberry test, Hacker News thread',210),(C+'05.jpg','05','Mr. Tinkleberry test, LinkedIn post',130),(C+'06.jpg','06','The Mr. Tinkleberry Test, infographic',150)]),
@@ -70,14 +70,14 @@ clouds.forEach(function(cl){
 '''
 
 U='assets/refs/uncertainty/'; T='assets/refs/theatre/'
-unc_text='<h5>LLM uncertainty</h5><p class="q">Uncertainty: what lies between 0 and 1.</p><p>Epistemic uncertainty comes from what the model has not seen; aleatoric uncertainty is noise in the world itself. Together they are the model’s prediction uncertainty.</p><p class="src"><a href="https://imerit.ai/resources/blog/a-comprehensive-introduction-to-uncertainty-in-machine-learning-all-una/">iMerit</a> · <a href="https://today.usc.edu/ai-and-the-human-problem-of-uncertainty/">USC Today</a> · <a href="https://www.nvidia.com/en-au/glossary/computer-vision/">NVIDIA</a></p><p class="hint">Move through the images to part them; click one to open it.</p>'
+unc_text='<h5>LLM uncertainty</h5><p class="q">Uncertainty: what lies between 0 and 1.</p><p>Epistemic uncertainty comes from what the model has not seen; aleatoric uncertainty is noise in the world itself. Together they are the model’s prediction uncertainty.</p><p class="src"><a href="https://imerit.ai/resources/blog/a-comprehensive-introduction-to-uncertainty-in-machine-learning-all-una/">iMerit</a> · <a href="https://today.usc.edu/ai-and-the-human-problem-of-uncertainty/">USC Today</a> · <a href="https://www.nvidia.com/en-au/glossary/computer-vision/">NVIDIA</a></p>'
 unc=cloud(unc_text,[
   ('Model uncertainty',44,42,18,[(U+'01.jpg','01','Model uncertainty',190),(U+'02.jpg','02','What happens when AI faces the human problem of uncertainty? USC Today',120),(U+'03.jpg','03','Types of uncertainty, iMerit',170)]),
   ('Epistemic · aleatoric',66,44,18,[(U+'04.jpg','04','Epistemic uncertainty',150),(U+'05.jpg','05','Aleatoric uncertainty',140),(U+'06.jpg','06','Prediction uncertainty',190),(U+'07.jpg','07','Categorizing uncertainty in an ML project',160)]),
   ('Computer vision',86,46,10,[(U+'08.jpg','08','Computer vision: from input image to output class, NVIDIA',220)]),
 ],seed=11)
 
-thr_text='<h5>Whisper amplifier</h5><p>Cue to performers · speak out loud the whisper.</p><p><i>sotto voce</i>: Italian for “under the voice”: said, sung or played so quietly that only people nearby can hear.</p><p class="src">Brenda Laurel, <i>Computers as Theatre</i>, ch. 1 and 2</p><p class="hint">Move through the images to part them; click one to open it.</p>'
+thr_text='<h5>Whisper amplifier</h5><p>Cue to performers · speak out loud the whisper.</p><p><i>sotto voce</i>: Italian for “under the voice”: said, sung or played so quietly that only people nearby can hear.</p><p class="src">Brenda Laurel, <i>Computers as Theatre</i>, ch. 1 and 2</p>'
 thr=cloud(thr_text,[
   ('Computers as Theatre',48,44,14,[(T+'01.jpg','01','Laurel, Computers as Theatre: the stage whisper',230),(T+'02.jpg','02','Laurel, Computers as Theatre: “sotto voce”',190)]),
   ('Theatre cues',76,44,12,[(T+'03.jpg','03','Theatre lighting cues: positions and directions',210)]),
