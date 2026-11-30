@@ -254,7 +254,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <section class="top" id="sources"><div class="label">08 · Sources</div><h2 class="sec">sources</h2>
 <div class="proposal" style="max-width:none"><div class="refs-list">{refs}</div></div>
 
-<h4 class="blk">Use of generative AI</h4><p class="todo-t">TODO · tools, companies, dates, URLs and full prompts, as the course policy requires.</p>
+<h4 class="blk">Use of generative AI</h4><p>Interactive demo code was written with Claude (Anthropic), <a href="https://claude.ai">claude.ai</a>, November 2026.</p>
 </section>
 </main>
 <footer>Whisper · Rita · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Rita. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
