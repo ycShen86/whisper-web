@@ -253,7 +253,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 
 <section class="top" id="sources"><div class="label">08 · Sources</div><h2 class="sec">sources</h2>
 <div class="proposal" style="max-width:none"><div class="refs-list">{refs}</div></div>
-<h4 class="blk">Images</h4><p class="todo-t">Each reference image's source is listed beneath it in the catalog.</p>
+
 <h4 class="blk">Use of generative AI</h4><p class="todo-t">TODO · tools, companies, dates, URLs and full prompts, as the course policy requires.</p>
 </section>
 </main>
