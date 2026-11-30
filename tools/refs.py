@@ -100,7 +100,7 @@ chr_=cloud(chr_text,[
   ('Cthulhu',74,32,22,[(C+'04.jpg','04','Cthulhu, Wikipedia',220),(C+'05.jpg','05','H. P. Lovecraft, sketch of Cthulhu, 1934',110),(C+'06.jpg','06','Cthulhu rising',120),(C+'07.jpg','07','Tentacled face, drawing',170),(C+'08.jpg','08','Tentacled head, marble',110)]),
   ('Shoggoth',90,70,3,[(C+'09.jpg','09','Shoggoth with smiley face, @TetraspaceWest, 2023',190)]),
 ],seed=23,height=560)
-SPREADS['voice']=chr_
+SPREADS['echo']=gal+chr_
 
 V='assets/refs/visual/'
 vis_text='<h5>Whisper · visual reference</h5><p>A first mood board for the whole catalog: a word squeezed and broken by noise, the gesture of a hand cupped to the ear, light bent through a lens, text that passes through walls.</p><p class="src"><a href="https://fonts.google.com/specimen/Archivo?preview.script=Latn">Archivo, Google Fonts</a> · <a href="https://www.npr.org/sections/health-shots/2019/05/13/722141820/we-gossip-about-52-minutes-a-day-that-may-not-be-as-toxic-as-it-sounds">NPR</a> · <a href="https://victorianweb.org/sculpture/usa/rogers1c.jpg">Victorian Web</a></p>'
@@ -116,4 +116,4 @@ trc=cloud(trc_text,[
   ('Camera ring',52,42,10,[(R+'01.jpg','01','Photogrammetry: a ring of cameras around one object',320)]),
   ('Perspective grid',80,46,8,[(R+'02.jpg','02','A space rebuilt from one perspective grid',290)]),
 ],seed=9,height=460)
-SPREADS['trace']=trc
+SPREADS['fade']=trc
