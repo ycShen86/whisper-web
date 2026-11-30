@@ -89,6 +89,7 @@ section.top{{padding:90px 0;border-top:1px solid var(--line)}}
 .label{{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}}
 h2.sec{{font-family:WDot;font-weight:normal;font-size:56px;margin:0 0 30px}}
 .cols3{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}}.cols3 h4{{margin:0 0 6px;font-size:15px}}
+.defs{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-bottom:48px}}.defs h4{{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}.defs h4 small{{text-transform:none;letter-spacing:0}}.defs ol{{margin:0;padding-left:1.2em}}.defs li{{margin-bottom:6px}}.defs .src{{font-size:13px;color:var(--mute)}}.defs .personal p{{font-size:22px;line-height:1.35;margin:0}}
 .terms{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:40px}}.terms div{{border-top:1px solid var(--ink);padding-top:10px}}.terms i{{color:var(--mute)}}
 .proposal{{background:#fff;border:1px solid var(--line);padding:56px 64px;max-width:820px;margin:0 auto 60px}}
 .proposal h3{{font-family:WDot;font-weight:normal;font-size:34px;margin:0 0 4px}}.proposal .by{{color:var(--mute);font-size:13px;margin-bottom:26px}}
@@ -113,7 +114,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .builds{{display:grid;grid-template-columns:2fr 1fr;gap:28px}}.frame{{aspect-ratio:16/10;border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
-@media(max-width:820px){{.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}.proposal{{padding:28px}}nav{{overflow-x:auto}}}}
+@media(max-width:820px){{.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}.proposal{{padding:28px}}nav{{overflow-x:auto}}}}
 @media print{{nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}}}
 </style></head><body>
 <nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
@@ -124,9 +125,14 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <div><a class="btn" href="room/index.html">Enter the room →</a></div></div>
 
 <section class="top" id="verb"><div class="label">01 · Verb</div><h2 class="sec">to whisper</h2>
+<div class="defs">
+<div><h4>Definition (v.)</h4><ol><li>To speak very softly, using the breath rather than the full voice, especially so that only someone nearby can hear.</li><li>To say something quietly or privately, often to avoid being overheard.</li><li>To make a soft, low sound.</li></ol><p class="src">Source: <a href="https://www.merriam-webster.com/dictionary/whisper">Merriam-Webster</a></p></div>
+<div><h4>Etymology</h4><p>From Old English <i>hwisprian</i>, meaning &ldquo;to speak very softly&rdquo; or &ldquo;to murmur.&rdquo; The word is of Germanic origin and is likely imitative of the soft, breathy sounds associated with whispering.</p><p class="src">Source: <a href="https://www.etymonline.com/word/whisper">Etymonline</a></p></div>
+<div class="personal"><h4>Personal definition (v.)<br><small>as a mode of interaction</small></h4><p>To communicate through subtle, indirect, and partial expressions that invite attention and interpretation.</p></div>
+</div>
 <div class="cols3"><div><h4>Proximity</h4><p>It reaches only those who lean in.</p></div><div><h4>Reservation</h4><p>Said, but not yet settled.</p></div><div><h4>Trust</h4><p>Offered in confidence, off the record.</p></div></div>
 <div class="terms"><div><b>sotto voce</b><br><i>under the voice.</i> The AI's prompts: questions, options, reminders. Not yet accepted.</div><div><b>aside</b><br><i>said to the audience, not the scene.</i> Notes about a whisper: how sure, from where, what was not seen.</div><div><b>full voice</b><br><i>the voice that settles.</i> What you said, brought in, or confirmed. Only you can raise a whisper to it.</div></div>
-<p class="todo-t" style="margin-top:30px">TODO · etymology (Old English hwisprian) and stage-whisper reference</p>
+
 </section>
 
 <section class="top" id="catalog"><div class="label">02 · Visual research catalog</div><h2 class="sec">catalog</h2>
