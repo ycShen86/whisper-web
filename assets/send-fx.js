@@ -1,6 +1,6 @@
 /* Whisper · one send key. How long you hold it decides how the line leaves you.
  * tap = whisper (hollow, stays low) · hold = say it (rises, louder the longer) · hold until it reaches the red field = ask the AI.
- * (c) 2026 Rita. All Rights Reserved.
+ * (c) 2026 Yanchen Shen. All Rights Reserved.
  */
 (function () {
   var W = window.Whisper;

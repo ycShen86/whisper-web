@@ -1,7 +1,7 @@
 /*!
  * whisper.js — the Whisper dot-matrix type system
  * Parts of Speech (VIS 2489), final project "Whisper".
- * Glyph skeletons drawn by Rita on an 8 x 10 dot grid (Times New Roman underlay).
+ * Glyph skeletons drawn by Yanchen Shen on an 8 x 10 dot grid (Times New Roman underlay).
  *
  * Two layers:
  *   1. Skeleton  — the drawn dots (whisper-glyphs.js). Never changes.
@@ -84,7 +84,7 @@
     aside:   { label: 'Aside (narration)', note: 'Information about a whisper: how sure, where from. Small core, soft halo.' }
   };
 
-  var AI_SIZE = 0.3;   // the one size of every AI square (between Rita's r25 and r50)
+  var AI_SIZE = 0.3;   // the one size of every AI square (between Yanchen Shen's r25 and r50)
   var NUMERIC = ['volume', 'stability', 'uncertainty', 'grain', 'grille', 'collapse', 'displacement'];
 
   /** Merge defaults, a role preset and overrides, then apply canary drift. */
@@ -161,7 +161,7 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
 
-  // volume -> dot radius in grid cells. Anchored to Rita's drawings:
+  // volume -> dot radius in grid cells. Anchored to Yanchen Shen's drawings:
   // r25 / r50 / r75 at a 77 px pitch.
   var RADIUS_STOPS = [[0, 0.1], [0.25, 25 / 77], [0.6, 50 / 77], [1, 75 / 77]];
   function radiusFor(v) {
@@ -393,7 +393,7 @@
       if (Rai != null && Math.abs(Rai - R) > 0.015) prims.push({ k: 'ghost', x: d.c, y: d.r, r: Rai, a: 0.9 });
     }
 
-    // narration bridges: tiny dots between neighbouring cores (Rita's narration_1 / _2)
+    // narration bridges: tiny dots between neighbouring cores (Yanchen Shen's narration_1 / _2)
     if (reg === 'aside') {
       for (var q = 0; q < dots.length; q++) {
         if (!pos[q]) continue;
@@ -493,7 +493,7 @@
     }
 
     if (fr.register === 'whisper') {
-      // hollow: union of the dots, drawn as a single outline (Rita's whisper_hollow)
+      // hollow: union of the dots, drawn as a single outline (Yanchen Shen's whisper_hollow)
       var lw = Math.max(1, (o.hairline || 0.045) * S);
       ctx.fillStyle = ink; ctx.beginPath();
       for (i = 0; i < P.length; i++) { q = P[i]; if (q.k === 'dot' && q.a > 0.5) circle(q, q.r + lw / 2 / S); }
@@ -649,7 +649,7 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Optional: auto skeletons for letters Rita has not drawn yet.
+   * Optional: auto skeletons for letters Yanchen Shen has not drawn yet.
    * Rasterises a serif (Times New Roman) onto the same 8 x 10 grid in the
    * browser. Drawn glyphs always win. Clearly a placeholder.
    * ------------------------------------------------------------------ */

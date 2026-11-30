@@ -1,5 +1,5 @@
 /* Whisper specimen, live: every cell is drawn by the type engine, so it moves the way the playground does.
- * (c) 2026 Rita. All Rights Reserved.
+ * (c) 2026 Yanchen Shen. All Rights Reserved.
  */
 (function () {
   var W = window.Whisper, root = document.getElementById('specLive');

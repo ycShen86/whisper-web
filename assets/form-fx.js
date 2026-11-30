@@ -1,7 +1,7 @@
 /* Whisper catalog: Form studies.
  * One word, one parameter of the chapter, driven by the interface action that changes it in the build.
  * Each study can also sound: a small Web Audio voice whose breath, loudness, filter and echo follow the same value.
- * (c) 2026 Rita. All Rights Reserved.
+ * (c) 2026 Yanchen Shen. All Rights Reserved.
  */
 (function () {
   var W = window.Whisper;

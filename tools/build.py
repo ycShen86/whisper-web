@@ -196,7 +196,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <main id="top">
 <div class="hero"><canvas id="heroCv" aria-label="whisper"></canvas><div id="heroState" class="hero-state"></div>
 <p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
-<p class="meta">Rita · Parts of Speech: Reimagining Computing Through Verbs (VIS 2489) · Harvard GSD · Fall 2026</p>
+<p class="meta">Yanchen Shen · Parts of Speech: Reimagining Computing Through Verbs (VIS 2489) · Harvard GSD · Fall 2026</p>
 <div><a class="btn" href="room/index.html">Enter the room →</a></div></div>
 
 <section class="top" id="verb"><div class="label">01 · Verb</div><h2 class="sec">to whisper</h2>
@@ -257,7 +257,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <h4 class="blk">Use of generative AI</h4><p>Interactive demo code was written with Claude (Anthropic), <a href="https://claude.ai">claude.ai</a>, November 2026.</p>
 </section>
 </main>
-<footer>Whisper · Rita · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Rita. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
+<footer>Whisper · Yanchen Shen · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Yanchen Shen. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hollow" x="-5%" y="-5%" width="110%" height="110%"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="4" intercept="-1.2"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="c1"/><feMorphology in="c1" operator="erode" radius="2" result="c"/><feComponentTransfer in="c" result="cb"><feFuncA type="linear" slope="4" intercept="-1.2"/></feComponentTransfer><feMorphology in="cb" operator="dilate" radius="1" result="d"/><feComposite in="d" in2="cb" operator="out" result="o"/><feFlood flood-color="#111"/><feComposite in2="o" operator="in"/></filter></svg>
 <script>
 (function(){{
@@ -317,7 +317,7 @@ requestAnimationFrame(loop);
 </script>
 </body></html>'''
 open(S+'/index.html','w').write(page)
-open(S+'/LICENSE','w').write('''Copyright (c) 2026 Rita. All Rights Reserved.
+open(S+'/LICENSE','w').write('''Copyright (c) 2026 Yanchen Shen. All Rights Reserved.
 
 This repository and the website built from it, including the Whisper typefaces,
 drawings, text, images and code, may not be copied, modified, distributed or
