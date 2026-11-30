@@ -50,9 +50,9 @@ for pn,pname,pline,chs in parts:
   for n,name,zh,sound,type_,key,imgs,el,build in chs:
     toc+=f'<li><a href="#ch-{key}">{n} {name}</a></li>'
     chapters+=f'''<section class="chapter" id="ch-{key}">
-<div class="ch-head"><span class="num">{n}</span><h3 class="wf">{name.lower()}</h3><span class="zh">{zh}</span></div>
+<div class="ch-head"><span class="num">{n}</span><h3 class="wf">{name.lower()}</h3></div>
 <div class="claim"><div><h4>In sound</h4><p>{sound}</p></div><div><h4>In type</h4><p>{type_}</p></div><div><h4>Element doing the most work</h4><p class="el">{el}</p></div></div>
-<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<h4 class="blk">References</h4>
 {SPREADS[key] if key in SPREADS else '<div class="refs">'+ref_cards()+'</div>'}
 <h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
 {form(imgs,key)}
