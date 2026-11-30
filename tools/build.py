@@ -1,0 +1,183 @@
+import html, re, sys
+S='/mnt/project-files/whisper-site'
+prop=open('/tmp/proposal.html').read()
+prop=re.sub(r'<h1[^>]*>.*?</h1>','',prop,flags=re.S)
+title='Whisper: Computing Below Full Voice'
+body, _, refs = prop.partition('<h2 id="references">References</h2>')
+if not refs: body, _, refs = prop.partition('References')
+
+parts=[
+ ('I','Proximity','Who can hear. A whisper reaches only those who lean in.',[
+  ('1','Distance','距离','Far away, a voice blurs; near, it sharpens.','Fragments read clearly only when you come close.','distance',['param_distance_0','param_distance_025','param_distance_05','param_distance_075','param_distance_1'],'Space','Explore: legibility follows the camera distance to each fragment.'),
+  ('2','Threshold','阈值','A noise gate cuts what falls below it; subliminal sound is present but unheard.','Fragments under the hearing threshold stay almost invisible.','threshold',[],'Value','The hearing threshold: lower it to diverge, raise it to converge.'),
+ ]),
+ ('II','Reservation','How settled. Said, but not yet decided.',[
+  ('3','Breath','气声','Voiced speech vibrates; a whisper is breath alone.','Filled dots are full voice; hollow dots are whisper.','breath',['state_user_full','state_oracle_full','state_oracle_whisper','state_oracle_aside'],'Form','Registers: full voice, whisper (sotto voce), aside.'),
+  ('4','Volume','音量','Amplitude: how loud.','Dot size for the user; share of opaque squares for the AI = agreement across 10 samples.','volume',['volume_user_005','volume_user_025','volume_user_06','volume_user_1','volume_ai_0','volume_ai_025','volume_ai_05','volume_ai_075','volume_ai_1'],'Value','AI volume comes from how many of 10 samples agree; it can never reach full voice on its own.'),
+  ('5','Fade','衰减','An envelope: how a sound arrives and leaves.','Ignored whispers loosen and collapse; the grille thins them out.','fade',['param_collapse_0','param_collapse_025','param_collapse_05','param_collapse_075','param_collapse_1','param_grille_0','param_grille_05','param_grille_1'],'Texture','Unconfirmed whispers fade over time unless you take them up.'),
+ ]),
+ ('III','Trust','Whether to believe. Offered in confidence, off the record.',[
+  ('6','Noise','噪声','Signal-to-noise: a weak signal drowns in hiss.','Dots drift off the grid where samples contradict each other.','noise',['param_uncertainty_0','param_uncertainty_025','param_uncertainty_05','param_uncertainty_075','param_uncertainty_1','param_grain_0','param_grain_05','param_grain_1','canary_lost_0','canary_lost_33','canary_lost_66','canary_lost_100'],'Line','Noise is measured, not adjustable: you can check it, or accept it.'),
+  ('7','Echo','回声','A reflection: the same sound, later and softer, from somewhere else.','A ghost behind the letters marks an outside source.','echo',['narration_echo','narration_halo','narration_grain'],'Shape','Material from links and search arrives with an echo and its source.'),
+ ]),
+]
+strategies=['Illustrative','Abstract','Emotive','Antithetical']
+def ref_cards():
+  out=''
+  for s in strategies:
+    out+=f'''<figure class="ref todo"><div class="ph">reference image</div><figcaption><b>{s}</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure>'''
+  return out
+def form(imgs,key):
+  if not imgs: return f'<div class="todo-box">Static specimen to export: {key} 0 → 1</div>'
+  return '<div class="strip">'+''.join(f'<figure><img loading="lazy" src="assets/print/{i}.svg" alt="{i}"><figcaption>{i.split("_",1)[1].replace("_"," ")}</figcaption></figure>' for i in imgs)+'</div>'
+
+toc=''; chapters=''
+for pn,pname,pline,chs in parts:
+  toc+=f'<li class="part"><span>{pn}</span> {pname}<ol>'
+  chapters+=f'<header class="part-h" id="part-{pname.lower()}"><span class="num">Part {pn}</span><h2 class="wf">{pname.lower()}</h2><p>{pline}</p></header>'
+  for n,name,zh,sound,type_,key,imgs,el,build in chs:
+    toc+=f'<li><a href="#ch-{key}">{n} {name}</a></li>'
+    chapters+=f'''<section class="chapter" id="ch-{key}">
+<div class="ch-head"><span class="num">{n}</span><h3 class="wf">{name.lower()}</h3><span class="zh">{zh}</span></div>
+<div class="claim"><div><h4>In sound</h4><p>{sound}</p></div><div><h4>In type</h4><p>{type_}</p></div><div><h4>Element doing the most work</h4><p class="el">{el}</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs">{ref_cards()}</div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+{form(imgs,key)}
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">{''.join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))}</div></div></div>
+<p class="inbuild"><b>In the build →</b> {build}</p>
+</section>'''
+  toc+='</ol></li>'
+
+overview_rows=''
+for pn,pname,pline,chs in parts:
+  for n,name,zh,sound,type_,key,imgs,el,build in chs:
+    f='●' if imgs else '○'
+    overview_rows+=f'<tr><td>{n}</td><td><a href="#ch-{key}">{name}</a></td><td>{pname}</td><td>○</td><td>{f}</td><td>○</td><td>○</td></tr>'
+
+lexicon=[('Tap send','Set a thought down beside you; the AI stays quiet.','Full voice, filled dots, near you'),
+('Hold send','Say it aloud and ask for a response.','Fragment moves to the center; prompter prepares'),
+('Lean in','Move close to a fragment.','It sharpens; counts as heard'),
+('Confirm','Take a whisper up as your own.','Hollow → filled; moves toward the center'),
+('Ignore','Leave it.','It fades and collapses'),
+('Turn a fragment up','Give it your own weight.','The AI original stays as grey ghost dots'),
+('Lower the threshold','Hear the edges.','Rare ideas surface'),
+('Check','Verify a noisy word.','Noise becomes a sourced aside with an echo')]
+lex=''.join(f'<tr><td class="wf-s">{a}</td><td>{b}</td><td>{c}</td></tr>' for a,b,c in lexicon)
+
+page=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whisper · Parts of Speech</title>
+<style>
+@font-face{{font-family:WDot;src:url(assets/fonts/WhisperDot50-Regular.woff2) format("woff2")}}
+@font-face{{font-family:WHollow;src:url(assets/fonts/WhisperHollow50-Regular.woff2) format("woff2")}}
+@font-face{{font-family:WDot75;src:url(assets/fonts/WhisperDot75-Regular.woff2) format("woff2")}}
+:root{{--ink:#111;--mute:#8a8a8a;--line:#ddd;--paper:#fafaf8;--todo:#c8c8c4}}
+*{{box-sizing:border-box}}html{{scroll-behavior:smooth}}
+body{{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 "Times New Roman",Times,"Liberation Serif",serif}}
+a{{color:inherit}}
+nav{{position:sticky;top:0;z-index:9;background:rgba(250,250,248,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;gap:22px;padding:12px 32px;font-size:13px;letter-spacing:.04em;text-transform:uppercase}}
+nav a{{text-decoration:none;color:var(--mute)}}nav a:hover{{color:var(--ink)}}nav .home{{color:var(--ink);font-family:WDot;text-transform:none;font-size:18px;margin-right:auto}}
+main{{max-width:1180px;margin:0 auto;padding:0 32px}}
+.wf{{font-family:WDot;font-weight:normal}}
+.hero{{min-height:min(88vh,820px);display:flex;flex-direction:column;justify-content:center}}
+.hero h1{{font-family:WHollow;font-weight:normal;font-size:clamp(80px,16vw,220px);line-height:1;margin:0;transition:font-family .3s}}
+.hero h1:hover{{font-family:WDot75}}
+.hero .def{{font-size:22px;max-width:760px;margin:28px 0 8px}}.hero .meta{{color:var(--mute);font-size:14px}}
+.btn{{display:inline-block;margin-top:28px;padding:12px 22px;border:1px solid var(--ink);text-decoration:none;font-size:14px;letter-spacing:.05em;text-transform:uppercase}}.btn:hover{{background:var(--ink);color:var(--paper)}}
+section.top{{padding:90px 0;border-top:1px solid var(--line)}}
+.label{{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}}
+h2.sec{{font-family:WDot;font-weight:normal;font-size:56px;margin:0 0 30px}}
+.cols3{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}}.cols3 h4{{margin:0 0 6px;font-size:15px}}
+.terms{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:40px}}.terms div{{border-top:1px solid var(--ink);padding-top:10px}}.terms i{{color:var(--mute)}}
+.proposal{{background:#fff;border:1px solid var(--line);padding:56px 64px;max-width:820px;margin:0 auto 60px}}
+.proposal h3{{font-family:WDot;font-weight:normal;font-size:34px;margin:0 0 4px}}.proposal .by{{color:var(--mute);font-size:13px;margin-bottom:26px}}
+.proposal p{{font-size:17px;line-height:1.65}}.proposal .refs-list p{{font-family:inherit;font-size:13px;line-height:1.45;padding-left:2em;text-indent:-2em}}
+.toc{{columns:3;list-style:none;padding:0}}.toc li.part{{break-inside:avoid;margin-bottom:18px;font-weight:600}}.toc li.part span{{color:var(--mute);margin-right:6px}}.toc ol{{list-style:none;padding:4px 0 0;font-weight:normal}}
+table{{border-collapse:collapse;width:100%;font-size:14px}}th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}}th{{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}
+.overview td:nth-child(n+4){{text-align:center}}.overview th:nth-child(n+4){{text-align:center}}
+.part-h{{padding:110px 0 30px;border-top:2px solid var(--ink);margin-top:60px}}.part-h h2{{font-size:72px;margin:6px 0}}.part-h p{{font-size:20px;max-width:640px}}
+.num{{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}}
+.chapter{{padding:60px 0;border-top:1px solid var(--line)}}
+.ch-head{{display:flex;align-items:baseline;gap:18px}}.ch-head h3{{font-size:52px;margin:0}}.ch-head .zh{{color:var(--mute)}}
+.claim{{display:grid;grid-template-columns:1fr 1fr 220px;gap:28px;margin:20px 0 34px}}.claim h4{{margin:0 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}.claim p{{margin:0}}.claim .el{{font-family:WDot;font-size:30px;line-height:1.1}}
+h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px 0 12px;font-weight:600}}h4.blk small{{font-weight:normal;color:var(--mute);text-transform:none;letter-spacing:0;margin-left:8px}}
+.refs{{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}}.ref{{margin:0}}.ref .ph{{aspect-ratio:4/3;border:1px dashed var(--todo);display:flex;align-items:center;justify-content:center;color:var(--todo);font-size:12px}}
+.ref figcaption{{font-size:13px;margin-top:8px}}.ref figcaption b{{display:block}}.todo-t{{color:var(--todo)}}
+.strip{{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}}.strip figure{{margin:0;flex:0 0 200px;background:#fff;border:1px solid var(--line);padding:8px}}.strip img{{width:100%;display:block}}.strip figcaption{{font-size:11px;color:var(--mute);margin-top:4px}}
+.two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}.seq{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
+.todo-box{{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}}.todo-box.sm{{min-height:110px}}
+.inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
+.spec img{{width:100%;background:#fff;border:1px solid var(--line)}}
+.gallery{{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}}.gallery img{{width:100%;border:1px solid var(--line);background:#fff}}.gallery figure{{margin:0}}.gallery figcaption{{font-size:12px;color:var(--mute)}}
+.builds{{display:grid;grid-template-columns:2fr 1fr;gap:28px}}.frame{{aspect-ratio:16/10;border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
+.wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
+footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
+@media(max-width:820px){{.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}.proposal{{padding:28px}}nav{{overflow-x:auto}}}}
+@media print{{nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}}}
+</style></head><body>
+<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
+<main id="top">
+<div class="hero"><h1>whisper</h1>
+<p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
+<p class="meta">Rita · Parts of Speech: Reimagining Computing Through Verbs (VIS 2489) · Harvard GSD · Fall 2026</p>
+<div><a class="btn" href="room/index.html">Enter the room →</a></div></div>
+
+<section class="top" id="verb"><div class="label">01 · Verb</div><h2 class="sec">to whisper</h2>
+<div class="cols3"><div><h4>Proximity</h4><p>It reaches only those who lean in.</p></div><div><h4>Reservation</h4><p>Said, but not yet settled.</p></div><div><h4>Trust</h4><p>Offered in confidence, off the record.</p></div></div>
+<div class="terms"><div><b>sotto voce</b><br><i>under the voice.</i> The AI's prompts: questions, options, reminders. Not yet accepted.</div><div><b>aside</b><br><i>said to the audience, not the scene.</i> Notes about a whisper: how sure, from where, what was not seen.</div><div><b>full voice</b><br><i>the voice that settles.</i> What you said, brought in, or confirmed. Only you can raise a whisper to it.</div></div>
+<p class="todo-t" style="margin-top:30px">TODO · etymology (Old English hwisprian) and stage-whisper reference</p>
+</section>
+
+<section class="top" id="catalog"><div class="label">02 · Visual research catalog</div><h2 class="sec">catalog</h2>
+<div class="label">0 · Proposal</div>
+<article class="proposal"><h3>{title}</h3><div class="by">Rita · Proposal and critical position</div>{body}<p><b>References</b></p><div class="refs-list">{refs}</div></article>
+
+<div class="label">Structure</div>
+<p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to form, layout and sequence studies, and ends where the parameter lands in the build.</p>
+<ol class="toc">{toc}</ol>
+<table class="overview"><thead><tr><th>#</th><th>Chapter</th><th>Part</th><th>References</th><th>Form</th><th>Layout</th><th>Sequence</th></tr></thead><tbody>{overview_rows}</tbody></table>
+<p class="todo-t" style="font-size:13px">● done ○ to fill (this table is the gap check; remove before submission)</p>
+{chapters}
+</section>
+
+<section class="top" id="type"><div class="label">03 · Typography study</div><h2 class="sec">the whisper type system</h2>
+<p style="max-width:760px">One drawn skeleton on an 8 × 10 dot grid, with a Times New Roman underlay. A particle layer generated from it changes with how loud, how sure, and who is speaking. The letter shapes stay the same. Three families (Dot, Hollow, Square) in three weights.</p>
+<div class="spec"><img loading="lazy" src="assets/print/whisper_specimen_sheet.svg" alt="Whisper specimen sheet"></div>
+<p><a class="btn" href="type/index.html">Open the type playground →</a></p>
+<h4 class="blk">Drawing studies</h4>
+<div class="gallery"><figure><img loading="lazy" src="assets/img/overlap-dominance.png" alt=""><figcaption>Overlap: who holds each spot</figcaption></figure><figure><img loading="lazy" src="assets/img/overlap-elements.png" alt=""><figcaption>Overlap: elements</figcaption></figure><figure><img loading="lazy" src="assets/img/overlap-handover.png" alt=""><figcaption>Overlap: handover</figcaption></figure></div>
+<p class="todo-t">TODO · scans of hand sketches and glyph drafts; interaction map v1 → v2 with what each change gave up</p>
+</section>
+
+<section class="top" id="build"><div class="label">04 · Interaction build</div><h2 class="sec">whisper room</h2>
+<div class="builds"><div class="frame"><iframe src="room/index.html" title="Whisper Room" loading="lazy"></iframe></div>
+<div><p><b>Scale:</b> one person thinking at a screen, a room of fragments around them. <span class="todo-t">(confirm wording)</span></p>
+<p>A brainstorming session replayed from real model samples: the data was measured in advance, playback is recorded, so no model is called live.</p>
+<p><a class="btn" href="room/index.html">Open full screen →</a></p><p><a href="map/index.html">Interaction map v2 →</a></p>
+<p class="todo-t">TODO · 2-minute screen recording; v1 → v2 iteration note</p></div></div>
+</section>
+
+<section class="top" id="lexicon"><div class="label">05 · Lexicon</div><h2 class="sec">ways of speaking</h2>
+<table><thead><tr><th>Action</th><th>What you mean</th><th>What you see</th></tr></thead><tbody>{lex}</tbody></table>
+</section>
+
+<section class="top" id="sources"><div class="label">06 · Sources</div><h2 class="sec">sources</h2>
+<div class="proposal" style="margin:0;max-width:none"><div class="refs-list">{refs}</div></div>
+<h4 class="blk">Images</h4><p class="todo-t">Each reference image's source is listed beneath it in the catalog.</p>
+<h4 class="blk">Use of generative AI</h4><p class="todo-t">TODO · tools, companies, dates, URLs and full prompts, as the course policy requires.</p>
+</section>
+</main>
+<footer>Whisper · Rita · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Rita. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
+</body></html>'''
+open(S+'/index.html','w').write(page)
+open(S+'/LICENSE','w').write('''Copyright (c) 2026 Rita. All Rights Reserved.
+
+This repository and the website built from it, including the Whisper typefaces,
+drawings, text, images and code, may not be copied, modified, distributed or
+reused, in whole or in part, without the prior written permission of the author.
+
+Third-party reference images shown in the visual research catalog remain the
+property of their respective owners and are included for academic study only.
+''')
+print(len(page))

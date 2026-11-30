@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper — a type system for uncertain voices</title>
+<style>
+:root{color-scheme:light;--paper:#ffffff;--ink:#111111;--mute:#777777;--line:#e4e4e4;--panel:#f6f6f4;--ctl:#ffffff;--ctl-line:#cfcfcf;--red:#e8321e;--ghost:#b5b5b5;--faint:#e6e6e6}
+:root[data-mode=night]{color-scheme:dark;--paper:#0a0a0a;--ink:#f0f0ee;--mute:#8c8c8c;--line:#242424;--panel:#121212;--ctl:#1b1b1b;--ctl-line:#3a3a3a;--red:#ff5a3d;--ghost:#5e5e5e;--faint:#222222}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;}
+body{display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:13px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+header{display:flex;align-items:center;gap:16px 20px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .sub{flex:1 1 200px}
+header h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.02em}
+header .sub{color:var(--mute)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:1px solid var(--line);background:none;color:var(--mute);padding:6px 12px;cursor:pointer;font:inherit;color:var(--mute)}
+nav button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;flex:1;min-height:0}
+.left{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.left .stage{flex:1;min-height:0;border-right:0}
+#viz{border-top:1px solid var(--line);background:var(--panel)}
+#viz summary{cursor:pointer;padding:8px 18px;color:var(--mute);font-size:11px;text-transform:lowercase;letter-spacing:.08em;display:flex;gap:16px;align-items:center;list-style:none}
+#viz summary::-webkit-details-marker{display:none}
+#viz summary::before{content:'▸';display:inline-block;transition:transform .2s}
+#viz[open] summary::before{transform:rotate(90deg)}
+#viz .vseg{display:flex;gap:4px;margin-left:auto;text-transform:none;letter-spacing:0}
+#viz .vseg button{border:1px solid var(--ctl-line);background:var(--ctl);color:var(--ink);padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+#viz .vseg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#vcv{display:block;width:100%;height:150px}
+.mode{display:flex;gap:0}
+.mode button{border:1px solid var(--line);background:none;color:var(--mute);padding:6px 10px;cursor:pointer;font:inherit}
+.mode button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+input[type=checkbox]{accent-color:var(--ink)}
+.stage{position:relative;overflow:auto;border-right:1px solid var(--line)}
+.stage canvas{display:block}
+aside.panel{overflow:auto;padding:14px 16px 40px;background:var(--panel)}
+.panel h3{font-size:11px;text-transform:lowercase;letter-spacing:.08em;color:var(--mute);margin:18px 0 8px;font-weight:600}
+.panel h3:first-child{margin-top:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;margin:4px 0}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw-track{position:relative;width:38px;height:20px;border-radius:10px;border:1px solid var(--ctl-line);background:var(--ctl);transition:background .15s,border-color .15s}
+.sw-knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:transform .15s,background .15s}
+.sw input:checked + .sw-track{background:var(--ink);border-color:var(--ink)}
+.sw input:checked + .sw-track .sw-knob{transform:translateX(18px);background:var(--paper)}
+.sw input:focus-visible + .sw-track{outline:2px solid var(--ink);outline-offset:2px}
+.seg button{flex:1 1 auto;border:1px solid var(--ctl-line);background:var(--ctl);color:var(--ink);padding:6px 8px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.note{color:var(--mute);font-size:12px;margin:6px 0 0;min-height:2.9em}
+.sampling{display:flex;align-items:center;gap:10px;margin-top:8px}.sampling button{border:1px solid var(--ctl-line);background:var(--ctl);color:var(--ink);padding:5px 10px;font:inherit;cursor:pointer}.sampling span{color:var(--mute);font-size:12px}
+label.sl{display:grid;grid-template-columns:128px 1fr 38px;align-items:center;gap:8px;margin:5px 0}
+label.sl span:last-child{text-align:right;color:var(--mute)}
+label.sl.locked{opacity:.45}
+input[type=range]{width:100%;accent-color:var(--ink)}
+input[type=text],textarea,select{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--ctl-line);background:var(--ctl);color:var(--ink)}
+label.ck{display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button{border:1px solid var(--ctl-line);background:var(--ctl);color:var(--ink);padding:6px 10px;cursor:pointer;font:inherit}
+.btns button:hover,.seg button:hover{border-color:var(--ink)}
+.canary{position:absolute;top:14px;left:18px;display:flex;gap:8px;align-items:center;color:var(--mute);font-size:12px;pointer-events:none}
+.canary i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);transition:opacity 1.5s,transform .2s}
+.hint{position:absolute;bottom:12px;left:18px;color:var(--mute);font-size:12px;pointer-events:none}
+.missing{color:var(--red);font-size:12px;margin-top:4px}
+.tab{display:none}.tab.on{display:block}
+.sound{display:flex;gap:8px;align-items:center}
+.sound button{border:1px solid var(--line);background:none;color:var(--ink);padding:6px 12px;cursor:pointer;font:inherit}
+.sound button.on{background:var(--red);border-color:var(--red);color:#fff}
+.sound input{width:90px}
+.conv-line{display:flex;gap:6px;align-items:center;margin:4px 0}
+.conv-line b{width:86px;font-weight:600}
+.conv-line button{border:1px solid var(--ctl-line);background:var(--ctl);color:var(--ink);width:26px;height:24px;cursor:pointer;font:inherit}
+.legend{border-top:1px solid var(--line);margin-top:14px;padding-top:10px;color:var(--mute);font-size:12px}
+.legend p{margin:0 0 6px}
+@media (max-width:900px){body{display:block}main{grid-template-columns:1fr;height:auto}.left .stage{height:70vh;flex:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>whisper</h1>
+  <span class="sub">a type system for uncertain voices · skeleton by Rita · particles by code</span>
+  <div class="mode" id="modeSeg"><button data-v="day">Day</button><button data-v="night">Night</button></div>
+  <div class="sound"><button id="soundBtn" title="Synthesised sound that follows the motion">Sound off</button><input type="range" id="soundVol" min="0" max="1" step="0.01" value="0.7" title="Sound level"></div>
+  <nav id="tabs">
+    <button data-tab="play" class="on">Playground</button>
+    <button data-tab="states">States</button>
+    <button data-tab="conv">Conversation</button>
+    <button data-tab="overlap">Overlap</button>
+    <button data-tab="explore">Explore</button>
+    <button data-tab="glyphs">Glyphs</button>
+  </nav>
+</header>
+<main>
+  <div class="left">
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="canary" id="canaryMark"><i></i><span>canary</span></div>
+    <div class="hint" id="hint">Move the pointer over the text to lean in. Scroll over it to make it louder or quieter. Turn Sound on to hear it.</div>
+  </div>
+  <details id="viz" open>
+    <summary>Sound visualizer <span class="vseg" id="vseg"><button data-v="particles" class="on">Particles</button><button data-v="wave">Waveform</button><button data-v="spectrum">Spectrum</button></span></summary>
+    <canvas id="vcv"></canvas>
+  </details>
+  </div>
+
+  <aside class="panel">
+    <!-- PLAYGROUND -->
+    <div class="tab on" data-tab="play">
+      <h3>Text</h3>
+      <input type="text" id="text" value="whisper" style="text-transform:lowercase">
+      <div class="missing" id="missing"></div>
+      <label class="ck"><input type="checkbox" id="auto" checked> Fill undrawn letters with an auto skeleton (Times New Roman, placeholder)</label>
+
+      <h3>Speaker</h3>
+      <div class="seg" id="roles"></div>
+      <p class="note" id="roleNote"></p>
+
+      <h3>Register</h3>
+      <div class="seg" id="registers"></div>
+      <p class="note" id="regNote"></p>
+      <div id="narrationRow" style="display:none">
+        <label class="sl"><span>Narration look</span><select id="narration"><option value="halo">Halo (blurred field)</option><option value="grain">Grain (particle cloud)</option><option value="echo">Echo (offset copy)</option></select><span></span></label>
+      </div>
+
+      <h3>Style</h3>
+      <div class="seg" id="styles"><button data-v="regular">Regular</button><button data-v="italic">Italic</button></div>
+      <p class="note">Set by the speaker, not by hand. <b>Italic</b> = you: your words are written by hand, so they lean like handwriting. <b>Regular</b> = the AI (assistant, oracle, creature): set, upright, machine type. One exception: a line you made yours from the oracle keeps its regular as the trace of where it came from.</p>
+
+      <h3>Dot shape</h3>
+      <div class="seg" id="shapes"><button data-v="round">● Round · human</button><button data-v="square">■ Square · AI</button></div>
+      <p class="note">Who is speaking, in geometry: everything you write is round; everything the AI gives you is square.</p>
+
+      <h3>Voice</h3>
+      <div id="sliders"></div>
+      <p class="note">Two volumes, never on the same text. <b>Yours</b> (round, your own messages) = dot size; density stays as drawn. <b>AI</b> (square, everything the AI gives) = how many of 10 samples agree → share of squares that are opaque, the rest stay translucent. Never all opaque: loud is not true. <b>Sampling</b>: the 10 samples arrive one by one at the real rate; each one redraws some squares (few when samples agree, many when they disagree), and after the 10th the text settles. <b>Replay</b>: afterwards the text replays those same 10 steps, slower, in a loop. It is a playback, not new sampling.</p>
+      <div class="sampling"><button id="resample">Resample</button> <span id="sstat" class="mono"></span></div>
+
+      <h3>Spacing</h3>
+      <div id="sliders2"></div>
+
+      <h3>Canary</h3>
+      <label class="ck"><input type="checkbox" id="canary" checked> Canary keyword present</label>
+      <p class="note">Untick to simulate the AI losing the keyword: any voice slowly drifts toward the creature.</p>
+
+      <h3>Output</h3>
+      <div class="btns">
+        <button id="pause">Pause</button>
+        <button id="svg">Save SVG (this frame)</button>
+        <button id="png">Save PNG</button>
+        <button id="rec">Record 6 s video</button>
+        <button id="json">Copy parameters</button>
+      </div>
+    </div>
+
+    <!-- STATES -->
+    <div class="tab" data-tab="states">
+      <h3>Word</h3>
+      <input type="text" id="statesText" value="whisper">
+      <p class="note">Speakers × registers on one skeleton, then one parameter at a time from 0 to 1. Use it as the parameter specimen for the catalogue. With Sound on, point at a cell to hear it.</p>
+      <label class="sw"><input type="checkbox" id="statesAnim" checked><span class="sw-track"><span class="sw-knob"></span></span><span class="sw-label">Motion</span></label>
+      <h3>Canary</h3>
+      <label class="ck"><input type="checkbox" id="canary4" checked> Canary keyword present</label>
+      <p class="note">One switch for the whole demo. Untick it anywhere and every AI cell here drifts toward the creature; your own row never does.</p>
+      <div class="btns"><button id="statesSvg">Export SVG</button><button id="statesPng">Save PNG</button></div>
+    </div>
+
+    <!-- CONVERSATION -->
+    <div class="tab" data-tab="conv">
+      <h3>A short session</h3>
+      <p class="note">Each line keeps its speaker and register. Use − and + on your own lines to make them quieter or louder (dot size). AI lines are square: their volume is how many squares are opaque, measured from 10 samples, and you cannot turn it up. Click "confirm" to lift a whisper into full voice, or "set down" to leave it unfinished. You whisper too: an unsure thought of yours is drawn in hollow round dots ("or maybe a bench?"); "say it" puts it into full voice, "whisper it" takes it back. On a confirmed oracle line, "make it mine" is the one place where AI and human type meet: the squares round off into your dots (the upright regular stays as the trace of where they came from). Then hover over the line to see the AI original in red squares over your faded version. With Sound on, point at a line to hear its voice.</p>
+      <div id="convList"></div>
+      <h3>Canary</h3>
+      <label class="ck"><input type="checkbox" id="canary2" checked> Canary keyword present</label>
+    </div>
+
+    <!-- OVERLAP: motion study -->
+    <div class="tab" data-tab="overlap">
+      <h3>Overlap · form study</h3>
+      <p class="note">The AI's voice and yours on one skeleton. Not mapped to a function yet: play with it. <b>Drag on the text</b>: sideways (left to right) is you coming in, your round dots growing. Up and down is the AI: drag up and it speaks louder (filled squares); drag down and it steps back into an outline, rounds off into your shape, then is gone. The index in the corner names the relationship you are in; you can also drag the point there. It reads like a conversation over time: bottom-left is the start, both quiet; the more turns, the further up and right, until both are loud. Top-left = the AI alone, bottom-right = you alone.</p>
+      <div class="seg" id="ovView"><button data-v="type" class="on">Type</button><button data-v="elements">Elements</button></div>
+      <p class="note">Elements: the same relationship with only the type's two basic shapes, one square (the AI) and one circle (you).</p>
+      <input type="text" id="ovText" value="whisper">
+      <label class="sl"><span>AI · speaks → steps back → rounds off → gone</span><input type="range" id="ovA" min="0" max="1" step="0.001" value="0"><span id="ovAv"></span></label>
+      <label class="sl"><span>You · dot size</span><input type="range" id="ovYou" min="0" max="1" step="0.001" value="0"><span id="ovYouv"></span></label>
+      <input type="hidden" id="ovM" value="0"><span id="ovMv" hidden></span>
+      <label class="sl"><span>Outline weight</span><input type="range" id="ovW" min="0.02" max="0.2" step="0.005" value="0.06"><span id="ovWv"></span></label>
+      <div class="btns"><button id="ovSvg">Export SVG</button><button id="ovPng">Save PNG</button></div>
+      <div class="btns" id="ovPre"><button data-p="0,0,0">The AI speaks</button><button data-p="0.42,0.45,0">Overlap</button><button data-p="0.66,0.45,0">Taken in</button><button data-p="1,0.45,0">Yours</button></div>
+      <h3>Style</h3>
+      <p class="note">Regular, always: the words start as the oracle's upright type, and the regular stays as the trace when they become yours (your own fresh lines elsewhere are italic).</p>
+      <label class="ck"><input type="checkbox" id="ovRed" checked> AI in red</label>
+      <p class="note">Untick it to tell the two voices apart by form alone: where they overlap, the AI's shape is subtracted from yours (like a boolean difference), so its squares and outline read as holes cut into your dots.</p>
+      <h3>Canary</h3>
+      <label class="ck"><input type="checkbox" id="canary3" checked> Canary keyword present</label>
+      <p class="note">The canary is a keyword the AI must keep repeating. While it is there, the AI is still following your instructions. Untick it: the AI's voice drifts toward the creature (grain, scatter, collapse), the canary in the index fades, and the index warns you before you take those words in. Your own dots never drift.</p>
+    </div>
+
+    <!-- EXPLORE: spatial preview -->
+    <div class="tab" data-tab="explore">
+      <h3>Explore · spatial preview</h3>
+      <p class="note">A rehearsal of the interface's space. Each fragment of a brainstorm hangs at its own place. Move toward it, around it, even through it. Anything quieter than your hearing threshold drops below hearing: almost invisible, and silent, until you come close.</p>
+      <p class="note"><b>Look</b>: drag to look around (up, down, left, right) · right-drag to orbit a point in front of you, as in Rhino · shift-drag to pan.<br><b>Move</b>: W / S along where you look (looking up and pressing W flies up) · A / D sideways · ← / → turn · Q / E straight down / up · scroll to dolly · hold Shift to go faster · or drag an axis of the gizmo (bottom left, it turns with your view) to move along x, y or z.<br>Turn Sound on to hear each whisper from where you stand and where you face: left / right follows its direction, behind you is muffled.</p>
+      <label class="sl"><span>Hearing threshold</span><input type="range" id="exT" min="0.02" max="0.5" step="0.01" value="0.12"><span id="exTv"></span></label>
+      <label class="ck"><input type="checkbox" id="exGallery"> Whispering gallery: each oracle whisper can also be heard from far away, but only from one exact angle (shown as a thin line on the map)</label>
+      <div class="btns"><button id="exReset">Back to the start</button></div>
+      <p class="note mono" id="exPos" style="white-space:pre-line"></p>
+    </div>
+
+    <!-- GLYPHS -->
+    <div class="tab" data-tab="glyphs">
+      <h3>Skeleton</h3>
+      <p class="note">The drawn glyphs on the 8 × 10 grid (grey). Row 1 = cap height, row 9 = baseline, rows 10–11 = descender.</p>
+      <div class="seg" id="glyphStyle"><button data-v="italic" class="on">Italic · you</button><button data-v="regular">Regular · AI</button></div>
+      <label class="ck"><input type="checkbox" id="showAuto"> Also show the characters not drawn yet (auto placeholders, in red)</label>
+    </div>
+
+    <div class="legend">
+      <p><b>Round dots</b> = you (human). <b>Square dots</b> = the AI (assistant, oracle, creature).</p>
+      <p><b>Volume · yours</b> = how much a line matters to you. Round text only: dot size. Density stays as drawn.</p>
+      <p><b>Volume · AI</b> = how stable the model is (agreement across 10 samples). Square text only: the share of squares that are opaque; the rest stay translucent. Never all opaque, because loud means stable, not true.</p>
+      <p><b>Uncertainty</b> = facts that disagree across samples. Scatter, flicker, overflow. You cannot turn it down, only check it.</p>
+      <p><b>Distance</b> = how close you lean in. Far away, detail drops out.</p>
+    </div>
+  </aside>
+</main>
+
+<script src="whisper-glyphs.js"></script>
+<script src="whisper.js"></script>
+<script src="whisper-sound.js"></script>
+<script src="whisper-svgctx.js"></script>
+<script>
+(function(){
+'use strict';
+var W = window.Whisper;
+
+// Displacement (sound wave) is kept in whisper.js for the interface design later; the font itself does not move.
+(function(){ var f = W.frame, r = W.resolve;
+  // exception: the Overlap tug of war (p.tug) keeps a very small displacement
+  W.frame = function(l, p, t, lens){ return f(l, p && p.tug ? p : Object.assign({}, p, { displacement: 0 }), t, lens); };
+  W.resolve = function(p){ return r(p && p.tug ? p : Object.assign({}, p, { displacement: 0 })); };
+})();
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var stage = document.getElementById('stage');
+var autoProvider = W.canvasAutoGlyphs(document);
+W.setAutoGlyphs(autoProvider);
+
+/* ---------- day / night ---------- */
+var C = {};
+function readColors(){
+  var cs = getComputedStyle(document.documentElement);
+  ['paper', 'ink', 'mute', 'line', 'ghost', 'faint', 'red', 'panel'].forEach(function(k){ C[k] = cs.getPropertyValue('--' + k).trim(); });
+}
+function setMode(m){
+  document.documentElement.setAttribute('data-mode', m);
+  document.querySelectorAll('#modeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === m); });
+  try { localStorage.setItem('whisper-mode', m); } catch (e) {}
+  readColors();
+}
+(function(){
+  var saved = null; try { saved = localStorage.getItem('whisper-mode'); } catch (e) {}
+  var dt = document.documentElement.getAttribute('data-theme');
+  var dark = dt ? dt === 'dark' : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  setMode(saved || (dark ? 'night' : 'day'));
+})();
+document.querySelectorAll('#modeSeg button').forEach(function(b){ b.onclick = function(){ setMode(b.dataset.v); }; });
+
+/* ---------- state ---------- */
+var state = Object.assign({}, W.DEFAULTS, W.ROLES.user, { role: 'user' });
+var canaryPresent = true, canaryT = 0; // 0..1 drift
+var tab = 'play', paused = false, t0 = performance.now(), tPaused = 0, mouse = null;
+var lay = null, layKey = '';
+
+var SL = [
+  ['volume', 'Volume · yours (size)', 0, 1, 0.01],
+  ['stability', 'Volume · AI (opacity)', 0, 1, 0.01],
+  ['sampleRate', 'Sampling (live, /s)', 0.5, 20, 0.5],
+  ['replayRate', 'Replay (after, /s · 0 = settles)', 0, 4, 0.1],
+  ['uncertainty', 'Uncertainty', 0, 1, 0.01],
+  ['grain', 'Grain', 0, 1, 0.01],
+  ['grille', 'Grille gaps', 0, 1, 0.01],
+  ['collapse', 'Collapse', 0, 1, 0.01],
+  ['distance', 'Distance', 0, 1, 0.01],
+  ['size', 'Text size', 4, 30, 1]
+];
+var SL2 = [
+  ['tracking', 'Tracking', 0, 4, 1]
+];
+state.size = 14;
+
+function buildSliders(el, list){
+  list.forEach(function(s){
+    var lab = document.createElement('label'); lab.className = 'sl'; lab.id = 'row-' + s[0];
+    lab.innerHTML = '<span>' + s[1] + '</span><input type="range" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" id="s-' + s[0] + '"><span id="v-' + s[0] + '"></span>';
+    el.appendChild(lab);
+    var inp = lab.querySelector('input');
+    inp.addEventListener('input', function(){
+      var v = parseFloat(inp.value);
+      state[s[0]] = v;
+      syncUI();
+    });
+  });
+}
+buildSliders(document.getElementById('sliders'), SL);
+buildSliders(document.getElementById('sliders2'), SL2);
+
+function seg(el, items, get, set){
+  el.innerHTML = '';
+  Object.keys(items).forEach(function(k){
+    var b = document.createElement('button'); b.textContent = items[k].label; b.dataset.v = k;
+    b.onclick = function(){ set(k); syncUI(); };
+    el.appendChild(b);
+  });
+}
+seg(document.getElementById('roles'), W.ROLES, null, function(k){
+  var r = W.ROLES[k];
+  Object.keys(r).forEach(function(key){ if (key !== 'label' && key !== 'note' && key !== 'registers') state[key] = r[key]; });
+  state.role = k; state.stability = r.stability != null ? r.stability : 0.5; ageStart = now();
+});
+seg(document.getElementById('registers'), W.REGISTERS, null, function(k){ state.register = k; });
+document.querySelectorAll('#shapes button').forEach(function(b){ b.onclick = function(){ state.shape = b.dataset.v; ageStart = now(); syncUI(); }; });
+document.getElementById('resample').onclick = function(){ ageStart = now(); };
+// style follows the speaker: italic = you (handwriting), regular = the AI (assistant, oracle, creature)
+document.getElementById('narration').onchange = function(e){ state.narration = e.target.value; };
+document.getElementById('text').oninput = function(){ syncUI(); };
+document.getElementById('auto').onchange = function(e){ W.setAutoGlyphs(e.target.checked ? autoProvider : null); layKey = ''; convLay = {}; syncUI(); };
+function setCanary(on){
+  canaryPresent = on;
+  document.getElementById('canary').checked = on; document.getElementById('canary2').checked = on; document.getElementById('canary3').checked = on; document.getElementById('canary4').checked = on;
+}
+document.getElementById('canary').onchange = function(e){ setCanary(e.target.checked); };
+document.getElementById('canary2').onchange = function(e){ setCanary(e.target.checked); };
+document.getElementById('canary3').onchange = function(e){ setCanary(e.target.checked); };
+document.getElementById('canary4').onchange = function(e){ setCanary(e.target.checked); };
+
+function syncUI(){
+  var p = state;
+  document.querySelectorAll('#roles button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === p.role); });
+  var okRegs = p.role ? W.ROLES[p.role].registers : ['full', 'whisper', 'aside'];
+  document.querySelectorAll('#registers button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === p.register); b.disabled = okRegs.indexOf(b.dataset.v) < 0; b.style.opacity = b.disabled ? .35 : ''; });
+  if (p.role) p.style = W.ROLES[p.role].style;
+  document.querySelectorAll('#styles button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === p.style); b.disabled = b.dataset.v !== p.style; b.style.opacity = b.disabled ? .35 : ''; });
+  document.querySelectorAll('#shapes button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === (p.shape || 'round')); });
+  document.getElementById('roleNote').textContent = p.role ? W.ROLES[p.role].note : 'Custom mix.';
+  document.getElementById('regNote').textContent = W.REGISTERS[p.register].note;
+  document.getElementById('narrationRow').style.display = p.register === 'aside' ? '' : 'none';
+  var sqr = p.shape === 'square';
+  [['volume', sqr], ['stability', !sqr], ['sampleRate', !sqr], ['replayRate', !sqr]].forEach(function(x){
+    document.getElementById('row-' + x[0]).classList.toggle('locked', x[1]);
+    document.getElementById('s-' + x[0]).disabled = x[1];
+  });
+  SL.concat(SL2).forEach(function(s){
+    var v = p[s[0]] == null ? W.DEFAULTS[s[0]] : p[s[0]];
+    if (s[0] === 'volume' && sqr) v = W.AI_SIZE;   // AI squares: one default size
+    document.getElementById('s-' + s[0]).value = v;
+    document.getElementById('v-' + s[0]).textContent = s[4] >= 1 ? v : (+v).toFixed(2);
+  });
+  var txt = document.getElementById('text').value.toLowerCase();
+  var miss = [];
+  for (var i = 0; i < txt.length; i++) if (/\S/.test(txt[i]) && !W.hasDrawn(txt[i], p.style) && miss.indexOf(txt[i]) < 0) miss.push(txt[i]);
+  document.getElementById('missing').textContent = miss.length ? 'Not drawn yet: ' + miss.join(' ') + (document.getElementById('auto').checked ? '  (shown with the auto skeleton)' : '') : '';
+}
+
+/* ---------- canvas ---------- */
+var dpr = 1, CW = 0, CH = 0;
+function resize(){
+  dpr = window.devicePixelRatio || 1;
+  CW = stage.clientWidth; CH = stage.clientHeight;
+  if (tab === 'states') CH = Math.max(CH, 1500);
+  if (tab === 'glyphs') CH = Math.max(CH, 1100);
+  cv.width = CW * dpr; cv.height = CH * dpr; cv.style.width = CW + 'px'; cv.style.height = CH + 'px';
+}
+window.addEventListener('resize', resize);
+
+function now(){ return paused ? tPaused : (performance.now() - t0) / 1000; }
+
+function clear(){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, CW, CH);
+}
+
+/* playground */
+var playBox = null;
+var ageStart = 0, sstat = null;
+function drawPlay(t){
+  sstat = sstat || document.getElementById('sstat');
+  var txt = document.getElementById('text').value || ' ';
+  var cell = state.size;
+  var maxCols = Math.max(10, Math.floor((CW - 80) / cell));
+  var key = txt + '|' + state.style + '|' + state.tracking + '|' + maxCols + '|' + (document.getElementById('auto').checked);
+  if (key !== layKey) { lay = W.layout(txt, { style: state.style, tracking: state.tracking, maxCols: maxCols }); layKey = key; }
+  var ox = Math.max(40, (CW - lay.width * cell) / 2), oy = Math.max(60, (CH - lay.height * cell) / 2);
+  playBox = { ox: ox, oy: oy, cell: cell };
+  var lens = mouse ? { x: (mouse.x - ox) / cell, y: (mouse.y - oy) / cell, radius: 9 } : null;
+  var params = Object.assign({}, state, { canaryLost: canaryT, age: t - ageStart });
+  var fr = W.frame(lay, params, t, lens);
+  if (state.shape === 'square') {
+    var S = W.sampleStep(params, t);
+    sstat.textContent = (S.live ? 'sampling ' : 'replay ') + S.k + ' / ' + S.n;
+  } else sstat.textContent = '';
+  W.drawCanvas(ctx, fr, { x: ox, y: oy, cell: cell, ink: C.ink, paper: C.paper, ghost: C.ghost });
+  return fr;
+}
+
+/* states */
+var statesLay = {};
+function sLay(word, style){ var k = word + style; if (!statesLay[k]) statesLay[k] = W.layout(word, { style: style }); return statesLay[k]; }
+function label(txt, x, y, col){ ctx.fillStyle = col || C.mute; ctx.font = '11px ui-monospace,Menlo,monospace'; ctx.fillText(txt, x, y); }
+function drawStates(t){
+  var word = document.getElementById('statesText').value || 'whisper';
+  if (!document.getElementById('statesAnim').checked) t = 1.2;
+  var regs = ['full', 'whisper', 'aside'], roles = ['user', 'assistant', 'oracle', 'creature'];
+  var colW = (CW - 140) / 3, cell = Math.max(3, Math.min(9, Math.floor((colW - 20) / (word.length * 8))));
+  var y = 40;
+  regs.forEach(function(r, i){ label(W.REGISTERS[r].label.toLowerCase(), 130 + i * colW, y); });
+  y += 20;
+  roles.forEach(function(role){
+    label(W.ROLES[role].label.toLowerCase(), 20, y + 6 * cell);
+    var st = W.ROLES[role].style;
+    regs.forEach(function(r, i){
+      if (W.ROLES[role].registers.indexOf(r) < 0) {   // this speaker never uses this register
+        label('—  not used', 130 + i * colW, y + 6 * cell, C.ghost);
+        return;
+      }
+      var sp = { role: role, register: r, canaryLost: role === 'user' ? 0 : canaryT };   // your own text never drifts
+      var fr = W.frame(sLay(word, st), sp, t);
+      if (ctx.beginGroup) ctx.beginGroup(role + '-' + r);
+      W.drawCanvas(ctx, fr, { x: 130 + i * colW, y: y, cell: cell, ink: C.ink, paper: C.paper, ghost: C.ghost });
+      if (ctx.endGroup) ctx.endGroup();
+      hot.push({ x: 130 + i * colW, y: y - cell, w: colW, h: 14 * cell, p: sp });
+    });
+    y += 14 * cell;
+  });
+  // single-parameter rows
+  var rows = [
+    ['volume · yours', 'volume', [0.05, 0.25, 0.6, 1]],
+    ['volume · ai', 'stability', [0, 0.25, 0.5, 0.75, 1]],
+    ['uncertainty', 'uncertainty', [0, 0.25, 0.5, 0.75, 1]],
+    ['grain', 'grain', [0, 0.25, 0.5, 0.75, 1]],
+    ['distance', 'distance', [0, 0.25, 0.5, 0.75, 1]],
+    ['collapse', 'collapse', [0, 0.25, 0.5, 0.75, 1]]
+  ];
+  y += 10;
+  var c2 = Math.max(2, Math.floor(cell * 0.6));
+  rows.forEach(function(row){
+    label(row[0], 20, y + 6 * c2);
+    var w = (CW - 140) / row[2].length;
+    row[2].forEach(function(v, i){
+      var p = { role: 'user', register: 'full', style: 'italic' }; p[row[1]] = v;
+      if (row[1] === 'stability') { p.role = 'assistant'; p.shape = 'square'; p.style = 'regular'; }   // the AI's volume only exists on AI (square) text; AI = regular
+      if (row[1] === 'volume') p.volume = v;
+      var fr = W.frame(sLay(word, p.style), p, t);
+      if (ctx.beginGroup) ctx.beginGroup(row[1] + '-' + v);
+      W.drawCanvas(ctx, fr, { x: 130 + i * w, y: y, cell: c2, ink: C.ink, paper: C.paper, ghost: C.ghost });
+      if (ctx.endGroup) ctx.endGroup();
+      hot.push({ x: 130 + i * w, y: y - c2, w: w, h: 16 * c2, p: p });
+      label(row[1] + ' ' + v, 130 + i * w, y + 14.5 * c2, C.ghost);
+    });
+    y += 18 * c2;
+  });
+  return y;
+}
+
+/* conversation */
+var CONV = [
+  { who: 'user', reg: 'full', text: 'reuse the plywood offcuts' },
+  { who: 'oracle', reg: 'whisper', text: 'what if the offcuts became the furniture?', st: 0.7 },
+  { who: 'oracle', reg: 'aside', text: 'i said this 7 of 10 times', st: 0.7 },
+  { who: 'oracle', reg: 'whisper', text: 'is it birch plywood?', st: 0.25, unc: 0.6 },
+  { who: 'oracle', reg: 'aside', text: 'i named 3 different woods', st: 0.3, unc: 0.3 },
+  { who: 'user', reg: 'whisper', text: 'or maybe a bench?' },
+  { who: 'user', reg: 'full', text: 'make it a stackable stool' },
+  { who: 'assistant', reg: 'full', text: 'hold the send key to ask', st: 0.92, unc: 0.02 },
+  { who: 'assistant', reg: 'full', text: 'i think whispers fade after a day', st: 0.72, unc: 0.16 },
+  { who: 'creature', reg: 'full', text: 'where did the canary go' }
+];
+CONV.forEach(function(c){ var r = W.ROLES[c.who]; if (c.who === 'user' && c.reg === 'whisper') c.wasWhisper = true; c.volume = r.volume; c.st = c.st != null ? c.st : (r.stability != null ? r.stability : 0.5); c.state = 'live'; });
+var convLay = {};
+function buildConv(){
+  var el = document.getElementById('convList'); el.innerHTML = '';
+  CONV.forEach(function(c, i){
+    var row = document.createElement('div'); row.className = 'conv-line';
+    row.innerHTML = '<b>' + W.ROLES[c.who].label + (c.reg !== 'full' ? ' · ' + c.reg : '') + '</b>';
+    var minus = document.createElement('button'); minus.textContent = '−'; minus.title = 'quieter';
+    var plus = document.createElement('button'); plus.textContent = '+'; plus.title = 'louder';
+    minus.onclick = function(){ c.volume = Math.max(0, c.volume - 0.1); if (snd) snd.tick(false); };
+    plus.onclick = function(){ c.volume = Math.min(1, c.volume + 0.1); if (snd) snd.tick(true); };
+    if (c.who === 'user') { row.appendChild(minus); row.appendChild(plus); }
+    if (c.reg === 'whisper') {
+      var ok = document.createElement('button'); ok.textContent = c.who === 'user' ? 'say it' : '✓'; ok.title = c.who === 'user' ? 'say it: your unsure thought goes into full voice' : 'confirm: lift into full voice'; ok.style.width = 'auto';
+      ok.onclick = function(){ c.reg = c.reg === 'full' ? 'whisper' : 'full'; c.state = 'live'; buildConv(); };
+      var down = document.createElement('button'); down.textContent = 'set down'; down.style.width = 'auto';
+      down.onclick = function(){ c.state = c.state === 'down' ? 'live' : 'down'; };
+      row.appendChild(ok); row.appendChild(down);
+    } else if (c.who === 'user' && c.wasWhisper) {
+      var bk = document.createElement('button'); bk.textContent = 'whisper it'; bk.style.width = 'auto'; bk.title = 'take it back: unsure again';
+      bk.onclick = function(){ c.reg = 'whisper'; buildConv(); };
+      row.appendChild(bk);
+    } else if (c.who === 'oracle' && c.reg === 'full') {
+      var un = document.createElement('button'); un.textContent = 'undo'; un.style.width = 'auto';
+      un.onclick = function(){ c.reg = 'whisper'; c.adoptT = null; c.adopt = 0; buildConv(); };
+      row.appendChild(un);
+      // scenario: take the AI's words as your own. Needs a deliberate press.
+      if (!c.adoptT) {
+        var mine = document.createElement('button'); mine.textContent = 'make it mine'; mine.style.width = 'auto';
+        mine.title = 'adopt: the squares round off into your dots';
+        mine.onclick = function(){ c.adoptT = now(); if (snd) snd.tick(true); buildConv(); };
+        row.appendChild(mine);
+      } else {
+        var hint = document.createElement('span'); hint.textContent = 'hover the line to compare'; hint.style.cssText = 'color:var(--mute);font-size:11px';
+        row.appendChild(hint);
+      }
+    }
+    el.appendChild(row);
+  });
+}
+buildConv();
+var convStart = 0;
+function drawConv(t){
+  var cell = Math.max(3, Math.min(6, Math.floor(CW / 160)));
+  var y = 40, x0 = 150;
+  CONV.forEach(function(c, ci){
+    var role = W.ROLES[c.who];
+    var st = role.style;
+    var k = c.text + st + cell;
+    if (!convLay[k]) convLay[k] = W.layout(c.text, { style: st, maxCols: Math.floor((CW - x0 - 30) / cell) });
+    var L = convLay[k];
+    var ind = c.reg === 'aside' ? 24 : 0;
+    var cc = c.reg === 'aside' ? cell * 0.7 : cell;
+    label(role.label.toLowerCase() + (c.reg !== 'full' ? ' · ' + c.reg : ''), 20, y + 9 * cc, c.who === 'user' ? C.ink : C.mute);
+    var p = { role: c.who, register: c.reg, volume: c.volume, stability: c.st, seed: ci + 1, age: t - convStart - ci * 1.2, canaryLost: c.who === 'user' ? 0 : canaryT };
+    if (c.unc != null) p.uncertainty = Math.max(W.ROLES[c.who].uncertainty, c.unc);
+    if (c.state === 'down') { p.distance = 0.75; p.displacement = 0; }
+    var fr;
+    if (c.adoptT != null) {
+      // adopted: the oracle's squares round off into your dots (1.6 s). Regular stays as the trace of where it came from.
+      var m = Math.min(1, Math.max(0, (t - c.adoptT) / 1.6)); m = m * m * (3 - 2 * m);
+      var orig = Object.assign({}, p);
+      var you = W.ROLES.user;
+      p = Object.assign({}, p, { adopt: m, volume: p.volume + (you.volume - p.volume) * m, grille: W.ROLES.oracle.grille * (1 - m), uncertainty: (p.uncertainty != null ? p.uncertainty : W.ROLES.oracle.uncertainty) * (1 - m) });
+      if (m >= 1) { p.shape = 'round'; p.adopt = 0; }
+      label(m >= 1 ? 'you · from oracle' : 'oracle → you', 20, y + 9 * cc + 13, C.mute);
+    }
+    fr = W.frame(L, p, t);
+    var lineH = (L.height + 3) * cc;
+    var cmpOn = c.adoptT != null && mouse && mouse.y >= y - cc && mouse.y < y - cc + lineH;   // hover: compare with the AI original
+    if (cmpOn) ctx.globalAlpha = 0.3;   // compare: your version steps back, the AI original sits on top in red
+    W.drawCanvas(ctx, fr, { x: x0 + ind, y: y, cell: c.reg === 'aside' ? cell * 0.7 : cell, ink: C.ink, paper: C.paper, ghost: C.ghost });
+    ctx.globalAlpha = 1;
+    if (cmpOn) W.drawCanvas(ctx, W.frame(L, orig, t), { x: x0 + ind, y: y, cell: cell, ink: C.red, paper: C.paper, ghost: C.ghost });
+    hot.push({ x: 0, y: y, w: CW, h: (L.height + 3) * cc, p: p });
+    y += (L.height + 3) * (c.reg === 'aside' ? cell * 0.7 : cell);
+  });
+  return y;
+}
+
+/* overlap: form study. Three independent axes the person plays with; an index names the relationship. */
+var ovView = 'type', ovSnd = null, ovVoices = null, ovOff = null, ovStyle = 'regular', ovLay = null, ovKey = '', ovDrag = null, ovState = '', ovTrail = [];
+function ovG(id){ return document.getElementById(id); }
+function ovSet(a, y, m){
+  if (a != null) ovG('ovA').value = Math.max(0, Math.min(1, a));
+  if (y != null) ovG('ovYou').value = Math.max(0, Math.min(1, y));
+  if (m != null) ovG('ovM').value = Math.max(0, Math.min(1, m));
+}
+function ovPad(){ var s = 176, y = 92; return { x: CW - s - 34, y: y, s: s, my: y + s + 34 }; }   // index: x = you come in, y = the AI speaks (up = louder); strip below = shape
+cv.addEventListener('pointerdown', function(e){
+  if (tab !== 'overlap') return;
+  var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, P = ovPad();
+  if (mx >= P.x - 8 && mx <= P.x + P.s + 8 && my >= P.y - 8 && my <= P.y + P.s + 8) ovDrag = { mode: 'pad' };
+  else ovDrag = { mode: 'text', x: mx, y: my, a: +ovG('ovA').value, you: +ovG('ovYou').value };
+  ovDragTo(mx, my); cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', function(e){ if (tab === 'overlap' && ovDrag) { var r = cv.getBoundingClientRect(); ovDragTo(e.clientX - r.left, e.clientY - r.top); } });
+window.addEventListener('pointerup', function(){ ovDrag = null; });
+function ovDragTo(mx, my){
+  var P = ovPad(), D = ovDrag;
+  if (D.mode === 'pad') ovSet((my - P.y) / P.s, (mx - P.x) / P.s);   // x = you, down = the AI steps back
+  else ovSet(D.a + (my - D.y) / Math.max(220, CH * 0.4), D.you + (mx - D.x) / Math.max(300, CW * 0.45));
+}
+cv.addEventListener('wheel', function(e){ if (tab !== 'overlap') return; e.preventDefault(); ovSet(+ovG('ovA').value + e.deltaY * 0.0015); }, { passive: false });
+document.querySelectorAll('#ovView button').forEach(function(b){ b.onclick = function(){ ovView = b.dataset.v; document.querySelectorAll('#ovView button').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+document.querySelectorAll('#ovPre button').forEach(function(b){ b.onclick = function(){ var v = b.dataset.p.split(',').map(Number); ovSet(v[0], v[1], v[2]); }; });
+function ss(a, b, x){ var k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
+// Elements: one square (the AI) and one circle (you), same logic as the type
+function ovElements(dc, o){
+  var cx = (CW - 260) / 2, cy = CH / 2 - 20, U = Math.max(60, Math.min(150, (CH - 200) / 2.2));
+  var t = o.t;
+  // tug of war: opposite, slightly different pulls
+  var dA = o.tug * 0.075 * U * Math.sin(6.2832 * 0.7 * t), dY = -o.tug * 0.075 * U * Math.sin(6.2832 * 0.55 * t + 1);
+  // you: the circle. Shaken when the AI dominates.
+  if (o.grow > 0.01) {
+    var rY = W.radiusFor(o.you) * U, sh = o.shake;
+    var jx = (Math.random() - 0.5) * sh * 0.35 * U, jy = (Math.random() - 0.5) * sh * 0.35 * U;
+    dc.globalAlpha = o.grow * (1 - sh * 0.35 * Math.random()); dc.fillStyle = C.ink;
+    dc.beginPath(); dc.arc(cx + dY + jx, cy + jy, rY, 0, 6.2832); dc.fill();
+    // doubt: small loose ideas orbiting your circle, slow and steady (not knocked off, just unsure)
+    var nd = Math.round(o.doubt * 14);
+    for (var di = 0; di < nd; di++) {
+      var h1 = ex3H(di, 1), h2 = ex3H(di, 2), an2 = h1 * 6.2832 + t * (0.15 + 0.2 * h2), rr2 = rY * (1.15 + 0.6 * h2);
+      dc.globalAlpha = o.grow * (0.35 + 0.4 * ex3H(di, 3)); dc.beginPath(); dc.arc(cx + dY + Math.cos(an2) * rr2, cy + Math.sin(an2) * rr2, Math.max(1.5, rY * (0.04 + 0.05 * ex3H(di, 4))), 0, 6.2832); dc.fill();
+    }
+    dc.globalAlpha = o.grow * (1 - sh * 0.35 * Math.random());
+    // scatter: bits knocked off the circle
+    var nb = Math.round(sh * 18);
+    for (var i = 0; i < nb; i++) { var an = Math.random() * 6.2832, rr = rY * (1 + Math.random() * 0.8 * sh); dc.beginPath(); dc.arc(cx + dY + Math.cos(an) * rr, cy + Math.sin(an) * rr, Math.max(1.2, rY * 0.08), 0, 6.2832); dc.fill(); }
+    dc.globalAlpha = 1;
+  }
+  // the AI: the square. Its size follows its share; it rounds off only into your shape; canary lost: it sags and grains.
+  var pres = ovPres(o.a);
+  if (!o.red) dc.globalCompositeOperation = 'xor';   // same colour: the square is subtracted where they overlap
+  if (pres > 0.01) {
+    var hs = W.radiusFor(o.aiV) * 0.886 * U, cr = o.m * hs, k = canaryT;
+    var x = cx + dA - hs, y0 = cy - hs + k * 0.12 * U + (k > 0 ? (Math.random() - 0.5) * k * 4 : 0);
+    dc.save(); dc.translate(x + hs, y0 + hs); dc.rotate(k * 0.12 * Math.sin(t * 1.3)); dc.translate(-hs, -hs);
+    dc.beginPath(); if (dc.roundRect) dc.roundRect(0, 0, hs * 2, hs * 2, cr); else dc.rect(0, 0, hs * 2, hs * 2);
+    var fa = o.fill * (1 - ss(0.75, 0.95, o.a));
+    if (fa > 0.01) { dc.globalAlpha = fa * (o.red ? 0.9 : 1); dc.fillStyle = o.aiCol; dc.fill(); }
+    if (o.line > 0.01) { dc.globalAlpha = o.line; dc.strokeStyle = o.aiCol; dc.lineWidth = Math.max(1.5, o.wgt * U); dc.stroke(); }
+    dc.restore(); dc.globalAlpha = 1;
+    if (k > 0.05) { dc.fillStyle = o.aiCol; for (var g2 = 0; g2 < Math.round(k * 50); g2++) { dc.globalAlpha = 0.3 + 0.5 * Math.random(); dc.fillRect(x + Math.random() * hs * 2.6 - hs * 0.3, y0 + Math.random() * hs * 2.8, 2, 2); } dc.globalAlpha = 1; }
+  }
+}
+// the relationship, read from where the three axes are
+// shares: the field reads as a square with the AI alone in the top-left corner and you alone in the bottom-right one.
+// Moving right takes the AI's share away, moving up adds yours; the anti-diagonal is "even".
+function ovW(a, y){ return { aw: a >= 0.95 ? 0 : 1 - a, yw: y }; }   // straight lines: the even line is the true diagonal
+function ovPres(a){ return (1 - 0.5 * ss(0.15, 0.45, a)) * (1 - ss(0.75, 0.95, a)); }
+// size follows dominance: whoever holds the line is drawn big, the one being talked over shrinks
+// strength by position: the AI is strongest alone (top-left of the index), you alone (bottom-right).
+// Each is weakened by the other's presence, so on the even diagonal both are the same size.
+function ovStr(a, y){ var w = ovW(a, y); return { a: w.aw * (1 - 0.5 * w.yw), y: w.yw * (1 - 0.5 * w.aw) }; }
+function ovSz(s){ return 0.04 + 0.66 * Math.pow(Math.max(0, Math.min(1, s)), 1.2); }
+function ovSize(x){   // push the share apart first, so a small lead already reads as a clear size difference
+  x = Math.max(0, Math.min(1, x)); var d = x - 0.5; x = 0.5 + (d < 0 ? -1 : 1) * Math.sqrt(Math.abs(d) * 2) / 2;
+  return 0.04 + 0.66 * Math.pow(x, 1.4);   // even ≈ the AI's default size; the leader grows to 0.7, the other shrinks to 0.04
+}
+function ovRead(a, y, m){
+  var ai = a < 0.3 ? 'fill' : a < 0.95 ? 'outline' : 'gone', you = y < 0.06 ? 'none' : 'in';
+  var name, note;
+  if (ai === 'gone') name = you === 'none' ? 'empty skeleton' : 'yours', note = you === 'none' ? 'Nobody speaks. Only the letter\'s bones are left.' : (Math.hypot(1 - a, 1 - y) > 0.12 ? 'Only your round dots, the AI has left no trace. Still a few small unsure ideas around them: thinking alone is not yet certain.' : 'Only your round dots, firm and strong. The AI has left no trace.');
+  else if (you === 'none') name = ai === 'fill' ? 'the AI speaks' : 'the AI steps back', note = ai === 'fill' ? (a < 0.08 ? 'The AI alone, at full strength: its filled squares at their largest. Nothing of yours yet.' : 'Filled squares, still nothing of yours. The further it steps back, the smaller they get.') : 'The squares empty into an outline: a place held open.';
+  else if (ai === 'fill') name = 'clash', note = 'Talking over each other: the AI has not stepped back (still filled squares) while your dots arrive on the same skeleton. Hard to tell who is saying it.';
+  else name = 'overlap', note = 'Your fill inside its outline. Two voices, two sizes, one skeleton.';
+  if (m > 0.5 && ai !== 'gone') { name = 'taken in'; note = 'Its outline has rounded off to your size: the words have become yours, the trace still shows.'; }
+  else if (you === 'none' && a >= 0.58 && ai !== 'gone') { name = 'the AI fades'; note = 'It has stepped back, but nobody takes the words: they stay square and fade. Only you can round them off.'; }
+  if (canaryT > 0.3 && ai !== 'gone') {
+    if (m > 0.5 && you !== 'none') { name = 'taken in · canary lost'; note = 'You took in words from a voice that lost its canary. It had stopped following your instructions: check it before you keep it.'; }
+    else { name += ' · canary lost'; note = 'The canary keyword is gone: the AI has drifted from your instructions and its voice slides toward the creature. ' + (you === 'none' ? 'Nothing of yours is touched.' : 'It shakes your dots harder.'); }
+  }
+  // who dominates: the AI's presence (filled 1, outline 0.5, gone 0; rounding off hands it over) against your size
+  if (you !== 'none' && ai !== 'gone') {
+    var w0 = ovW(a, y), own0 = w0.yw / (w0.aw + w0.yw);
+    if (own0 < 0.42) note += ' Your dots are still there, but its voice shakes them.';
+  }
+  var W2 = ovW(a, y), aiW = W2.aw, youW = W2.yw;
+  var own = aiW + youW > 0.001 ? youW / (aiW + youW) : 0.5;
+  return { name: name, note: note, own: own, ai: ai, empty: aiW + youW <= 0.001 };   // empty: nobody on the line, no share to split
+}
+var ovExport = false;
+function drawOverlap(t){
+  var g = ovG;
+  var a = +g('ovA').value, y = +g('ovYou').value, wgt = +g('ovW').value, ai = W.AI_SIZE;
+  var m = ss(0.5, 0.66, a) * ss(0, 0.06, y); g('ovM').value = m;   // it only rounds off into YOUR shape: with nobody there, it stays square   // rounding off is a step of the same handover, on the same axis
+  ['ovA', 'ovYou', 'ovW'].forEach(function(id){ g(id + 'v').textContent = (+g(id).value).toFixed(2); });
+  var txt = g('ovText').value || 'whisper';
+  var cell = Math.max(6, Math.min(26, Math.floor((CW - 340) / Math.max(8, txt.length * 9))));
+  var key = txt + ovStyle + cell;
+  if (key !== ovKey) { ovLay = W.layout(txt, { style: ovStyle, maxCols: Math.floor((CW - 340) / cell) }); ovKey = key; }
+  var L = ovLay;
+  var ox = Math.max(40, (CW - 260 - L.width * cell) / 2), oy = Math.max(60, (CH - L.height * cell) / 2 - 40);
+  var fill = 1 - ss(0.15, 0.45, a);                  // AI fill empties
+  var line = ss(0.15, 0.45, a) * (1 - ss(0.75, 0.95, a));   // then the outline fades
+  var grow = ss(0, 0.06, y);
+  var R0 = ovRead(a, y, m), contest = grow * Math.min(1, ovPres(a) * 2);   // only when both are there
+  var STR = ovStr(a, y), you = Math.max(0.03, ovSz(STR.y)), aiV = ovSz(STR.a);
+  aiV = aiV + (you - aiV) * m * grow;                 // rounding off: it takes your size
+  var aiCol = g('ovRed').checked ? C.red : C.ink;
+  var pAI = { role: 'oracle', register: 'full', style: ovStyle, grille: 0, uncertainty: 0.05 * (1 - m), sampleRate: 0, stability: 0.55 + 0.35 * STR.a,   // alone and strong = its samples agree (sure); contested = unsure
+              volume: aiV, adopt: Math.max(m, 1e-4), canaryLost: canaryT };
+  // when the AI dominates, your dots are still there but its voice shakes them: the further toward the
+  // top left of the index (AI filled, you small), the stronger. A drifting AI (canary lost) shakes them harder.
+  var shake = contest * Math.max(0, (0.5 - R0.own) * 2) * (1 + 0.6 * canaryT);
+  // tug of war: wherever both are on the line, even with the canary present, each pulls the other a little.
+  // Strongest when the shares are close (nobody has won yet). Always tiny.
+  var tug = contest * (1 - Math.min(1, Math.abs(R0.own - 0.5) * 2.5));
+  var pYou = { role: 'user', register: 'full', style: ovStyle, volume: you, uncertainty: Math.min(1, shake * 1.6), tug: tug > 0.01, displacement: 0.015 + 0.06 * tug };
+  // your own doubt: even thinking alone, ideas are unsure until you reach the bottom-right corner of the index (you alone, firm and strong).
+  // Small loose dots around yours; fewer the closer you are to that corner.
+  var doubt = grow * Math.min(1, Math.hypot(1 - a, 1 - y) / 0.9);
+  if (tug > 0.01) { pAI.tug = true; pAI.displacement = 0.015 + 0.06 * tug; pAI.speed = 0.7; pYou.speed = 0.55; }   // slightly different pace: they pull against each other
+  var red = g('ovRed').checked;
+  // not in red: tell the voices apart by form. Both go on a scratch layer; where they overlap, the AI's shape is subtracted (xor).
+  var dc = ctx;
+  if (!red && !ovExport) {
+    if (!ovOff) ovOff = document.createElement('canvas');
+    if (ovOff.width !== cv.width || ovOff.height !== cv.height) { ovOff.width = cv.width; ovOff.height = cv.height; }
+    dc = ovOff.getContext('2d'); dc.setTransform(1, 0, 0, 1, 0, 0); dc.clearRect(0, 0, ovOff.width, ovOff.height); dc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  if (ovView === 'elements') ovElements(dc, { doubt: doubt, a: a, y: y, m: m, you: you, aiV: aiV, fill: fill, line: line, grow: grow, red: red, aiCol: aiCol, wgt: wgt, shake: shake, tug: tug, t: t });
+  else {
+  if (grow > 0.01) W.drawCanvas(dc, W.frame(L, pYou, t), { x: ox, y: oy, cell: cell, ink: C.ink, paper: C.paper, alpha: grow });
+  // your doubt: small unsure dots loose around the letters, slowly wandering
+  if (doubt > 0.03) {
+    dc.fillStyle = C.ink;
+    L.dots.forEach(function(d, i){
+      if (d.placeholder || ex3H(i, 11) > doubt * 0.5) return;
+      var an = ex3H(i, 12) * 6.2832 + t * (0.2 + 0.3 * ex3H(i, 13)) * (ex3H(i, 14) < 0.5 ? 1 : -1), rr = 0.9 + 0.9 * ex3H(i, 15);
+      dc.globalAlpha = grow * (0.5 + 0.4 * ex3H(i, 16));
+      dc.beginPath(); dc.arc(ox + (d.c + Math.cos(an) * rr) * cell, oy + (d.r + Math.sin(an) * rr) * cell, Math.max(1.5, cell * (0.12 + 0.08 * ex3H(i, 17))), 0, 6.2832); dc.fill();
+    });
+    dc.globalAlpha = 1;
+  }
+  if (!red) dc.globalCompositeOperation = 'xor';
+  if (fill > 0.01) W.drawCanvas(dc, W.frame(L, pAI, t), { x: ox, y: oy, cell: cell, ink: aiCol, paper: C.paper, alpha: fill * (1 - ss(0.75, 0.95, a)) });
+  if (line > 0.01) W.drawCanvas(dc, W.frame(L, Object.assign({}, pAI, { stability: 1 }), t), { x: ox, y: oy, cell: cell, ink: aiCol, paper: C.paper, alpha: line, outline: Math.max(1, wgt * cell) });
+  }
+  if (ovExport) { dc.globalCompositeOperation = 'source-over'; return ovView === 'elements' ? [0, 0, CW - 260, CH] : [ox - 2 * cell, oy - 2 * cell, (L.width + 4) * cell, (L.height + 4) * cell]; }
+  if (!red) { dc.globalCompositeOperation = 'source-over'; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ovOff, 0, 0); ctx.restore(); }
+  var ly = ovView === 'elements' ? CH / 2 + 170 : oy + (L.height + 3) * cell; if (ovView === 'elements') ox = (CW - 260) / 2 - 230;
+  label(a >= 0.95 ? '   ai: gone' : (m > 0.5 ? '○' : '▢') + '  ai: ' + (a < 0.3 ? 'fill' : 'outline') + ', ' + (m > 0.5 ? 'rounded' : 'square') + ', size ' + aiV.toFixed(2), ox, ly, aiCol); label(grow > 0 ? '●  you: fill, round, size ' + you.toFixed(2) : '   you: not here', ox + 300, ly, C.ink);
+  label('drag · sideways: you come in · up: the AI speaks louder · down: it steps back (outline → rounds off into you → gone)', ox, ly + 20, C.mute);
+  // index: the relationship as a point in a field
+  var R = ovRead(a, y, m), P = ovPad(), S = P.s;
+  if (R.name !== ovState) { if (ovState && snd && soundOn) snd.tick(R.own > 0.5); ovState = R.name; }
+  ctx.fillStyle = C.paper; ctx.fillRect(P.x - 18, P.y - 74, S + 36, S + 74 + 180);
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(P.x - 18, P.y - 74, S + 36, S + 74 + 180);
+  label('index', P.x, P.y - 56, C.mute);
+  label(R.empty ? 'nobody' : R.own > 0.58 ? 'you lead' : R.own < 0.42 ? 'ai leads' : 'even', P.x + 48, P.y - 56, R.empty ? C.mute : R.own > 0.58 ? C.ink : R.own < 0.42 ? aiCol : C.mute);
+  // canary: the bird fades and shakes as the AI drifts
+  var cxk = P.x + S - 46, cyk = P.y - 60;
+  ctx.save(); ctx.globalAlpha = 1 - canaryT * 0.85; ctx.fillStyle = C.red;
+  ctx.beginPath(); ctx.arc(cxk + (Math.random() - 0.5) * 3 * canaryT, cyk + (Math.random() - 0.5) * 3 * canaryT, 3.5, 0, 6.2832); ctx.fill(); ctx.restore();
+  label(canaryT < 0.02 ? 'canary' : canaryT > 0.98 ? 'lost' : 'drift ' + Math.round(canaryT * 100) + '%', cxk + 8, cyk + 4, canaryT > 0.3 ? C.red : C.mute);
+  ctx.fillStyle = canaryT > 0.3 && R.ai !== 'gone' ? C.red : C.ink; ctx.font = (R.name.length > 20 ? '12px' : '14px') + ' ui-monospace,Menlo,monospace'; ctx.fillText(R.name, P.x, P.y - 36);
+  // ownership bar: ai ← → you
+  var bw = S, bx = P.x, by = P.y - 22;
+  var ownAI = R.empty ? 0 : 1 - R.own, ownYou = R.empty ? 0 : R.own;
+  ctx.fillStyle = C.line; ctx.fillRect(bx, by, bw, 4);
+  ctx.fillStyle = aiCol; ctx.fillRect(bx, by, bw * ownAI, 4);
+  ctx.fillStyle = C.ink; ctx.fillRect(bx + bw * (1 - ownYou), by, bw * ownYou, 4);
+  label('ai ' + Math.round(ownAI * 100) + '%', bx, by - 3 + 16, aiCol);
+  ctx.textAlign = 'right'; label('you ' + Math.round(ownYou * 100) + '%', bx + bw, by + 13, C.ink); ctx.textAlign = 'left';
+  // field: x = you come in, y = the AI speaks (up = louder). Top-left = the AI alone, bottom-right = you alone.
+  // The dashed diagonal is "even": from both quiet (bottom-left, the start of a conversation) to both loud (top-right).
+  var px = P.x, py = P.y + 6, ps = S - 6;
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(px, py, ps, ps);
+  // shade: who holds this spot (red toward the AI, ink toward you)
+  for (var gx = 0; gx < 12; gx++) for (var gy = 0; gy < 12; gy++) {
+    var qa = (gx + 0.5) / 12, qy = (gy + 0.5) / 12, qw = ovW(qa, qy), qaw = qw.aw, qyw = qw.yw;
+    if (qaw + qyw < 0.001) continue;
+    var qo = qyw / (qaw + qyw);
+    ctx.globalAlpha = 0.1 * Math.abs(qo - 0.5) * 2; ctx.fillStyle = qo < 0.5 ? aiCol : C.ink;
+    ctx.fillRect(px + gy * ps / 12, py + gx * ps / 12, ps / 12 + 0.5, ps / 12 + 0.5);
+  }
+  ctx.globalAlpha = 1;
+  // the even line: where both shares are equal
+  ctx.strokeStyle = C.mute; ctx.setLineDash([3, 3]); ctx.beginPath();
+  var started = false;
+  for (var ex2 = 0; ex2 <= 40; ex2++) {
+    var xa = ex2 / 40, lo = 0, hi = 1;
+    var f0 = function(yy){ var w = ovW(xa, yy); return w.yw - w.aw; };
+    if (f0(1) < 0 || f0(0.0001) > 0 || ovW(xa, 1).aw < 0.01) continue;
+    for (var it = 0; it < 18; it++) { var mid = (lo + hi) / 2; if (f0(mid) < 0) lo = mid; else hi = mid; }
+    var X = px + lo * ps, Y = py + xa * ps;
+    if (!started) { ctx.moveTo(X, Y); started = true; } else ctx.lineTo(X, Y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = '9px ui-monospace,Menlo,monospace'; ctx.fillStyle = C.mute; ctx.fillText('even', px + ps * 0.56, py + ps * 0.62);
+  // the even line has its own direction: how loud the two voices are together
+  ctx.textAlign = 'right'; ctx.fillText('both loud', px + ps - 6, py + 26); ctx.textAlign = 'left'; ctx.fillText('both quiet', px + 6, py + ps - 6);
+  ctx.font = '11px ui-monospace,Menlo,monospace';
+  // corners
+  ctx.fillStyle = aiCol; ctx.fillRect(px - 4, py - 4, 8, 8);
+  label('AI', px + 8, py + 14, aiCol);
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(px + ps, py + ps, 4.5, 0, 6.2832); ctx.fill();
+  ctx.textAlign = 'right'; label('you', px + ps - 8, py + ps - 18, C.ink); ctx.textAlign = 'left';
+  label('you come in →', px, py + ps + 16, C.ink);
+  ctx.save(); ctx.translate(px - 6, py + ps); ctx.rotate(-Math.PI / 2); label('ai speaks →', 0, 0, aiCol); ctx.restore();
+  // trail + point
+  var pt = [px + y * ps, py + a * ps];
+  ovTrail.push(pt); if (ovTrail.length > 40) ovTrail.shift();
+  ctx.fillStyle = C.mute; ovTrail.forEach(function(q, i){ ctx.globalAlpha = i / ovTrail.length * 0.5; ctx.beginPath(); ctx.arc(q[0], q[1], 1.5, 0, 6.2832); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  var rr = grow > 0.01 ? 2 + 12 * Math.sqrt(ovSz(STR.y)) : 0, hs = (2 + 12 * Math.sqrt(ovSz(STR.a))) * 0.886 * ss(0, 0.15, ovPres(a));
+  // the marker follows the text exactly: fill empties into an outline, corners round off, size fades out. No hard switches.
+  var mFill = 1 - ss(0.15, 0.45, a), mLine = ss(0.15, 0.45, a);
+  var mShape = function(){ ctx.beginPath(); var cr = m * hs; if (ctx.roundRect) ctx.roundRect(pt[0] - hs, pt[1] - hs, hs * 2, hs * 2, cr); else ctx.rect(pt[0] - hs, pt[1] - hs, hs * 2, hs * 2); };
+  ctx.save();
+  ctx.fillStyle = C.ink; if (rr) { ctx.beginPath(); ctx.arc(pt[0], pt[1], rr, 0, 6.2832); ctx.fill(); }
+  if (hs > 0.3) {
+    if (mFill > 0.01) {
+      ctx.globalAlpha = mFill; mShape(); ctx.fillStyle = aiCol; ctx.fill();
+      if (!red && rr) { ctx.save(); ctx.beginPath(); ctx.arc(pt[0], pt[1], rr, 0, 6.2832); ctx.clip(); mShape(); ctx.fillStyle = C.paper; ctx.fill(); ctx.restore(); }   // subtracted
+    }
+    if (mLine > 0.01) { ctx.globalAlpha = mLine; mShape(); ctx.strokeStyle = red ? aiCol : (rr > hs ? C.paper : C.ink); ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  var sy = P.my - 24;
+  // second reading: together. Share says who leads; together says how much is being said at all.
+  // Two spots can both be 50/50: top-right (both loud, talking over) and bottom-left (both quiet, merging).
+  var tog = R.empty ? 0 : (ovW(a, y).aw + ovW(a, y).yw) / 2, ty = P.my + 4;
+  ctx.fillStyle = C.line; ctx.fillRect(P.x, ty, S, 4);
+  ctx.fillStyle = C.mute; ctx.fillRect(P.x, ty, S * tog, 4);
+  label('together ' + Math.round(tog * 100) + '%', P.x, ty + 17, C.mute);
+  ctx.textAlign = 'right'; label(R.empty ? 'silence' : tog > 0.66 ? 'loud' : tog > 0.33 ? 'medium' : 'quiet', P.x + S, ty + 17, C.mute); ctx.textAlign = 'left';
+  // what it means, wrapped under the field
+  ctx.fillStyle = C.mute; ctx.font = '11px ui-monospace,Menlo,monospace';
+  var words = R.note.split(' '), line2 = '', yy = sy + 62, maxW = S + 20;
+  words.forEach(function(w){ var tt = line2 ? line2 + ' ' + w : w; if (ctx.measureText(tt).width > maxW) { ctx.fillText(line2, P.x - 10, yy); yy += 14; line2 = w; } else line2 = tt; });
+  if (line2) ctx.fillText(line2, P.x - 10, yy);
+  cv.style.cursor = ovDrag ? 'grabbing' : 'grab';
+  // sound: both voices at once, each as loud as its share
+  ovSnd = window.whisperOverlapSound = { pAI: pAI, pYou: pYou, wAI: ovPres(a) > 0.02 ? ovW(a, y).aw : 0, wYou: grow > 0.01 ? ovW(a, y).yw : 0 };   // absolute presence: the ratio says who leads, the sum says how loud it is together
+}
+
+/* explore: spatial preview */
+var EX_UNIT = 0.04;           // world units per grid cell
+var EX_FOCAL = 700;           // px
+var EX = [   // a brainstorm laid out in space: x right, y down, z forward (world units)
+  { who: 'user', reg: 'full', text: 'reuse the plywood offcuts', at: [-2.2, -1.2, 4] },
+  { who: 'oracle', reg: 'whisper', text: 'what if the offcuts became the furniture?', at: [2.3, 0.2, 7], st: 0.7, gallery: 200 },
+  { who: 'oracle', reg: 'aside', text: 'i said this 7 of 10 times', at: [2.5, 0.95, 7.3], st: 0.7 },
+  { who: 'oracle', reg: 'whisper', text: 'is it birch plywood?', at: [-3.4, 0.8, 11], st: 0.25, unc: 0.6, gallery: 160 },
+  { who: 'oracle', reg: 'aside', text: 'i named 3 different woods', at: [-3.2, 1.55, 11.3], st: 0.3, unc: 0.3 },
+  { who: 'assistant', reg: 'full', text: 'hold the send key to ask', at: [4, -1.9, 14] },
+  { who: 'user', reg: 'full', text: 'make it a stackable stool', at: [0.4, -0.8, 17] },
+  { who: 'creature', reg: 'full', text: 'where did the room go', at: [0, 2.2, 24] }
+];
+var EX_LEVEL = { full: 1, whisper: 0.5, aside: 0.35 };
+var ex = { pos: [0, 0, -2], yaw: 0, pitch: 0, drag: null, keys: {}, lastT: null, voices: null };
+window.whisperExplore = ex; window.whisperEX = EX;   // for scripted camera moves (e.g. recording a fly-through)
+EX.forEach(function(f, i){
+  f.lay = W.layout(f.text, { style: W.ROLES[f.who].style, maxCols: 150, seed: i + 3 });
+  f.w = f.lay.width * EX_UNIT; f.h = f.lay.height * EX_UNIT;
+});
+document.getElementById('exReset').onclick = function(){ ex.pos = [0, 0, -2]; ex.yaw = 0; ex.pitch = 0; EX.forEach(function(f){ f.heardAt = null; }); };
+window.addEventListener('keydown', function(e){ if (tab === 'explore' && e.target.tagName !== 'INPUT') { ex.keys[e.key.toLowerCase()] = true; if (e.key.indexOf('Arrow') === 0 || e.key === ' ') e.preventDefault(); } });
+window.addEventListener('keyup', function(e){ ex.keys[e.key.toLowerCase()] = false; });
+
+// --- camera: yaw turns left / right, pitch looks up / down. World: x right, y down, z forward.
+function exFwd(){ var cp = Math.cos(ex.pitch); return [Math.sin(ex.yaw) * cp, -Math.sin(ex.pitch), Math.cos(ex.yaw) * cp]; }
+function exRight(){ return [Math.cos(ex.yaw), 0, -Math.sin(ex.yaw)]; }
+function exUp(){ var f = exFwd(), r = exRight(); return [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; } // screen-up, in world (y down)
+function exCam(v){   // world vector -> camera space (x right, y down, z into the screen)
+  var cy = Math.cos(ex.yaw), sy = Math.sin(ex.yaw), cp = Math.cos(ex.pitch), sp = Math.sin(ex.pitch);
+  var x1 = v[0] * cy - v[2] * sy, z1 = v[0] * sy + v[2] * cy, y1 = v[1];
+  return [x1, y1 * cp + z1 * sp, -y1 * sp + z1 * cp];
+}
+function exProj(w){ var c = exCam([w[0] - ex.pos[0], w[1] - ex.pos[1], w[2] - ex.pos[2]]); return { x: CW / 2 + EX_FOCAL * c[0] / c[2], y: CH / 2 - 30 + EX_FOCAL * c[1] / c[2], z: c[2], c: c }; }
+function exMove(v, d){ for (var k = 0; k < 3; k++) ex.pos[k] += v[k] * d; }
+
+// the gizmo shows the world axes as you see them (like Rhino's axis icon); drag an axis to move along it
+var EX_AX = [{ k: 0, name: 'x', col: '#e8321e', v: [1, 0, 0] }, { k: 1, name: 'y', col: '#2a9d4b', v: [0, -1, 0] }, { k: 2, name: 'z', col: '#2f6fe4', v: [0, 0, 1] }];
+function exGizmo(){
+  var o = { x: 90, y: CH - 95 }, len = 58;
+  return { o: o, axes: EX_AX.map(function(a){ var c = exCam(a.v); return { a: a, x: o.x + c[0] * len, y: o.y + c[1] * len, depth: c[2] }; }) };
+}
+cv.addEventListener('contextmenu', function(e){ if (tab === 'explore') e.preventDefault(); });
+cv.addEventListener('pointerdown', function(e){
+  if (tab !== 'explore') return;
+  var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, G = exGizmo();
+  ex.press = { x: mx, y: my, hover: ex.hover };
+  var hit = null;
+  G.axes.forEach(function(q){ if (Math.hypot(mx - q.x, my - q.y) < 14) hit = q; });
+  if (hit) {
+    var sx = hit.x - G.o.x, sy = hit.y - G.o.y, n = Math.max(8, Math.hypot(sx, sy));
+    ex.drag = { mode: 'axis', a: hit.a, sx: sx / n, sy: sy / n, x: mx, y: my, start: ex.pos.slice() };
+  } else {
+    // Rhino-like: right-drag orbits, shift-drag pans, plain drag looks around
+    var mode = e.shiftKey ? 'pan' : (e.button === 2 ? 'orbit' : 'look');
+    ex.drag = { mode: mode, x: mx, y: my, start: ex.pos.slice(), yaw: ex.yaw, pitch: ex.pitch };
+    if (mode === 'orbit') { var f = exFwd(); ex.drag.pivot = [ex.pos[0] + f[0] * 4, ex.pos[1] + f[1] * 4, ex.pos[2] + f[2] * 4]; }
+  }
+  cv.setPointerCapture(e.pointerId); e.preventDefault();
+});
+cv.addEventListener('pointermove', function(e){
+  if (!ex.drag || tab !== 'explore') return;
+  var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, D = ex.drag;
+  var dx = mx - D.x, dy = my - D.y;
+  if (!D.moved && Math.hypot(dx, dy) < 4) return;   // still a click, not a drag
+  D.moved = true;
+  ex.fly = null; ex.focus = null;
+  if (D.mode === 'axis') {
+    ex.pos = D.start.slice(); ex.pos[D.a.k] += (dx * D.sx + dy * D.sy) * 0.03 * (D.a.k === 1 ? -1 : 1);
+  } else if (D.mode === 'look' || D.mode === 'orbit') {
+    ex.yaw = D.yaw + dx * 0.005;
+    ex.pitch = Math.max(-1.45, Math.min(1.45, D.pitch - dy * 0.005));
+    if (D.mode === 'orbit') { var f = exFwd(); ex.pos = [D.pivot[0] - f[0] * 4, D.pivot[1] - f[1] * 4, D.pivot[2] - f[2] * 4]; }
+  } else if (D.mode === 'pan') {
+    var rr = exRight(), up = exUp();
+    ex.pos = D.start.slice();
+    for (var k = 0; k < 3; k++) ex.pos[k] += -rr[k] * dx * 0.01 + up[k] * dy * 0.01;
+  }
+});
+cv.addEventListener('pointerup', function(e){
+  if (tab === 'explore' && ex.press) {
+    var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (Math.hypot(mx - ex.press.x, my - ex.press.y) < 4 && ex.press.hover != null && !(ex.drag && ex.drag.mode === 'axis')) exFocus(ex.press.hover);
+  }
+  ex.drag = null; ex.press = null;
+});
+cv.addEventListener('wheel', function(e){ if (tab !== 'explore') return; e.preventDefault(); ex.fly = null; ex.focus = null; exMove(exFwd(), -e.deltaY * 0.01); }, { passive: false });
+
+// click a fragment: fly to a straight-on view, far enough that it stays flat and fits the screen
+function exFocus(i){
+  var f = EX[i], D = Math.max(3.4, EX_FOCAL * f.w / (0.7 * CW));
+  var yaw = ex.yaw; while (yaw > Math.PI) yaw -= 2 * Math.PI; while (yaw < -Math.PI) yaw += 2 * Math.PI; ex.yaw = yaw;
+  ex.fly = { i: i, s: null, dur: 0.9, from: { pos: ex.pos.slice(), yaw: yaw, pitch: ex.pitch },
+             to: { pos: [f.at[0], f.at[1], f.at[2] - D], yaw: 0, pitch: 0 } };
+  ex.focus = i;
+  if (snd && soundOn) snd.tick(true);
+}
+// screen box of a fragment's plane (its four corners), or null if any corner is behind you
+function exBox(f){
+  var xs = [], ys = [], zmin = 1e9, ok = true;
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function(c){
+    var P = exProj([f.at[0] + c[0] * f.w / 2, f.at[1] + c[1] * f.h / 2, f.at[2]]);
+    if (P.z < 0.25) ok = false; xs.push(P.x); ys.push(P.y); zmin = Math.min(zmin, P.z);
+  });
+  if (!ok) return null;
+  var b = { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys), z: zmin };
+  if (b.x1 < 0 || b.x0 > CW || b.y1 < 0 || b.y0 > CH) return null;
+  return b;
+}
+function exDir(f){   // where a signal comes from, relative to where you look
+  var c = exCam([f.at[0] - ex.pos[0], f.at[1] - ex.pos[1], f.at[2] - ex.pos[2]]);
+  var a = Math.atan2(c[0], c[2]) * 180 / Math.PI;
+  if (Math.abs(a) < 15) return 'ahead';
+  if (Math.abs(a) > 150) return 'behind';
+  return (a < 0 ? 'left ' : 'right ') + Math.round(Math.abs(a)) + '°';
+}
+
+function exHear(f, rel, T, gallery){
+  var d = Math.hypot(rel[0], rel[1], rel[2]);
+  var c = W.ROLES[f.who];
+  var lvl = EX_LEVEL[f.reg] * (f.who === 'user' ? 0.6 + 0.6 * c.volume : 0.6 + 0.6 * (f.st != null ? f.st : (c.stability != null ? c.stability : 0.5)));
+  var A = lvl / (1 + Math.pow(d / 3, 2));
+  var inBeam = false;
+  if (gallery && f.gallery != null) {
+    // whispering gallery: from the fragment, along one exact direction on the floor plane
+    var ang = f.gallery * Math.PI / 180, ax = Math.sin(ang), az = Math.cos(ang);
+    var vx = -rel[0], vz = -rel[2], vl = Math.hypot(vx, vz);
+    if (vl > 0.5 && (vx * ax + vz * az) / vl > Math.cos(5 * Math.PI / 180)) { A = Math.max(A, 0.55); inBeam = true; }
+  }
+  return { A: A, d: d, beam: inBeam };
+}
+function drawExplore(t){
+  var dt = ex.lastT == null ? 0 : Math.min(0.1, t - ex.lastT); ex.lastT = t;
+  var k = ex.keys, sp = 2.2 * dt * (k.shift ? 2.5 : 1);
+  if (k.w || k.s || k.a || k.d || k.q || k.e || k.arrowup || k.arrowdown || k.arrowleft || k.arrowright) { ex.fly = null; ex.focus = null; }
+  if (ex.fly) {
+    var F = ex.fly; if (F.s == null) F.s = t;
+    var u = Math.min(1, (t - F.s) / F.dur), sm = u * u * (3 - 2 * u);
+    for (var kk = 0; kk < 3; kk++) ex.pos[kk] = F.from.pos[kk] + (F.to.pos[kk] - F.from.pos[kk]) * sm;
+    ex.yaw = F.from.yaw + (F.to.yaw - F.from.yaw) * sm; ex.pitch = F.from.pitch + (F.to.pitch - F.from.pitch) * sm;
+    if (u >= 1) ex.fly = null;
+  }
+  // W / S along where you look (up and down included), A / D sideways, Q / E straight down / up
+  if (k.w || k.arrowup) exMove(exFwd(), sp); if (k.s || k.arrowdown) exMove(exFwd(), -sp);
+  if (k.a) exMove(exRight(), -sp); if (k.d) exMove(exRight(), sp);
+  if (k.arrowleft) ex.yaw -= dt * 1.2; if (k.arrowright) ex.yaw += dt * 1.2;    // arrows turn
+  if (k.q) ex.pos[1] += sp; if (k.e) ex.pos[1] -= sp;
+  var T = +document.getElementById('exT').value, gal = document.getElementById('exGallery').checked;
+  document.getElementById('exTv').textContent = T.toFixed(2);
+  // floor grid (y = 2.8) so up / down and direction read as space
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+  for (var gx = -10; gx <= 10; gx += 1) exLine([gx, 2.8, -6], [gx, 2.8, 30]);
+  for (var gz = -6; gz <= 30; gz += 1) exLine([-10, 2.8, gz], [10, 2.8, gz]);
+  // fragments: farthest first
+  var order = EX.map(function(f, i){ return { i: i, z: exProj(f.at).z }; }).sort(function(a, b){ return b.z - a.z; });
+  ex.heard = [];
+  var LC = 20;   // local px per grid cell while drawing through the transform
+  order.forEach(function(o){
+    var i = o.i, f = EX[i];
+    var rel = [f.at[0] - ex.pos[0], f.at[1] - ex.pos[1], f.at[2] - ex.pos[2]];
+    var H = exHear(f, rel, T, gal); ex.heard[i] = H;
+    if (ex.focus === i && !ex.fly) { H.focus = true; if (H.A < T * 2.5) { H.A = T * 2.5; } }   // attending to it: you lean in and hear it
+    if (H.A >= T && f.heardAt == null) f.heardAt = t;            // first heard: its 10 samples start arriving now
+    var age = f.heardAt == null ? 0 : t - f.heardAt;
+    // close enough, and the elements become three-dimensional: spheres and cubes spread out in depth
+    var k3 = 1 - Math.max(0, Math.min(1, (H.d - EX_NEAR3D) / (EX_FAR3D - EX_NEAR3D))); k3 = k3 * k3 * (3 - 2 * k3);
+    var P0 = exProj(f.at), Pa = exProj([f.at[0] + f.w / 2, f.at[1], f.at[2]]), Pb = exProj([f.at[0], f.at[1] + f.h / 2, f.at[2]]);
+    var Pc = exProj([f.at[0] - f.w / 2, f.at[1], f.at[2]]);
+    var flatOK = !(P0.z < 0.35 || Pa.z < 0.2 || Pb.z < 0.2 || Pc.z < 0.2);
+    if (k3 > 0.02 || !flatOK) {
+      var heard3 = H.A >= T;
+      var vis3 = heard3 ? 0.35 + 0.65 * Math.min(1, (H.A - T) / (T * 1.5)) : 0.07;
+      var p3 = { role: f.who, register: f.reg, stability: f.st, seed: i + 1, age: age, distance: heard3 ? Math.max(0, 0.6 - (H.A - T) * 3) : 0.92 };
+      if (f.unc != null) p3.uncertainty = Math.max(W.ROLES[f.who].uncertainty, f.unc);
+      f.p = p3;
+      if (k3 > 0.02) { ex3D(f, W.frame(f.lay, p3, t), vis3, k3, t); return; }
+    }
+    if (!flatOK) return;   // passed through / behind you
+    var through = Math.min(1, (P0.z - 0.35) / 0.6);
+    var gw = f.lay.width / 2, gh = f.lay.height / 2;
+    var jx = [(Pa.x - P0.x) / gw, (Pa.y - P0.y) / gw], jy = [(Pb.x - P0.x) / gh, (Pb.y - P0.y) / gh];
+    var e0 = P0.x - jx[0] * gw - jy[0] * gh, f0 = P0.y - jx[1] * gw - jy[1] * gh;
+    if (Math.abs(e0) > CW * 4 || Math.abs(f0) > CH * 4) return;
+    var heard = H.A >= T;
+    var vis = heard ? 0.35 + 0.65 * Math.min(1, (H.A - T) / (T * 1.5)) : 0.07;   // below threshold: subliminal
+    var p = { role: f.who, register: f.reg, stability: f.st, seed: i + 1, age: age,
+              distance: heard ? Math.max(0, 0.6 - (H.A - T) * 3) : 0.92 };
+    if (f.unc != null) p.uncertainty = Math.max(W.ROLES[f.who].uncertainty, f.unc);
+    f.p = p;
+    ctx.setTransform(dpr * jx[0] / LC, dpr * jx[1] / LC, dpr * jy[0] / LC, dpr * jy[1] / LC, dpr * e0, dpr * f0);
+    W.drawCanvas(ctx, W.frame(f.lay, p, t), { x: 0, y: 0, cell: LC, ink: C.ink, paper: C.paper, ghost: C.ghost, alpha: vis * through });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (H.beam) label('· gallery ·', e0, f0 - 8, C.red);
+  });
+  // hover: the nearest fragment under the pointer gets a selection frame; click flies to it
+  ex.hover = null;
+  var hb = null;
+  if (mouse && !(ex.drag && ex.drag.moved)) {
+    EX.forEach(function(f, i){
+      var b = exBox(f); f.box = b;
+      if (b && mouse.x >= b.x0 - 6 && mouse.x <= b.x1 + 6 && mouse.y >= b.y0 - 6 && mouse.y <= b.y1 + 6 && (!hb || b.z < hb.z)) { hb = b; ex.hover = i; }
+    });
+  }
+  cv.style.cursor = ex.hover != null ? 'pointer' : '';
+  [ex.focus, ex.hover].forEach(function(i, n){
+    if (i == null || (n === 1 && i === ex.focus)) return;
+    var f = EX[i], b = n === 1 ? hb : exBox(f); if (!b) return;
+    var pad = 8, x0 = b.x0 - pad, y0 = b.y0 - pad, x1 = b.x1 + pad, y1 = b.y1 + pad, L = Math.min(16, (x1 - x0) / 3, (y1 - y0) / 3);
+    ctx.strokeStyle = n === 0 ? C.red : C.ink; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0);
+    ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
+    ctx.moveTo(x1, y1 - L); ctx.lineTo(x1, y1); ctx.lineTo(x1 - L, y1);
+    ctx.moveTo(x0 + L, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - L);
+    ctx.stroke();
+    if (n === 1) { ctx.setLineDash([2, 4]); ctx.lineWidth = 1; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]); }
+    var H = ex.heard[i] || { A: 0, d: 0 };
+    var who = f.who === 'user' ? 'you' : f.who;
+    var tag = who + ' · ' + f.reg + ' · ' + H.d.toFixed(1) + ' u · ' + (H.focus ? 'in focus' : H.A >= T ? 'heard' : 'below threshold') + (n === 1 ? ' · click to face it' : '');
+    label(tag, x0, y0 - 6, n === 0 ? C.red : C.ink);
+  });
+  // gizmo: world axes as seen from here
+  var G = exGizmo();
+  ctx.lineWidth = 2; ctx.font = '11px ui-monospace,Menlo,monospace';
+  G.axes.slice().sort(function(a, b){ return b.depth - a.depth; }).forEach(function(q){
+    var on = ex.drag && ex.drag.mode === 'axis' && ex.drag.a.k === q.a.k;
+    ctx.globalAlpha = q.depth > 0 ? 1 : 0.55;   // pointing away from you: drawn lighter
+    ctx.strokeStyle = q.a.col; ctx.fillStyle = q.a.col;
+    ctx.beginPath(); ctx.moveTo(G.o.x, G.o.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(q.x, q.y, on ? 9 : 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(q.a.name, q.x + 9, q.y - 6);
+    ctx.globalAlpha = 1;
+  });
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(G.o.x, G.o.y, 4, 0, Math.PI * 2); ctx.fill();
+  // view vector at the screen centre
+  ctx.strokeStyle = C.mute; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(CW / 2 - 7, CH / 2 - 30); ctx.lineTo(CW / 2 + 7, CH / 2 - 30); ctx.moveTo(CW / 2, CH / 2 - 37); ctx.lineTo(CW / 2, CH / 2 - 23); ctx.stroke();
+  // map (top-down, x right, z up), with your heading
+  var mw = 170, mh = 190, mx0 = CW - mw - 20, my0 = CH - mh - 20, sc = 6.5;
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(mx0, my0, mw, mh);
+  function mp(x, z){ return [mx0 + mw / 2 + (x - ex.pos[0]) * sc, my0 + mh - 40 - (z - ex.pos[2]) * sc]; }
+  ctx.save(); ctx.beginPath(); ctx.rect(mx0, my0, mw, mh); ctx.clip();
+  var R = 3 * Math.sqrt(Math.max(0, 1 / T - 1));
+  var me = mp(ex.pos[0], ex.pos[2]);
+  ctx.strokeStyle = C.mute; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(me[0], me[1], R * sc, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  EX.forEach(function(f, i){
+    var q = mp(f.at[0], f.at[2]), H = ex.heard[i] || { A: 0 };
+    ctx.fillStyle = H.A >= T ? C.ink : C.ghost;
+    if (f.who === 'user') { ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, Math.PI * 2); ctx.fill(); }
+    else ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6);
+    if (gal && f.gallery != null) {
+      var ang = f.gallery * Math.PI / 180;
+      ctx.strokeStyle = C.red; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.sin(ang) * 400, q[1] - Math.cos(ang) * 400); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  });
+  // you: a triangle pointing where you look, and the view cone
+  ctx.save(); ctx.translate(me[0], me[1]); ctx.rotate(ex.yaw);
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(-5, 5); ctx.lineTo(5, 5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.mute; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-40, -70); ctx.moveTo(0, 0); ctx.lineTo(40, -70); ctx.stroke();
+  ctx.restore(); ctx.restore();
+  label('map · top view', mx0, my0 - 6, C.mute);
+  var deg = function(r){ return Math.round(r * 180 / Math.PI); };
+  var fw = exFwd();
+  document.getElementById('exPos').textContent = 'you at x ' + ex.pos[0].toFixed(1) + '  y ' + (-ex.pos[1]).toFixed(1) + '  z ' + ex.pos[2].toFixed(1) +
+    '\nlooking: turn ' + deg(ex.yaw) + '°  ' + (ex.pitch >= 0 ? 'up ' : 'down ') + Math.abs(deg(ex.pitch)) + '°  · vector (' + fw[0].toFixed(2) + ', ' + (-fw[1]).toFixed(2) + ', ' + fw[2].toFixed(2) + ')' +
+    '\nheard: ' + EX.filter(function(f, i){ return ex.heard[i] && ex.heard[i].A >= T; }).length + ' of ' + EX.length;
+}
+var EX_FAR3D = 3.2, EX_NEAR3D = 1.2;   // world units: where the elements start / finish turning 3D
+function exShade(hex, m){   // m > 0 lighter, m < 0 darker
+  var h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+  var c = [0, 2, 4].map(function(o){ var v = parseInt(h.substr(o, 2), 16); return Math.round(m > 0 ? v + (255 - v) * m : v * (1 + m)); });
+  return 'rgb(' + c.join(',') + ')';
+}
+function ex3H(n, s){ var h = Math.sin(n * 12.9898 + s * 78.233) * 43758.5453; return h - Math.floor(h); }
+function ex3D(f, fr, vis, k, t){
+  var P = fr.prims, sq = fr.shape === 'square', hollow = fr.register === 'whisper', pr = fr.p;
+  var u = pr.uncertainty || 0, col = pr.collapse || 0, gr = pr.grain || 0;
+  var ox = f.at[0] - f.w / 2, oy = f.at[1] - f.h / 2, items = [];
+  for (var i = 0; i < P.length; i++) {
+    var q = P[i]; if (q.k === 'halo' || q.k === 'placeholder') continue;
+    // the same logic as on the page, carried into depth (stable per element: q.id)
+    var id = q.id == null ? i : q.id, h1 = ex3H(id, 1), h2 = ex3H(id, 2), h3 = ex3H(id, 3);
+    var dz = (h1 - 0.5) * 0.36;                                                  // resting spread
+    dz += u * 0.5 * (h2 - 0.5) + u * 0.12 * Math.sin(t * (1.2 + h3 * 1.6) + h2 * 6.283);   // uncertainty: wanders forward and back
+    dz += col * col * (h3 - 0.3) * 0.9 + col * 0.06 * Math.sin(t * 0.5 + h1 * 6.283);     // collapse: drifts out of the plane
+    if (q.k === 'grain') dz += (ex3H(id * 31 + (q.gj || 0), 4) - 0.5) * (0.1 + gr * 0.35); // grain: a cloud, not a sheet
+    var w = [ox + q.x * EX_UNIT, oy + q.y * EX_UNIT, f.at[2] + k * dz];
+    var c = exCam([w[0] - ex.pos[0], w[1] - ex.pos[1], w[2] - ex.pos[2]]);
+    if (c[2] < 0.08) continue;                                                            // you are past it
+    items.push({ q: q, w: w, c: c, spin: (u * 1.1 + col * 0.8) * Math.sin(t * (0.6 + h2) + h3 * 6.283), tilt: (u * 0.7 + col) * Math.cos(t * (0.5 + h1) + h2 * 6.283) });
+  }
+  items.sort(function(a, b){ return b.c[2] - a.c[2]; });
+  var ink = C.ink, light = exShade(ink.charAt(0) === '#' ? ink : '#111111', 0.55), dark = exShade(ink.charAt(0) === '#' ? ink : '#111111', -0.35);
+  var cx = CW / 2, cy = CH / 2 - 30;
+  items.forEach(function(it){
+    var q = it.q, c = it.c, a = Math.max(0, Math.min(1, q.a * vis * Math.min(1, (c[2] - 0.08) / 0.25)));
+    if (a < 0.01) return;
+    var r = q.r * EX_UNIT;
+    ctx.globalAlpha = a;
+    if (q.k === 'grain') {
+      var sx = cx + EX_FOCAL * c[0] / c[2], sy = cy + EX_FOCAL * c[1] / c[2], rp = Math.max(0.6, EX_FOCAL * r / c[2]);
+      ctx.fillStyle = ink; ctx.fillRect(sx - rp, sy - rp, rp * 2, rp * 2); return;
+    }
+    if (sq) {
+      // cube: draw the faces that face you, each with its own shade
+      var hs = r * 0.8862269, w = it.w;
+      var V = [];
+      // uncertain or collapsing cubes tumble a little
+      var ca = Math.cos(it.spin), sa = Math.sin(it.spin), cb = Math.cos(it.tilt), sb = Math.sin(it.tilt);
+      var WC = [];
+      for (var b = 0; b < 8; b++) {
+        var lx = b & 1 ? hs : -hs, ly = b & 2 ? hs : -hs, lz = b & 4 ? hs : -hs;
+        var rx = lx * ca + lz * sa, rz = -lx * sa + lz * ca;             // around y
+        var ry = ly * cb - rz * sb; rz = ly * sb + rz * cb;              // around x
+        WC.push([w[0] + rx, w[1] + ry, w[2] + rz]);
+        var cc = exCam([w[0] + rx - ex.pos[0], w[1] + ry - ex.pos[1], w[2] + rz - ex.pos[2]]);
+        if (cc[2] < 0.05) return;
+        V.push([cx + EX_FOCAL * cc[0] / cc[2], cy + EX_FOCAL * cc[1] / cc[2]]);
+      }
+      var F = [[0, 1, 3, 2, -1, 2], [4, 5, 7, 6, 1, 2], [0, 1, 5, 4, -1, 1], [2, 3, 7, 6, 1, 1], [0, 2, 6, 4, -1, 0], [1, 3, 7, 5, 1, 0]];
+      // face: 4 corners, sign, axis -> visible when the camera is on that side
+      F.forEach(function(fc){
+        var ax = fc[5], sgn = fc[4];
+        // face normal from its (rotated) corners; visible when it points toward you
+        var A0 = WC[fc[0]], A1 = WC[fc[1]], A3 = WC[fc[3]];
+        var e1 = [A1[0] - A0[0], A1[1] - A0[1], A1[2] - A0[2]], e2 = [A3[0] - A0[0], A3[1] - A0[1], A3[2] - A0[2]];
+        var nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+        var fcx = (A0[0] + WC[fc[2]][0]) / 2 - w[0], fcy = (A0[1] + WC[fc[2]][1]) / 2 - w[1], fcz = (A0[2] + WC[fc[2]][2]) / 2 - w[2];
+        if (nrm[0] * fcx + nrm[1] * fcy + nrm[2] * fcz < 0) { nrm = [-nrm[0], -nrm[1], -nrm[2]]; }   // make it point outward
+        var side = -(nrm[0] * (A0[0] - ex.pos[0]) + nrm[1] * (A0[1] - ex.pos[1]) + nrm[2] * (A0[2] - ex.pos[2]));
+        if (side <= 0) return;
+        ctx.beginPath(); ctx.moveTo(V[fc[0]][0], V[fc[0]][1]); ctx.lineTo(V[fc[1]][0], V[fc[1]][1]); ctx.lineTo(V[fc[2]][0], V[fc[2]][1]); ctx.lineTo(V[fc[3]][0], V[fc[3]][1]); ctx.closePath();
+        var shade = ax === 2 ? ink : (ax === 1 ? (sgn < 0 ? light : dark) : exShade(ink.charAt(0) === '#' ? ink : '#111111', sgn < 0 ? 0.25 : -0.2));
+        if (hollow) { ctx.strokeStyle = shade; ctx.lineWidth = 1; ctx.stroke(); }
+        else { ctx.fillStyle = shade; ctx.fill(); }
+      });
+    } else {
+      // sphere: a shaded disc with a highlight up and to the left
+      var sx2 = cx + EX_FOCAL * c[0] / c[2], sy2 = cy + EX_FOCAL * c[1] / c[2], rp2 = EX_FOCAL * r / c[2];
+      if (rp2 < 0.4) return;
+      var g = ctx.createRadialGradient(sx2 - rp2 * 0.35 * k, sy2 - rp2 * 0.4 * k, rp2 * 0.05, sx2, sy2, rp2);
+      g.addColorStop(0, k > 0.1 ? light : ink); g.addColorStop(0.55, ink); g.addColorStop(1, dark);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx2, sy2, rp2, 0, Math.PI * 2);
+      if (hollow) { ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke(); } else ctx.fill();
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+function exLine(a, b){
+  var A = exProj(a), B = exProj(b), n = 0.2;
+  if (A.z < n && B.z < n) return;
+  if (A.z < n || B.z < n) {   // clip at the near plane
+    var ca = exCam([a[0] - ex.pos[0], a[1] - ex.pos[1], a[2] - ex.pos[2]]), cb = exCam([b[0] - ex.pos[0], b[1] - ex.pos[1], b[2] - ex.pos[2]]);
+    var u = (n - ca[2]) / (cb[2] - ca[2]), m = [ca[0] + (cb[0] - ca[0]) * u, ca[1] + (cb[1] - ca[1]) * u, n];
+    var M = { x: CW / 2 + EX_FOCAL * m[0] / n, y: CH / 2 - 30 + EX_FOCAL * m[1] / n };
+    if (A.z < n) A = M; else B = M;
+  }
+  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+}
+function exSound(){
+  if (!snd) return;
+  if (!ex.voices) ex.voices = EX.map(function(){ var v = WhisperSound.create({ context: snd.context, destination: snd.output, master: 0 }); return v; });
+  var T = +document.getElementById('exT').value;
+  EX.forEach(function(f, i){
+    var v = ex.voices[i], H = ex.heard && ex.heard[i];
+    if (!v) return;
+    if (!H || !f.p || tab !== 'explore' || !soundOn || H.A < T) { v.setMaster(0); return; }
+    var c = exCam([f.at[0] - ex.pos[0], f.at[1] - ex.pos[1], f.at[2] - ex.pos[2]]);   // relative to where you look
+    v.update(W.resolve(Object.assign({}, f.p, { distance: Math.min(0.9, f.p.distance + (c[2] < 0 ? 0.3 : 0)) })), { lean: 0 });   // behind you: muffled
+    v.setMaster(Math.min(1, (H.A - T) / (1 - T) * 2.2) * 0.8);
+    v.setPan(Math.atan2(c[0], Math.abs(c[2]) + 0.3) / (Math.PI / 2));
+  });
+}
+function exMuteAll(){ if (ex.voices) ex.voices.forEach(function(v){ if (v) v.setMaster(0); }); if (ovVoices) ovVoices.forEach(function(v){ if (v) v.setMaster(0); }); }
+// Overlap: the AI and you sound together; who dominates is who is louder
+function ovSound(){
+  if (!ovVoices) ovVoices = [0, 1].map(function(){ return WhisperSound.create({ context: snd.context, destination: snd.output, master: 0 }); });
+  if (!ovSnd) return;
+  var vAI = ovVoices[0], vYou = ovVoices[1];
+  if (vAI) { vAI.update(W.resolve(ovSnd.pAI)); vAI.setMaster(0.05 + 0.95 * Math.pow(ovSnd.wAI, 1.5)); if (ovSnd.wAI <= 0) vAI.setMaster(0); vAI.setPan(-0.15); }
+  if (vYou) { vYou.update(W.resolve(ovSnd.pYou)); vYou.setMaster(ovSnd.wYou > 0 ? 0.05 + 0.95 * Math.pow(ovSnd.wYou, 1.5) : 0); vYou.setPan(0.15); }
+}
+
+/* glyphs */
+var gStyle = 'italic';
+document.querySelectorAll('#glyphStyle button').forEach(function(b){ b.onclick = function(){ gStyle = b.dataset.v; document.querySelectorAll('#glyphStyle button').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+function drawGlyphs(){
+  var all = 'abcdefghijklmnopqrstuvwxyz.,:;!?-/\u2018\u2019\u201c\u201d0137';   // lowercase only; 0 1 3 7 are used by the demo script
+  var showAuto = document.getElementById('showAuto').checked;
+  var chars = all.split('').filter(function(ch){ return showAuto || W.hasDrawn(ch, gStyle); }).join('');
+  var cell = 9, box = 14 * cell, perRow = Math.max(1, Math.floor((CW - 40) / (box + 10)));
+  chars.split('').forEach(function(ch, i){
+    var x = 20 + (i % perRow) * (box + 10), y = 30 + Math.floor(i / perRow) * (box + 30);
+    var drawn = W.hasDrawn(ch, gStyle);
+    label(ch + (drawn ? '' : '  auto'), x, y - 8, drawn ? C.ink : C.red);
+    ctx.fillStyle = C.faint;
+    for (var r = 0; r < 12; r++) for (var c = -1; c < 10; c++) { ctx.beginPath(); ctx.arc(x + (c + 2) * cell, y + r * cell, cell * 0.3, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = C.line; [1, 9].forEach(function(r){ ctx.fillRect(x, y + r * cell, box, 1); });
+    var g = drawn ? window.WHISPER_GLYPHS.styles[gStyle][ch] : autoProvider(ch, gStyle);
+    if (!g) return;
+    ctx.fillStyle = drawn ? C.ink : C.red;
+    g.dots.forEach(function(d){ ctx.beginPath(); ctx.arc(x + (d[0] + 2) * cell, y + d[1] * cell, cell * 0.32, 0, 6.283); ctx.fill(); });
+  });
+  return 30 + Math.ceil(chars.length / perRow) * (box + 30);
+}
+
+/* canary marker */
+var mark = document.getElementById('canaryMark').querySelector('i');
+
+/* ---------- loop ---------- */
+var last = performance.now();
+function loop(){
+  var n = performance.now(), dt = Math.min(0.1, (n - last) / 1000); last = n;
+  canaryT += (canaryPresent ? -1 : 1) * dt / 4; canaryT = Math.max(0, Math.min(1, canaryT));
+  mark.style.opacity = 1 - canaryT * 0.85;
+  mark.style.transform = canaryT > 0 ? 'translate(' + (Math.random() - 0.5) * 3 * canaryT + 'px,' + (Math.random() - 0.5) * 3 * canaryT + 'px)' : '';
+  var t = now();
+  hot = [];
+  clear();
+  var h;
+  if (tab === 'play') drawPlay(t);
+  else if (tab === 'states') h = drawStates(t);
+  else if (tab === 'conv') h = drawConv(t);
+  else if (tab === 'glyphs') h = drawGlyphs();
+  else if (tab === 'overlap') drawOverlap(t);
+  else if (tab === 'explore') drawExplore(t);
+  sound(t);
+  drawViz(t);
+  if (h && Math.abs(h + 40 - CH) > 40 && h + 40 > stage.clientHeight) { CH = h + 40; cv.height = CH * dpr; cv.style.height = CH + 'px'; }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('#tabs button').forEach(function(b){
+  b.onclick = function(){
+    tab = b.dataset.tab; if (tab === 'conv') convStart = now();
+    document.querySelectorAll('#tabs button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on', x.dataset.tab === tab); });
+    document.getElementById('hint').style.display = tab === 'play' ? '' : 'none';
+    document.getElementById('canaryMark').style.display = (tab === 'play' || tab === 'conv' || tab === 'states') ? '' : 'none';
+    resize();
+  };
+});
+
+/* ---------- pointer ---------- */
+cv.addEventListener('pointermove', function(e){ var r = cv.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+cv.addEventListener('pointerleave', function(){ mouse = null; });
+cv.addEventListener('wheel', function(e){
+  if (tab !== 'play') return;
+  e.preventDefault();
+  var key = state.shape === 'square' ? 'stability' : 'volume';   // round: your size; square: the AI's opacity
+  var before = state[key] == null ? 0.5 : state[key];
+  state[key] = Math.max(0, Math.min(1, before - e.deltaY * 0.0015));
+  if (snd && Math.floor(before * 20) !== Math.floor(state[key] * 20)) snd.tick(state[key] > before);
+  syncUI();
+}, { passive: false });
+
+/* ---------- output ---------- */
+var dl = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(function(d){ dl = d; }).catch(function(){});
+function download(name, data, type){
+  var blob = data instanceof Blob ? data : new Blob([data], { type: type });
+  if (dl) { dl.save({ filename: name, data: blob }).catch(function(){}); return; }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+document.getElementById('pause').onclick = function(e){
+  if (paused) { t0 = performance.now() - tPaused * 1000; paused = false; e.target.textContent = 'Pause'; }
+  else { tPaused = now(); paused = true; e.target.textContent = 'Play'; }
+};
+document.getElementById('svg').onclick = function(){
+  var params = Object.assign({}, state, { canaryLost: canaryT });
+  var svg = W.toSVG(W.frame(lay, params, now()), { cell: 12, ink: C.ink, paper: C.paper, ghost: C.ghost });
+  download('whisper_' + (state.role || 'custom') + '_' + state.register + '.svg', svg, 'image/svg+xml');
+};
+function savePNG(name){ cv.toBlob(function(b){ download(name, b); }); }
+document.getElementById('png').onclick = function(){ savePNG('whisper_' + (state.role || 'custom') + '_' + state.register + '.png'); };
+document.getElementById('statesPng').onclick = function(){ savePNG('whisper_states.png'); };
+// SVG export: draw the same frame again into a recorder instead of the canvas, so the file matches the screen
+function recordSVG(draw, opts){
+  var rec = new WhisperSvgCtx(CW, CH), keep = ctx, hotN = hot.length, res;
+  ctx = rec;
+  try { res = draw(rec); } finally { ctx = keep; hot.length = hotN; }
+  return { rec: rec, res: res };
+}
+function stamp(){ var d = new Date(); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2) + ('0' + d.getSeconds()).slice(-2); }
+document.getElementById('statesSvg').onclick = function(){
+  // the whole States sheet as one vector file: every cell is its own named group (user-full, oracle-whisper, grain-0.5 …)
+  var r = recordSVG(function(){ return drawStates(now()); });
+  var h = Math.ceil((r.res || CH) + 20);
+  var svg = r.rec.toSVG({ viewBox: [0, 0, CW, h], background: C.paper });
+  var word = (document.getElementById('statesText').value || 'whisper').replace(/[^a-z0-9]+/gi, '-');
+  download('whisper_states_' + word + '_' + stamp() + '.svg', svg, 'image/svg+xml');
+};
+document.getElementById('ovSvg').onclick = function(){
+  // the overlapping type only (the index panel stays on screen). AI not in red: the xor becomes two masks.
+  ovExport = true;
+  var r; try { r = recordSVG(function(){ return drawOverlap(now()); }); } finally { ovExport = false; }
+  var svg = r.rec.toSVG({ viewBox: r.res, background: C.paper, baseName: 'you', xorName: 'ai' });
+  var a = (+ovG('ovA').value).toFixed(2), y = (+ovG('ovYou').value).toFixed(2);
+  download('whisper_overlap_ai' + a + '_you' + y + '_' + stamp() + '.svg', svg, 'image/svg+xml');
+};
+document.getElementById('ovPng').onclick = function(){ savePNG('whisper_overlap.png'); };
+document.getElementById('json').onclick = function(){
+  var p = W.resolve(Object.assign({}, state, { canaryLost: canaryT })); delete p.size;
+  var s = JSON.stringify(p, null, 2);
+  if (navigator.clipboard) navigator.clipboard.writeText(s);
+  document.getElementById('json').textContent = 'Copied';
+  setTimeout(function(){ document.getElementById('json').textContent = 'Copy parameters'; }, 1200);
+};
+document.getElementById('rec').onclick = function(e){
+  if (!cv.captureStream || !window.MediaRecorder) { e.target.textContent = 'Not supported here'; return; }
+  var stream = cv.captureStream(60), chunks = [];
+  if (snd && soundOn) { var md = snd.context.createMediaStreamDestination(); snd.output.connect(md); md.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); }); }
+  var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 });
+  rec.ondataavailable = function(ev){ chunks.push(ev.data); };
+  rec.onstop = function(){ download('whisper_' + (state.role || 'custom') + '.webm', new Blob(chunks, { type: 'video/webm' })); e.target.textContent = 'Record 6 s video'; };
+  rec.start(); e.target.textContent = 'Recording…';
+  setTimeout(function(){ rec.stop(); }, 6000);
+};
+
+/* ---------- sound ---------- */
+var snd = null, soundOn = false, hot = [], sFrame = 0;
+var soundBtn = document.getElementById('soundBtn');
+soundBtn.onclick = function(){
+  soundOn = !soundOn;
+  if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: +document.getElementById('soundVol').value }); if (!snd) { soundBtn.textContent = 'No audio here'; soundOn = false; return; } }
+  if (snd) { if (soundOn) snd.context.resume(); else snd.mute(true); }
+  ensureAnalyser();
+  soundBtn.textContent = soundOn ? 'Sound on' : 'Sound off';
+  soundBtn.classList.toggle('on', soundOn);
+};
+document.getElementById('soundVol').oninput = function(e){ if (snd) snd.setMaster(+e.target.value); };
+function sound(t){
+  if (!snd || !soundOn) { exMuteAll(); return; }
+  if ((sFrame++ % 3) !== 0) return;
+  if (tab === 'explore') { snd.mute(true); if (ovVoices) ovVoices.forEach(function(v){ if (v) v.setMaster(0); }); exSound(); return; }
+  exMuteAll();
+  if (tab === 'overlap') { snd.mute(true); ovSound(); return; }
+  if (tab === 'play') {
+    var lean = 0;
+    if (mouse && playBox && lay) {
+      var gx = (mouse.x - playBox.ox) / playBox.cell, gy = (mouse.y - playBox.oy) / playBox.cell;
+      var dx = Math.max(0, -gx, gx - lay.width), dy = Math.max(0, -gy, gy - lay.height);
+      lean = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 9);
+    }
+    snd.update(W.resolve(Object.assign({}, state, { canaryLost: canaryT })), { lean: lean });
+    return;
+  }
+  var h = null;
+  if (mouse) for (var i = 0; i < hot.length; i++) { var q = hot[i]; if (mouse.x >= q.x && mouse.x < q.x + q.w && mouse.y >= q.y && mouse.y < q.y + q.h) { h = q; break; } }
+  if (h) snd.update(W.resolve(h.p)); else snd.mute(true);
+}
+
+/* ---------- sound visualizer ---------- */
+var vcv = document.getElementById('vcv'), vctx = vcv.getContext('2d'), vizEl = document.getElementById('viz');
+var vMode = 'particles', analyser = null, wave = null, spec = null;
+document.querySelectorAll('#vseg button').forEach(function(b){
+  b.onclick = function(e){ e.preventDefault(); e.stopPropagation(); vMode = b.dataset.v; document.querySelectorAll('#vseg button').forEach(function(x){ x.classList.toggle('on', x === b); }); };
+});
+vizEl.addEventListener('toggle', function(){ resize(); });
+function ensureAnalyser(){
+  if (analyser || !snd) return;
+  analyser = snd.context.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.8;
+  snd.output.connect(analyser);
+  wave = new Float32Array(analyser.fftSize); spec = new Float32Array(analyser.frequencyBinCount);
+}
+function drawViz(t){
+  if (!vizEl.open) return;
+  var w = vcv.clientWidth, h = vcv.clientHeight, d = window.devicePixelRatio || 1;
+  if (vcv.width !== Math.round(w * d) || vcv.height !== Math.round(h * d)) { vcv.width = Math.round(w * d); vcv.height = Math.round(h * d); }
+  vctx.setTransform(d, 0, 0, d, 0, 0);
+  vctx.fillStyle = C.panel; vctx.fillRect(0, 0, w, h);
+  var live = !!(snd && soundOn && analyser);
+  if (live) { analyser.getFloatTimeDomainData(wave); analyser.getFloatFrequencyData(spec); }
+  function sample(i, n){ return live ? wave[Math.floor(i / n * (wave.length - 1))] : 0; }
+  var gain = 6, mid = h / 2, x, y, i;
+  var w0 = w, exList = tab === 'explore' && ex.heard;
+  if (exList) w = Math.round(Math.min(w0 * 0.38, 420));   // left: the sound itself; right: where it comes from
+  vctx.fillStyle = C.ink;
+  if (vMode === 'particles') {
+    // air particles in a sound wave: columns slide sideways with the signal (compression / rarefaction)
+    var cols = Math.floor(w / 7), rows = 15, gap = h / (rows + 1);
+    for (i = 0; i < cols; i++) {
+      var dx = sample(i, cols) * gain * 22;
+      for (var r = 0; r < rows; r++) {
+        var jit = live ? (Math.sin(i * 12.9898 + r * 78.233 + t * 3) * 0.5) : 0;
+        x = (i + 0.5) * 7 + dx + jit; y = gap * (r + 1);
+        vctx.globalAlpha = 0.85;
+        vctx.beginPath(); vctx.arc(x, y, 1.4, 0, 6.2832); vctx.fill();
+      }
+    }
+    vctx.globalAlpha = 1;
+  } else if (vMode === 'wave') {
+    // waveform drawn with the type's own dots
+    var n = Math.floor(w / 4);
+    for (i = 0; i < n; i++) {
+      x = i * 4 + 2; y = mid - Math.max(-1, Math.min(1, sample(i, n) * gain)) * (h / 2 - 8);
+      vctx.beginPath(); vctx.arc(x, y, 1.6, 0, 6.2832); vctx.fill();
+    }
+    vctx.fillStyle = C.ghost; vctx.fillRect(0, mid, w, 1);
+  } else {
+    // spectrum as dot-matrix columns, log frequency
+    var bands = Math.floor(w / 10), step = 8, maxDots = Math.floor((h - 12) / step);
+    for (i = 0; i < bands; i++) {
+      var f0 = 40 * Math.pow(16000 / 40, i / bands), f1 = 40 * Math.pow(16000 / 40, (i + 1) / bands);
+      var db = -140;
+      if (live) {
+        var hz = snd.context.sampleRate / analyser.fftSize;
+        for (var b = Math.floor(f0 / hz); b <= Math.ceil(f1 / hz) && b < spec.length; b++) db = Math.max(db, spec[b]);
+      }
+      var lvl = Math.max(0, Math.min(1, (db + 105) / 65));
+      var nd = Math.round(lvl * maxDots);
+      for (var k = 0; k < maxDots; k++) {
+        vctx.fillStyle = k < nd ? C.ink : C.faint;
+        vctx.beginPath(); vctx.arc(i * 10 + 5, h - 8 - k * step, k < nd ? 2.6 : 1.6, 0, 6.2832); vctx.fill();
+      }
+    }
+  }
+  if (!live) { vctx.fillStyle = C.mute; vctx.font = '12px ui-monospace,Menlo,monospace'; vctx.fillText(exList ? 'Sound is off.' : 'Sound is off. Press "Sound off" at the top to turn it on.', 16, 22); }
+  if (exList) drawSignals(w + 18, w0, h);
+}
+// Explore: which signals reach you right now, from what, how far, and from which side
+function drawSignals(x0, x1, h){
+  var T = +document.getElementById('exT').value;
+  vctx.fillStyle = C.panel; vctx.fillRect(x0 - 18, 0, x1 - x0 + 18, h);
+  vctx.fillStyle = C.line; vctx.fillRect(x0 - 10, 8, 1, h - 16);
+  var rows = EX.map(function(f, i){ return { f: f, i: i, H: ex.heard[i] || { A: 0, d: 0 } }; })
+    .sort(function(a, b){ return b.H.A - a.H.A; });
+  var heard = rows.filter(function(r){ return r.H.A >= T; });
+  vctx.font = '11px ui-monospace,Menlo,monospace';
+  vctx.fillStyle = C.mute;
+  vctx.fillText('receiving ' + heard.length + ' of ' + EX.length + ' · threshold ' + T.toFixed(2), x0, 16);
+  var rh = 15, y = 34, maxRows = Math.floor((h - 30) / rh);
+  var cName = x0 + 18, cText = x0 + 150, cDist = x1 - 250, cDir = x1 - 190, cBar = x1 - 96;
+  var show = heard.slice(0, maxRows - 1);
+  if (!heard.length) { vctx.fillStyle = C.ghost; vctx.fillText('nothing reaches you here. move closer, or lower the threshold.', x0, y); y += rh; }
+  show.forEach(function(r){
+    var f = r.f, H = r.H, hot = ex.hover === r.i || ex.focus === r.i;
+    vctx.fillStyle = hot ? C.red : C.ink; vctx.strokeStyle = vctx.fillStyle; vctx.lineWidth = 1.2;
+    var cy = y - 4;
+    if (f.who === 'user') { vctx.beginPath(); vctx.arc(x0 + 5, cy, 4, 0, 6.2832); vctx.fill(); }
+    else if (f.reg === 'whisper') vctx.strokeRect(x0 + 1.5, cy - 3.5, 7, 7);
+    else { vctx.globalAlpha = f.reg === 'aside' ? 0.5 : 1; vctx.fillRect(x0 + 1, cy - 4, 8, 8); vctx.globalAlpha = 1; }
+    vctx.fillText((f.who === 'user' ? 'you' : f.who) + ' · ' + f.reg, cName, y);
+    var room = Math.max(4, Math.floor((cDist - cText - 16) / 6.7) - 2);
+    var txt = f.text.length > room ? f.text.slice(0, room - 1) + '…' : f.text;
+    vctx.fillStyle = hot ? C.red : C.mute; vctx.fillText('“' + txt + '”', cText, y);
+    vctx.fillStyle = hot ? C.red : C.ink;
+    vctx.fillText(H.d.toFixed(1) + ' u', cDist, y);
+    vctx.fillText(H.beam ? 'gallery' : exDir(f), cDir, y);
+    // level as dots: how far above the threshold it arrives
+    var lv = Math.max(0, Math.min(1, (H.A - T) / Math.max(0.05, 1 - T))), nd = 12;
+    for (var k = 0; k < nd; k++) { vctx.globalAlpha = k < Math.ceil(lv * nd) ? 1 : 0.18; vctx.beginPath(); vctx.arc(cBar + k * 7, cy, 2.2, 0, 6.2832); vctx.fill(); }
+    vctx.globalAlpha = 1;
+    y += rh;
+  });
+  var rest = rows.length - show.length;
+  if (rest > 0) { vctx.fillStyle = C.ghost; vctx.fillText(rest + ' more below the threshold' + (heard.length > show.length ? ' or off the list' : '') + ': too far, or too quiet', x0, y + 2); }
+}
+
+resize(); syncUI(); loop();
+})();
+</script>
+</body>
+</html>

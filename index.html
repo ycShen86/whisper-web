@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whisper · Parts of Speech</title>
+<style>
+@font-face{font-family:WDot;src:url(assets/fonts/WhisperDot50-Regular.woff2) format("woff2")}
+@font-face{font-family:WHollow;src:url(assets/fonts/WhisperHollow50-Regular.woff2) format("woff2")}
+@font-face{font-family:WDot75;src:url(assets/fonts/WhisperDot75-Regular.woff2) format("woff2")}
+:root{--ink:#111;--mute:#8a8a8a;--line:#ddd;--paper:#fafaf8;--todo:#c8c8c4}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 "Times New Roman",Times,"Liberation Serif",serif}
+a{color:inherit}
+nav{position:sticky;top:0;z-index:9;background:rgba(250,250,248,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;gap:22px;padding:12px 32px;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}nav .home{color:var(--ink);font-family:WDot;text-transform:none;font-size:18px;margin-right:auto}
+main{max-width:1180px;margin:0 auto;padding:0 32px}
+.wf{font-family:WDot;font-weight:normal}
+.hero{min-height:min(88vh,820px);display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-family:WHollow;font-weight:normal;font-size:clamp(80px,16vw,220px);line-height:1;margin:0;transition:font-family .3s}
+.hero h1:hover{font-family:WDot75}
+.hero .def{font-size:22px;max-width:760px;margin:28px 0 8px}.hero .meta{color:var(--mute);font-size:14px}
+.btn{display:inline-block;margin-top:28px;padding:12px 22px;border:1px solid var(--ink);text-decoration:none;font-size:14px;letter-spacing:.05em;text-transform:uppercase}.btn:hover{background:var(--ink);color:var(--paper)}
+section.top{padding:90px 0;border-top:1px solid var(--line)}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}
+h2.sec{font-family:WDot;font-weight:normal;font-size:56px;margin:0 0 30px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.cols3 h4{margin:0 0 6px;font-size:15px}
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:40px}.terms div{border-top:1px solid var(--ink);padding-top:10px}.terms i{color:var(--mute)}
+.proposal{background:#fff;border:1px solid var(--line);padding:56px 64px;max-width:820px;margin:0 auto 60px}
+.proposal h3{font-family:WDot;font-weight:normal;font-size:34px;margin:0 0 4px}.proposal .by{color:var(--mute);font-size:13px;margin-bottom:26px}
+.proposal p{font-size:17px;line-height:1.65}.proposal .refs-list p{font-family:inherit;font-size:13px;line-height:1.45;padding-left:2em;text-indent:-2em}
+.toc{columns:3;list-style:none;padding:0}.toc li.part{break-inside:avoid;margin-bottom:18px;font-weight:600}.toc li.part span{color:var(--mute);margin-right:6px}.toc ol{list-style:none;padding:4px 0 0;font-weight:normal}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}
+.overview td:nth-child(n+4){text-align:center}.overview th:nth-child(n+4){text-align:center}
+.part-h{padding:110px 0 30px;border-top:2px solid var(--ink);margin-top:60px}.part-h h2{font-size:72px;margin:6px 0}.part-h p{font-size:20px;max-width:640px}
+.num{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.chapter{padding:60px 0;border-top:1px solid var(--line)}
+.ch-head{display:flex;align-items:baseline;gap:18px}.ch-head h3{font-size:52px;margin:0}.ch-head .zh{color:var(--mute)}
+.claim{display:grid;grid-template-columns:1fr 1fr 220px;gap:28px;margin:20px 0 34px}.claim h4{margin:0 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}.claim p{margin:0}.claim .el{font-family:WDot;font-size:30px;line-height:1.1}
+h4.blk{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px 0 12px;font-weight:600}h4.blk small{font-weight:normal;color:var(--mute);text-transform:none;letter-spacing:0;margin-left:8px}
+.refs{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.ref{margin:0}.ref .ph{aspect-ratio:4/3;border:1px dashed var(--todo);display:flex;align-items:center;justify-content:center;color:var(--todo);font-size:12px}
+.ref figcaption{font-size:13px;margin-top:8px}.ref figcaption b{display:block}.todo-t{color:var(--todo)}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}.strip figure{margin:0;flex:0 0 200px;background:#fff;border:1px solid var(--line);padding:8px}.strip img{width:100%;display:block}.strip figcaption{font-size:11px;color:var(--mute);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.seq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.todo-box{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}.todo-box.sm{min-height:110px}
+.inbuild{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}
+.spec img{width:100%;background:#fff;border:1px solid var(--line)}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.gallery img{width:100%;border:1px solid var(--line);background:#fff}.gallery figure{margin:0}.gallery figcaption{font-size:12px;color:var(--mute)}
+.builds{display:grid;grid-template-columns:2fr 1fr;gap:28px}.frame{aspect-ratio:16/10;border:1px solid var(--ink);background:#000}.frame iframe{width:100%;height:100%;border:0}
+.wf-s{font-family:WDot;font-size:20px;white-space:nowrap}
+footer{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}
+@media(max-width:820px){.cols3,.terms,.claim,.refs,.two,.builds,.gallery{grid-template-columns:1fr}.toc{columns:1}.proposal{padding:28px}nav{overflow-x:auto}}
+@media print{nav,.btn,.frame{display:none}.chapter,.part-h{break-before:page}}
+</style></head><body>
+<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
+<main id="top">
+<div class="hero"><h1>whisper</h1>
+<p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
+<p class="meta">Rita · Parts of Speech: Reimagining Computing Through Verbs (VIS 2489) · Harvard GSD · Fall 2026</p>
+<div><a class="btn" href="room/index.html">Enter the room →</a></div></div>
+
+<section class="top" id="verb"><div class="label">01 · Verb</div><h2 class="sec">to whisper</h2>
+<div class="cols3"><div><h4>Proximity</h4><p>It reaches only those who lean in.</p></div><div><h4>Reservation</h4><p>Said, but not yet settled.</p></div><div><h4>Trust</h4><p>Offered in confidence, off the record.</p></div></div>
+<div class="terms"><div><b>sotto voce</b><br><i>under the voice.</i> The AI's prompts: questions, options, reminders. Not yet accepted.</div><div><b>aside</b><br><i>said to the audience, not the scene.</i> Notes about a whisper: how sure, from where, what was not seen.</div><div><b>full voice</b><br><i>the voice that settles.</i> What you said, brought in, or confirmed. Only you can raise a whisper to it.</div></div>
+<p class="todo-t" style="margin-top:30px">TODO · etymology (Old English hwisprian) and stage-whisper reference</p>
+</section>
+
+<section class="top" id="catalog"><div class="label">02 · Visual research catalog</div><h2 class="sec">catalog</h2>
+<div class="label">0 · Proposal</div>
+<article class="proposal"><h3>Whisper: Computing Below Full Voice</h3><div class="by">Rita · Proposal and critical position</div>
+<p>To whisper is to speak with the breath instead of the full voice, so
+that only someone close enough can hear. A whisper sets up three
+relations at once: proximity, reaching only those who lean in;
+reservation, said but not yet settled; and trust, offered in confidence
+and off the record. Computing makes little room for this: its interfaces
+rest on discrete inputs and definite outputs, and today’s conversational
+systems speak only at full voice. Whisper asks what it would mean for a
+person and a computational system to whisper to each other.</p>
+<p>The dominant chatbot interaction applies one grammar to almost
+everything: prompt, complete reply, next prompt. Every reply arrives
+instantly, with the same apparent certainty, yet that certainty is a
+surface, not a measure: Manakul, Liusie, and Gales (2023) show that when
+a model’s sampled responses contradict one another, the content is more
+likely hallucinated. The interface hides that uncertainty, and hides who
+is steering. Efficient for many tasks, this is a structural mismatch for
+brainstorming. Hornbæk, Kristensson, and Oulasvirta (2025) describe
+design cognition as the generation, evaluation, and reconceptualization
+of ideas that diverge and return rather than advance in a line. A
+turn-taking exchange asks the user to articulate an intention before it
+has formed, and supplies a finished framing that, a few turns later, can
+be mistaken for the user’s own thought. Who leads matters: Maier,
+Schneider, and Feuerriegel (2026) found that human-led, reflective
+co-creation can support idea quality while preserving diversity and
+perceived ownership.</p>
+<p>In computing, to whisper does not mean anthropomorphizing AI. A
+chatbot is a product: a language model trained on vast text corpora to
+predict likely continuations and fine-tuned with human feedback to
+respond as an assistant (Ouyang et al., 2022). Its persona is a design
+layer, not a person to confide in. The scenario is one person thinking
+with a responsive system, closer to whispering to oneself with something
+listening nearby. Like the instruction pieces in Yoko Ono’s
+<em>Grapefruit</em> (1964/2000), a whisper is a partial cue, completed
+in the listener’s own mind. For Suchman (2007), agency is not possessed
+by either party but configured through situated human-machine relations,
+so a new configuration redistributes it. Horvitz (1999) shows that
+initiative can pass between person and system; in chat it passes only at
+the turn, one prompt and one reply. Whisper lets it pass between ways of
+speaking instead.</p>
+<p>Whispering changes more than loudness. People whisper what they would
+not yet say aloud, a half-formed thought, a guess, a confidence, and
+they whisper it to someone close: what is said, how, and to whom move
+together. A chat interface has only one way of speaking; every
+contribution, settled or not, appears at full voice. Whisper gives the
+exchange a second one. Because a whisper reaches only someone close, it
+also asks for space. When brainstorming branches and returns, a
+conventional chat stacks every message chronologically in one scrolling
+line, so earlier thoughts drift out of view by time alone, not by the
+user’s choice. Here thoughts hold positions the user can approach,
+return to, or leave behind. A screen cannot lower its breath, but
+whispering has long worked as a convention: on stage, a whisper is heard
+by the whole house yet understood as private, and Laurel (2014) argues
+that interfaces are themselves a kind of theatre. The system’s
+contributions arrive as whispers, offered rather than asserted.
+Consistency cannot promote them, because a consistent answer is not
+necessarily true: a model can repeat the same mistake in every sample,
+since agreement measures the model against itself, not against the
+world. The system may lower its voice when its samples disagree, but it
+cannot raise itself to full voice. Only the user can, and in that
+response agency is configured: the authority to settle a thought stays
+in the user’s hands. The system keeps the initiative to propose; the
+user’s responses shape what it proposes next.</p>
+<p>Whisper keeps a system contribution from arriving as a conclusion. A
+fragment can be taken up, changed, set down, or left to fade; only
+through the user’s response does it become part of their thinking.
+Contradictions between samples stay visible rather than being smoothed
+away, and unconfirmed whispers remain provisional. Whisper does not
+replace the full voice of complete answers. It makes room for another
+way of speaking, in which thoughts can be offered quietly and change
+their place through use rather than being settled as soon as they
+appear.</p>
+<p><b>References</b></p><div class="refs-list">
+<p>Hornbæk, K., Kristensson, P. O., &amp; Oulasvirta, A. (2025). Design
+cognition. In <em>Introduction to Human-Computer Interaction</em>
+(pp. 543–564). Oxford University Press.</p>
+<p>Horvitz, E. (1999). Principles of mixed-initiative user interfaces.
+In <em>Proceedings of the SIGCHI Conference on Human Factors in
+Computing Systems</em> (pp. 159–166).
+https://doi.org/10.1145/302979.303030</p>
+<p>Laurel, B. (2014). <em>Computers as theatre</em> (2nd ed.).
+Addison-Wesley.</p>
+<p>Maier, S., Schneider, M., &amp; Feuerriegel, S. (2026). Partnering
+with generative AI: Experimental evaluation of model-led and human-led
+interaction in human-AI co-creation. In <em>Proceedings of the 2026 CHI
+Conference on Human Factors in Computing Systems</em>.
+https://doi.org/10.1145/3772318.3791185</p>
+<p>Manakul, P., Liusie, A., &amp; Gales, M. (2023). SelfCheckGPT:
+Zero-resource black-box hallucination detection for generative large
+language models. In <em>Proceedings of the 2023 Conference on Empirical
+Methods in Natural Language Processing</em> (pp. 9004–9017). Association
+for Computational Linguistics.
+https://doi.org/10.18653/v1/2023.emnlp-main.557</p>
+<p>Ono, Y. (2000). <em>Grapefruit: A book of instructions and
+drawings</em>. Simon &amp; Schuster. (Original work published 1964)</p>
+<p>Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C., Mishkin,
+P., Zhang, C., Agarwal, S., Slama, K., Ray, A., Schulman, J., Hilton,
+J., Kelton, F., Miller, L., Simens, M., Askell, A., Welinder, P.,
+Christiano, P. F., Leike, J., &amp; Lowe, R. (2022). Training language
+models to follow instructions with human feedback. In <em>Advances in
+Neural Information Processing Systems 35 (NeurIPS 2022)</em>.
+https://doi.org/10.52202/068431-2011</p>
+<p>Suchman, L. (2007). <em>Human-machine reconfigurations: Plans and
+situated actions</em>. Cambridge University Press.</p>
+</div></article>
+
+<div class="label">Structure</div>
+<p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to form, layout and sequence studies, and ends where the parameter lands in the build.</p>
+<ol class="toc"><li class="part"><span>I</span> Proximity<ol><li><a href="#ch-distance">1 Distance</a></li><li><a href="#ch-threshold">2 Threshold</a></li></ol></li><li class="part"><span>II</span> Reservation<ol><li><a href="#ch-breath">3 Breath</a></li><li><a href="#ch-volume">4 Volume</a></li><li><a href="#ch-fade">5 Fade</a></li></ol></li><li class="part"><span>III</span> Trust<ol><li><a href="#ch-noise">6 Noise</a></li><li><a href="#ch-echo">7 Echo</a></li></ol></li></ol>
+<table class="overview"><thead><tr><th>#</th><th>Chapter</th><th>Part</th><th>References</th><th>Form</th><th>Layout</th><th>Sequence</th></tr></thead><tbody><tr><td>1</td><td><a href="#ch-distance">Distance</a></td><td>Proximity</td><td>○</td><td>●</td><td>○</td><td>○</td></tr><tr><td>2</td><td><a href="#ch-threshold">Threshold</a></td><td>Proximity</td><td>○</td><td>○</td><td>○</td><td>○</td></tr><tr><td>3</td><td><a href="#ch-breath">Breath</a></td><td>Reservation</td><td>○</td><td>●</td><td>○</td><td>○</td></tr><tr><td>4</td><td><a href="#ch-volume">Volume</a></td><td>Reservation</td><td>○</td><td>●</td><td>○</td><td>○</td></tr><tr><td>5</td><td><a href="#ch-fade">Fade</a></td><td>Reservation</td><td>○</td><td>●</td><td>○</td><td>○</td></tr><tr><td>6</td><td><a href="#ch-noise">Noise</a></td><td>Trust</td><td>○</td><td>●</td><td>○</td><td>○</td></tr><tr><td>7</td><td><a href="#ch-echo">Echo</a></td><td>Trust</td><td>○</td><td>●</td><td>○</td><td>○</td></tr></tbody></table>
+<p class="todo-t" style="font-size:13px">● done ○ to fill (this table is the gap check; remove before submission)</p>
+<header class="part-h" id="part-proximity"><span class="num">Part I</span><h2 class="wf">proximity</h2><p>Who can hear. A whisper reaches only those who lean in.</p></header><section class="chapter" id="ch-distance">
+<div class="ch-head"><span class="num">1</span><h3 class="wf">distance</h3><span class="zh">距离</span></div>
+<div class="claim"><div><h4>In sound</h4><p>Far away, a voice blurs; near, it sharpens.</p></div><div><h4>In type</h4><p>Fragments read clearly only when you come close.</p></div><div><h4>Element doing the most work</h4><p class="el">Space</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs"><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Illustrative</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Abstract</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Emotive</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Antithetical</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure></div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<div class="strip"><figure><img loading="lazy" src="assets/print/param_distance_0.svg" alt="param_distance_0"><figcaption>distance 0</figcaption></figure><figure><img loading="lazy" src="assets/print/param_distance_025.svg" alt="param_distance_025"><figcaption>distance 025</figcaption></figure><figure><img loading="lazy" src="assets/print/param_distance_05.svg" alt="param_distance_05"><figcaption>distance 05</figcaption></figure><figure><img loading="lazy" src="assets/print/param_distance_075.svg" alt="param_distance_075"><figcaption>distance 075</figcaption></figure><figure><img loading="lazy" src="assets/print/param_distance_1.svg" alt="param_distance_1"><figcaption>distance 1</figcaption></figure></div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing distance across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq"><div class="todo-box sm">frame 1</div><div class="todo-box sm">frame 2</div><div class="todo-box sm">frame 3</div><div class="todo-box sm">frame 4</div></div></div></div>
+<p class="inbuild"><b>In the build →</b> Explore: legibility follows the camera distance to each fragment.</p>
+</section><section class="chapter" id="ch-threshold">
+<div class="ch-head"><span class="num">2</span><h3 class="wf">threshold</h3><span class="zh">阈值</span></div>
+<div class="claim"><div><h4>In sound</h4><p>A noise gate cuts what falls below it; subliminal sound is present but unheard.</p></div><div><h4>In type</h4><p>Fragments under the hearing threshold stay almost invisible.</p></div><div><h4>Element doing the most work</h4><p class="el">Value</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs"><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Illustrative</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Abstract</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Emotive</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Antithetical</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure></div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<div class="todo-box">Static specimen to export: threshold 0 → 1</div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing threshold across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq"><div class="todo-box sm">frame 1</div><div class="todo-box sm">frame 2</div><div class="todo-box sm">frame 3</div><div class="todo-box sm">frame 4</div></div></div></div>
+<p class="inbuild"><b>In the build →</b> The hearing threshold: lower it to diverge, raise it to converge.</p>
+</section><header class="part-h" id="part-reservation"><span class="num">Part II</span><h2 class="wf">reservation</h2><p>How settled. Said, but not yet decided.</p></header><section class="chapter" id="ch-breath">
+<div class="ch-head"><span class="num">3</span><h3 class="wf">breath</h3><span class="zh">气声</span></div>
+<div class="claim"><div><h4>In sound</h4><p>Voiced speech vibrates; a whisper is breath alone.</p></div><div><h4>In type</h4><p>Filled dots are full voice; hollow dots are whisper.</p></div><div><h4>Element doing the most work</h4><p class="el">Form</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs"><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Illustrative</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Abstract</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Emotive</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Antithetical</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure></div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<div class="strip"><figure><img loading="lazy" src="assets/print/state_user_full.svg" alt="state_user_full"><figcaption>user full</figcaption></figure><figure><img loading="lazy" src="assets/print/state_oracle_full.svg" alt="state_oracle_full"><figcaption>oracle full</figcaption></figure><figure><img loading="lazy" src="assets/print/state_oracle_whisper.svg" alt="state_oracle_whisper"><figcaption>oracle whisper</figcaption></figure><figure><img loading="lazy" src="assets/print/state_oracle_aside.svg" alt="state_oracle_aside"><figcaption>oracle aside</figcaption></figure></div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing breath across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq"><div class="todo-box sm">frame 1</div><div class="todo-box sm">frame 2</div><div class="todo-box sm">frame 3</div><div class="todo-box sm">frame 4</div></div></div></div>
+<p class="inbuild"><b>In the build →</b> Registers: full voice, whisper (sotto voce), aside.</p>
+</section><section class="chapter" id="ch-volume">
+<div class="ch-head"><span class="num">4</span><h3 class="wf">volume</h3><span class="zh">音量</span></div>
+<div class="claim"><div><h4>In sound</h4><p>Amplitude: how loud.</p></div><div><h4>In type</h4><p>Dot size for the user; share of opaque squares for the AI = agreement across 10 samples.</p></div><div><h4>Element doing the most work</h4><p class="el">Value</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs"><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Illustrative</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Abstract</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Emotive</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Antithetical</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure></div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<div class="strip"><figure><img loading="lazy" src="assets/print/volume_user_005.svg" alt="volume_user_005"><figcaption>user 005</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_user_025.svg" alt="volume_user_025"><figcaption>user 025</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_user_06.svg" alt="volume_user_06"><figcaption>user 06</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_user_1.svg" alt="volume_user_1"><figcaption>user 1</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_ai_0.svg" alt="volume_ai_0"><figcaption>ai 0</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_ai_025.svg" alt="volume_ai_025"><figcaption>ai 025</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_ai_05.svg" alt="volume_ai_05"><figcaption>ai 05</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_ai_075.svg" alt="volume_ai_075"><figcaption>ai 075</figcaption></figure><figure><img loading="lazy" src="assets/print/volume_ai_1.svg" alt="volume_ai_1"><figcaption>ai 1</figcaption></figure></div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing volume across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq"><div class="todo-box sm">frame 1</div><div class="todo-box sm">frame 2</div><div class="todo-box sm">frame 3</div><div class="todo-box sm">frame 4</div></div></div></div>
+<p class="inbuild"><b>In the build →</b> AI volume comes from how many of 10 samples agree; it can never reach full voice on its own.</p>
+</section><section class="chapter" id="ch-fade">
+<div class="ch-head"><span class="num">5</span><h3 class="wf">fade</h3><span class="zh">衰减</span></div>
+<div class="claim"><div><h4>In sound</h4><p>An envelope: how a sound arrives and leaves.</p></div><div><h4>In type</h4><p>Ignored whispers loosen and collapse; the grille thins them out.</p></div><div><h4>Element doing the most work</h4><p class="el">Texture</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs"><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Illustrative</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Abstract</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Emotive</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Antithetical</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure></div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<div class="strip"><figure><img loading="lazy" src="assets/print/param_collapse_0.svg" alt="param_collapse_0"><figcaption>collapse 0</figcaption></figure><figure><img loading="lazy" src="assets/print/param_collapse_025.svg" alt="param_collapse_025"><figcaption>collapse 025</figcaption></figure><figure><img loading="lazy" src="assets/print/param_collapse_05.svg" alt="param_collapse_05"><figcaption>collapse 05</figcaption></figure><figure><img loading="lazy" src="assets/print/param_collapse_075.svg" alt="param_collapse_075"><figcaption>collapse 075</figcaption></figure><figure><img loading="lazy" src="assets/print/param_collapse_1.svg" alt="param_collapse_1"><figcaption>collapse 1</figcaption></figure><figure><img loading="lazy" src="assets/print/param_grille_0.svg" alt="param_grille_0"><figcaption>grille 0</figcaption></figure><figure><img loading="lazy" src="assets/print/param_grille_05.svg" alt="param_grille_05"><figcaption>grille 05</figcaption></figure><figure><img loading="lazy" src="assets/print/param_grille_1.svg" alt="param_grille_1"><figcaption>grille 1</figcaption></figure></div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing fade across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq"><div class="todo-box sm">frame 1</div><div class="todo-box sm">frame 2</div><div class="todo-box sm">frame 3</div><div class="todo-box sm">frame 4</div></div></div></div>
+<p class="inbuild"><b>In the build →</b> Unconfirmed whispers fade over time unless you take them up.</p>
+</section><header class="part-h" id="part-trust"><span class="num">Part III</span><h2 class="wf">trust</h2><p>Whether to believe. Offered in confidence, off the record.</p></header><section class="chapter" id="ch-noise">
+<div class="ch-head"><span class="num">6</span><h3 class="wf">noise</h3><span class="zh">噪声</span></div>
+<div class="claim"><div><h4>In sound</h4><p>Signal-to-noise: a weak signal drowns in hiss.</p></div><div><h4>In type</h4><p>Dots drift off the grid where samples contradict each other.</p></div><div><h4>Element doing the most work</h4><p class="el">Line</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs"><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Illustrative</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Abstract</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Emotive</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Antithetical</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure></div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<div class="strip"><figure><img loading="lazy" src="assets/print/param_uncertainty_0.svg" alt="param_uncertainty_0"><figcaption>uncertainty 0</figcaption></figure><figure><img loading="lazy" src="assets/print/param_uncertainty_025.svg" alt="param_uncertainty_025"><figcaption>uncertainty 025</figcaption></figure><figure><img loading="lazy" src="assets/print/param_uncertainty_05.svg" alt="param_uncertainty_05"><figcaption>uncertainty 05</figcaption></figure><figure><img loading="lazy" src="assets/print/param_uncertainty_075.svg" alt="param_uncertainty_075"><figcaption>uncertainty 075</figcaption></figure><figure><img loading="lazy" src="assets/print/param_uncertainty_1.svg" alt="param_uncertainty_1"><figcaption>uncertainty 1</figcaption></figure><figure><img loading="lazy" src="assets/print/param_grain_0.svg" alt="param_grain_0"><figcaption>grain 0</figcaption></figure><figure><img loading="lazy" src="assets/print/param_grain_05.svg" alt="param_grain_05"><figcaption>grain 05</figcaption></figure><figure><img loading="lazy" src="assets/print/param_grain_1.svg" alt="param_grain_1"><figcaption>grain 1</figcaption></figure><figure><img loading="lazy" src="assets/print/canary_lost_0.svg" alt="canary_lost_0"><figcaption>lost 0</figcaption></figure><figure><img loading="lazy" src="assets/print/canary_lost_33.svg" alt="canary_lost_33"><figcaption>lost 33</figcaption></figure><figure><img loading="lazy" src="assets/print/canary_lost_66.svg" alt="canary_lost_66"><figcaption>lost 66</figcaption></figure><figure><img loading="lazy" src="assets/print/canary_lost_100.svg" alt="canary_lost_100"><figcaption>lost 100</figcaption></figure></div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing noise across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq"><div class="todo-box sm">frame 1</div><div class="todo-box sm">frame 2</div><div class="todo-box sm">frame 3</div><div class="todo-box sm">frame 4</div></div></div></div>
+<p class="inbuild"><b>In the build →</b> Noise is measured, not adjustable: you can check it, or accept it.</p>
+</section><section class="chapter" id="ch-echo">
+<div class="ch-head"><span class="num">7</span><h3 class="wf">echo</h3><span class="zh">回声</span></div>
+<div class="claim"><div><h4>In sound</h4><p>A reflection: the same sound, later and softer, from somewhere else.</p></div><div><h4>In type</h4><p>A ghost behind the letters marks an outside source.</p></div><div><h4>Element doing the most work</h4><p class="el">Shape</p></div></div>
+<h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
+<div class="refs"><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Illustrative</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Abstract</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Emotive</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure><figure class="ref todo"><div class="ph">reference image</div><figcaption><b>Antithetical</b><span class="todo-t">Source · element doing the most work · one-paragraph analysis</span></figcaption></figure></div>
+<h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
+<div class="strip"><figure><img loading="lazy" src="assets/print/narration_echo.svg" alt="narration_echo"><figcaption>echo</figcaption></figure><figure><img loading="lazy" src="assets/print/narration_halo.svg" alt="narration_halo"><figcaption>halo</figcaption></figure><figure><img loading="lazy" src="assets/print/narration_grain.svg" alt="narration_grain"><figcaption>grain</figcaption></figure></div>
+<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing echo across several fragments</div></div>
+<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq"><div class="todo-box sm">frame 1</div><div class="todo-box sm">frame 2</div><div class="todo-box sm">frame 3</div><div class="todo-box sm">frame 4</div></div></div></div>
+<p class="inbuild"><b>In the build →</b> Material from links and search arrives with an echo and its source.</p>
+</section>
+</section>
+
+<section class="top" id="type"><div class="label">03 · Typography study</div><h2 class="sec">the whisper type system</h2>
+<p style="max-width:760px">One drawn skeleton on an 8 × 10 dot grid, with a Times New Roman underlay. A particle layer generated from it changes with how loud, how sure, and who is speaking. The letter shapes stay the same. Three families (Dot, Hollow, Square) in three weights.</p>
+<div class="spec"><img loading="lazy" src="assets/print/whisper_specimen_sheet.svg" alt="Whisper specimen sheet"></div>
+<p><a class="btn" href="type/index.html">Open the type playground →</a></p>
+<h4 class="blk">Drawing studies</h4>
+<div class="gallery"><figure><img loading="lazy" src="assets/img/overlap-dominance.png" alt=""><figcaption>Overlap: who holds each spot</figcaption></figure><figure><img loading="lazy" src="assets/img/overlap-elements.png" alt=""><figcaption>Overlap: elements</figcaption></figure><figure><img loading="lazy" src="assets/img/overlap-handover.png" alt=""><figcaption>Overlap: handover</figcaption></figure></div>
+<p class="todo-t">TODO · scans of hand sketches and glyph drafts; interaction map v1 → v2 with what each change gave up</p>
+</section>
+
+<section class="top" id="build"><div class="label">04 · Interaction build</div><h2 class="sec">whisper room</h2>
+<div class="builds"><div class="frame"><iframe src="room/index.html" title="Whisper Room" loading="lazy"></iframe></div>
+<div><p><b>Scale:</b> one person thinking at a screen, a room of fragments around them. <span class="todo-t">(confirm wording)</span></p>
+<p>A brainstorming session replayed from real model samples: the data was measured in advance, playback is recorded, so no model is called live.</p>
+<p><a class="btn" href="room/index.html">Open full screen →</a></p><p><a href="map/index.html">Interaction map v2 →</a></p>
+<p class="todo-t">TODO · 2-minute screen recording; v1 → v2 iteration note</p></div></div>
+</section>
+
+<section class="top" id="lexicon"><div class="label">05 · Lexicon</div><h2 class="sec">ways of speaking</h2>
+<table><thead><tr><th>Action</th><th>What you mean</th><th>What you see</th></tr></thead><tbody><tr><td class="wf-s">Tap send</td><td>Set a thought down beside you; the AI stays quiet.</td><td>Full voice, filled dots, near you</td></tr><tr><td class="wf-s">Hold send</td><td>Say it aloud and ask for a response.</td><td>Fragment moves to the center; prompter prepares</td></tr><tr><td class="wf-s">Lean in</td><td>Move close to a fragment.</td><td>It sharpens; counts as heard</td></tr><tr><td class="wf-s">Confirm</td><td>Take a whisper up as your own.</td><td>Hollow → filled; moves toward the center</td></tr><tr><td class="wf-s">Ignore</td><td>Leave it.</td><td>It fades and collapses</td></tr><tr><td class="wf-s">Turn a fragment up</td><td>Give it your own weight.</td><td>The AI original stays as grey ghost dots</td></tr><tr><td class="wf-s">Lower the threshold</td><td>Hear the edges.</td><td>Rare ideas surface</td></tr><tr><td class="wf-s">Check</td><td>Verify a noisy word.</td><td>Noise becomes a sourced aside with an echo</td></tr></tbody></table>
+</section>
+
+<section class="top" id="sources"><div class="label">06 · Sources</div><h2 class="sec">sources</h2>
+<div class="proposal" style="margin:0;max-width:none"><div class="refs-list">
+<p>Hornbæk, K., Kristensson, P. O., &amp; Oulasvirta, A. (2025). Design
+cognition. In <em>Introduction to Human-Computer Interaction</em>
+(pp. 543–564). Oxford University Press.</p>
+<p>Horvitz, E. (1999). Principles of mixed-initiative user interfaces.
+In <em>Proceedings of the SIGCHI Conference on Human Factors in
+Computing Systems</em> (pp. 159–166).
+https://doi.org/10.1145/302979.303030</p>
+<p>Laurel, B. (2014). <em>Computers as theatre</em> (2nd ed.).
+Addison-Wesley.</p>
+<p>Maier, S., Schneider, M., &amp; Feuerriegel, S. (2026). Partnering
+with generative AI: Experimental evaluation of model-led and human-led
+interaction in human-AI co-creation. In <em>Proceedings of the 2026 CHI
+Conference on Human Factors in Computing Systems</em>.
+https://doi.org/10.1145/3772318.3791185</p>
+<p>Manakul, P., Liusie, A., &amp; Gales, M. (2023). SelfCheckGPT:
+Zero-resource black-box hallucination detection for generative large
+language models. In <em>Proceedings of the 2023 Conference on Empirical
+Methods in Natural Language Processing</em> (pp. 9004–9017). Association
+for Computational Linguistics.
+https://doi.org/10.18653/v1/2023.emnlp-main.557</p>
+<p>Ono, Y. (2000). <em>Grapefruit: A book of instructions and
+drawings</em>. Simon &amp; Schuster. (Original work published 1964)</p>
+<p>Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C., Mishkin,
+P., Zhang, C., Agarwal, S., Slama, K., Ray, A., Schulman, J., Hilton,
+J., Kelton, F., Miller, L., Simens, M., Askell, A., Welinder, P.,
+Christiano, P. F., Leike, J., &amp; Lowe, R. (2022). Training language
+models to follow instructions with human feedback. In <em>Advances in
+Neural Information Processing Systems 35 (NeurIPS 2022)</em>.
+https://doi.org/10.52202/068431-2011</p>
+<p>Suchman, L. (2007). <em>Human-machine reconfigurations: Plans and
+situated actions</em>. Cambridge University Press.</p>
+</div></div>
+<h4 class="blk">Images</h4><p class="todo-t">Each reference image's source is listed beneath it in the catalog.</p>
+<h4 class="blk">Use of generative AI</h4><p class="todo-t">TODO · tools, companies, dates, URLs and full prompts, as the course policy requires.</p>
+</section>
+</main>
+<footer>Whisper · Rita · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Rita. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
+</body></html>

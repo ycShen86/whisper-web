@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whisper interaction map · v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a working plan Rita draws from and writes on: calm, exact, in her own dot-matrix language
+   IDEA a score sheet on dot paper: seven rules, then one stage x layer map of a brainstorm, every cell hers to rewrite
+   PICTURE the live Whisper type showing each rule, and a drawing of the v2 space
+   COLOUR white paper, black ink, dot grey; course red only for what is new in v2 and for her edits; #ff5a3c for the AI's samples
+   LAYOUT title and the rules across the top; the map full width; the space, v1 to v2, open questions, notes stacked after */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#efefef);--mute:light-dark(#6b6b6b,#a3a3a3);--dot:light-dark(#d6d6d6,#3a3a3a);--panel:light-dark(#f4f4f2,#1c1c1c);--red:light-dark(#e8321e,#ff5a3d);--sample:#ff5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.band.alt{background:var(--panel)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Doto,"IBM Plex Sans",monospace;font-weight:900;letter-spacing:-.01em;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+h2 small{display:block;font:400 16px/1.5 "IBM Plex Sans","PingFang SC","Noto Sans SC",sans-serif;color:var(--mute);margin-top:.5em;max-width:80ch}
+h3{font-size:17px;margin:0 0 .3em}
+p{max-width:76ch}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+.lead{font-size:18px;max-width:80ch;margin:0 0 14px}
+.grid-bg{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:14px 14px}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:8px max(5vw,16px);border-block:1px solid var(--dot);background:var(--bg);white-space:nowrap;align-items:center}
+nav a{flex:none;padding:8px 12px;border-radius:999px;text-decoration:none;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--panel);outline:none}
+nav .sp{flex:1 0 12px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:hover{background:var(--panel)}
+button:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#saveState{font-size:13px;color:var(--mute);flex:none}
+body.editing [data-k]{outline:1px dashed var(--dot);outline-offset:2px;cursor:text;border-radius:2px}
+body.editing [data-k]:hover{outline-color:var(--red)}
+.edited{box-shadow:inset 3px 0 var(--red);padding-left:6px!important}
+/* rules */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:2px;margin-top:18px}
+.rule{background:var(--bg);padding:14px 16px 16px;border-top:2px solid var(--ink)}
+.rule .no{font-family:Doto,monospace;font-weight:900;font-size:26px;line-height:1;color:var(--mute)}
+.rule h3{font-size:18px;margin:6px 0 4px}
+.rule p{margin:0;font-size:14.5px;color:var(--mute)}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
+.sw figure{margin:0}
+.sw canvas{display:block;width:100%;height:56px}
+.sw figcaption{font-size:12.5px;color:var(--mute);text-align:center}
+/* map */
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--mute);margin:14px 0 10px}
+.p{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:6px;flex:none}
+.p0{background:var(--red)}.p1{border:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.map{display:grid;grid-template-columns:96px 108px repeat(7,minmax(150px,1fr));min-width:1300px;border-top:2px solid var(--ink)}
+.map>div{padding:10px 10px 12px;border-bottom:1px solid var(--dot);border-left:1px solid var(--dot)}
+.map .hd{font-weight:600;font-size:14px;border-bottom:2px solid var(--ink)}
+.map .hd b{display:block;font-family:Doto,monospace;font-size:22px;line-height:1.1}
+.map .rh{font-weight:600;font-size:14px;border-left:0;background:var(--panel)}
+.map .rh2{grid-column:span 2}
+.map .ai{grid-row:span 3;background:var(--panel)}
+.map .role{font-weight:600;font-size:14px;background:var(--bg)}
+.map .role small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1.35;margin-top:4px}
+.map .empty{color:var(--dot)}
+.samp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-top:14px}
+.samp div{padding:12px 14px 14px 0;font-size:14.5px}
+.samp b{display:block;font-family:Doto,monospace;font-size:20px;line-height:1.1;margin-bottom:4px}
+.samp div+div{padding-left:14px;border-left:1px solid var(--dot)}
+@media(max-width:860px){.samp{grid-template-columns:minmax(0,1fr)}.samp div+div{border-left:0;padding-left:0;border-top:1px solid var(--dot)}}
+.tech{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}
+.tc{background:var(--bg);padding:14px 16px 16px;border-radius:8px}
+.tc h3{font-family:Doto,monospace;font-size:24px;font-weight:900;margin:0 0 8px}
+.tc dl{margin:0}.tc dt{font-size:12.5px;color:var(--mute);margin-top:8px}.tc dd{margin:2px 0 0;font-size:14.5px;line-height:1.5}
+.chip{display:flex;gap:7px;align-items:flex-start;font-size:13.5px;line-height:1.4;margin:0 0 8px}
+.chip .p{margin:4px 0 0}
+.rn{display:inline-block;font-family:Doto,monospace;font-weight:900;font-size:15px;border:1px solid var(--ink);border-radius:4px;padding:0 5px;margin:0 4px 4px 0}
+/* space */
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.fig svg{width:100%;height:auto;display:block}
+svg text{font:15px "IBM Plex Sans","PingFang SC","Noto Sans SC",sans-serif;fill:var(--ink)}
+svg .q{fill:var(--mute)}
+ol.flow,ul.plain{padding-left:1.2em;margin:0}
+ol.flow li,ul.plain li{margin:0 0 8px;font-size:15px}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--dot)}
+th{border-bottom:2px solid var(--ink);font-weight:600}
+td:first-child{font-weight:600;width:22%}
+/* questions */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin-top:16px}
+.qc{background:var(--bg);padding:14px 16px 16px;border-radius:8px}
+.qc h3::before{content:attr(data-n) ". ";font-family:Doto,monospace;color:var(--red)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.opts button{border-color:var(--dot);text-align:left;border-radius:10px;font-size:14px;min-height:44px}
+.opts button[aria-pressed=true]{border-color:var(--ink)}
+textarea{width:100%;font:15px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--dot);border-radius:8px;padding:8px 10px;min-height:64px;resize:vertical}
+.qc textarea{min-height:44px;font-size:14px}
+.notelab{display:block;font-size:13px;color:var(--mute);margin:16px 0 4px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 4px}}
+@media (prefers-reduced-motion:reduce){.sw canvas{opacity:.95}}
+</style>
+</head>
+<body>
+<header class="band grid-bg">
+<div class="wrap">
+  <h1 id="title"></h1>
+  <p class="lead" data-k="lead"></p>
+  <div class="links" id="links"></div>
+</div>
+</header>
+<nav class="scroll" aria-label="Sections">
+  <a href="#rules" id="n1"></a><a href="#map" id="n2"></a><a href="#ai" id="n6"></a><a href="#space" id="n3"></a><a href="#changes" id="n4"></a><a href="#questions" id="n5"></a>
+  <span class="sp"></span>
+  <span id="saveState"></span>
+  <button type="button" id="editBtn" aria-pressed="false"></button>
+</nav>
+
+<section class="band" id="rules"><div class="wrap">
+  <h2><span data-k="rules-h"></span><small data-k="rules-s"></small></h2>
+  <div class="rules" id="ruleGrid"></div>
+  <label class="notelab" for="note-rules" id="nl1"></label><textarea id="note-rules" data-n="rules"></textarea>
+</div></section>
+
+<section class="band alt" id="map"><div class="wrap">
+  <h2><span data-k="map-h"></span><small data-k="map-s"></small></h2>
+  <div class="key"><span><i class="p p0"></i><span id="k1"></span></span><span><i class="p p1"></i><span id="k2"></span></span><span id="k3"></span></div>
+  <div class="scroll"><div class="map" id="mapGrid"></div></div>
+  <label class="notelab" for="note-map" id="nl2"></label><textarea id="note-map" data-n="map"></textarea>
+</div></section>
+
+<section class="band" id="ai"><div class="wrap">
+  <h2><span data-k="samp-h"></span><small data-k="samp-s"></small></h2>
+  <div class="samp" id="sampGrid"></div>
+  <h2 style="margin-top:44px"><span data-k="tech-h"></span><small data-k="tech-s"></small></h2>
+  <div class="tech" id="techGrid" style="background:var(--panel);padding:14px;border-radius:10px"></div>
+  <label class="notelab" for="note-ai" id="nl6"></label><textarea id="note-ai" data-n="ai"></textarea>
+</div></section>
+
+<section class="band alt" id="space"><div class="wrap">
+  <h2><span data-k="space-h"></span><small data-k="space-s"></small></h2>
+  <div class="two">
+    <div class="fig" id="spaceFig"></div>
+    <div>
+      <h3 data-k="layout-h"></h3>
+      <ul class="plain" id="layoutList"></ul>
+      <h3 style="margin-top:20px" data-k="leit-h"></h3>
+      <ul class="plain" id="leitList"></ul>
+    </div>
+  </div>
+  <label class="notelab" for="note-space" id="nl3"></label><textarea id="note-space" data-n="space"></textarea>
+</div></section>
+
+<section class="band" id="changes"><div class="wrap">
+  <h2><span data-k="chg-h"></span><small data-k="chg-s"></small></h2>
+  <div class="scroll"><table><thead><tr><th id="th1"></th><th>v1</th><th>v2</th></tr></thead><tbody id="chgBody"></tbody></table></div>
+  <label class="notelab" for="note-changes" id="nl4"></label><textarea id="note-changes" data-n="changes"></textarea>
+</div></section>
+
+<section class="band alt" id="questions" style="background:var(--bg)"><div class="wrap">
+  <h2><span data-k="q-h"></span><small data-k="q-s"></small></h2>
+  <div class="qs" id="qGrid"></div>
+  <label class="notelab" for="note-all" id="nl5"></label><textarea id="note-all" data-n="all" style="min-height:110px"></textarea>
+</div></section>
+
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+
+<script src="whisper-glyphs.js"></script>
+<script src="whisper.js"></script>
+<script>
+{
+const LANG = 'en'.startsWith('zh') ? 'zh' : 'en';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LINKS = { v1: 'https://claude.ai/artifact/NBeRnUQrtS4DCcqyTELzpQ', v2: 'https://claude.ai/artifact/KUkhBqk4sfP5Ej9TUQCsYs', font: 'https://claude.ai/artifact/4g7L83k5EbyJMrVjx2G2B5', doc: 'https://claude.ai/artifact/FLuMdFAbYkCSvWEMYj4CMJ', other: 'https://claude.ai/artifact/U3Ao5xRYTzbafs5Rzeg9Ef' };
+
+/* ---------------- content: English and Chinese ---------------- */
+const T = {
+en: {
+  title: 'Whisper interaction map · v2',
+  lead: 'The font\'s rules become the rules of the brainstorming space: how ideas and information move between you and the AI, and how that looks. The type is only the visual reference here. Turn on Edit to rewrite any line; your changes and notes are saved in this page.',
+  links: [['v1', 'Whisper room · v1 (frozen)'], ['v2', 'Whisper room · v2'], ['font', 'Whisper type demo (visual reference)'], ['doc', 'The same mapping as a doc'], ['other', '中文版']],
+  navAI: 'The AI roles',
+  nav: ['Seven rules', 'The map', 'The space', 'v1 → v2', 'Open questions'],
+  edit: 'Edit', editing: 'Editing: click any text', saved: 'Saved', saving: 'Saving…', local: 'Saved in this browser only', loading: 'Loading your edits…',
+  note: 'Your notes on this section', noteAll: 'Anything else for the next version',
+  'rules-h': 'Seven rules', 'rules-s': 'Every element of the font reduces to one of these. In v2 each rule governs the space, not just the letters.',
+  rules: [
+    ['Shape = who', 'Round is you, square is the AI. A square that rounds into a circle is an idea changing hands: you took it.', ['you', 'the AI']],
+    ['Fill = commitment', 'Filled is said. Hollow is held open. Your whisper breathes and drifts a little until you say it.', ['said', 'whisper']],
+    ['Size = reach', 'How loud something is decides how far it carries and who hears it. Below the hearing threshold it almost disappears.', ['quiet', 'loud']],
+    ['Motion = uncertainty', 'Stillness means sure. The AI\'s 10 samples sit behind its answer: agreement stacks them, disagreement spreads them.', ['9 of 10 agree', '4 of 10 agree']],
+    ['Grain = time since', 'An AI prompt dissolves into grain the further and the longer you walk on without it.', ['just now', 'walked away']],
+    ['Collapse = forgetting', 'A line that loses the canary word makes its region start to forget. The creature lives only there.', ['canary kept', 'canary lost']],
+    ['Share of voice = who leads', 'In each region: how much is yours, how much is the AI\'s, and how loud both are together.', ['you lead', 'the AI leads']]
+  ],
+  'map-h': 'The map', 'map-s': 'Across: the seven moments of one brainstorm. Down: what you do, what the AI does, what you see, and which rule is at work.',
+  k1: 'new in v2', k2: 'same as v1', k3: 'numbers = the seven rules',
+  rows: ['You do', 'The AI does', 'You see', 'Rules'],
+  stages: [
+    ['Enter', 'blank page'], ['Write', 'where you stand'], ['Ask', 'past the line'], ['Hear', 'lean in'], ['Answer', 'take or leave'], ['Bring in', 'and leave'], ['Step back', 'after 3 rounds']
+  ],
+  cells: [
+    [[[1, 'Set a topic and how long the round is.']], [[1, 'Picks the canary word from the topic.']], [[1, 'One question in the assistant\'s type. You start zoomed in beside the topic.']], [3]],
+    [[[1, 'Type. Let go at once: a whisper. Inside your circle: said.']], [[1, 'Hears nothing yet.']], [[1, 'Hollow round italic that breathes; filled dots once said.'], [0, 'Said words count toward the region you stand in.']], [1, 2, 7]],
+    [[[1, 'Hold until the words pass the oracle\'s line.']], [[1, 'Samples 10 times. Square grains gather beside you.']], [[1, 'A wave runs out from where you stood.'], [0, 'A region opens there, with its own share of voice.']], [3, 7]],
+    [[[1, 'Touch the grains to hear, or walk on.'], [1, 'Click a whisper to lean in.']], [[1, 'Whispers land along the line they travelled.']], [[1, 'Hollow squares. The aside: how many samples agree, where it came from.'], [1, 'A disputed word trembles and cycles through its values.']], [2, 3, 4]],
+    [[[1, 'Confirm it, make it yours, or let it fade.']], [[0, 'A confirmed line shows its 10 samples in red.'], [1, 'Made yours: its squares round into your dots.']], [[0, 'The region\'s circle and square change size.'], [0, 'When the shares are close, a light tug of war runs through both voices.']], [1, 2, 4, 7]],
+    [[[0, 'Drag a material from the holding area to where you stand.'], [1, 'Go to the source.'], [0, 'Hold the pointer on an AI image to see it in colour. Click it: the room asks whether to go out to its page.']], [[1, 'Reads it only when you ask beside it. Its lines carry the source as an echo.'], [0, 'Brings its own images as dithered black-and-white pixels, like Low-tech Magazine\'s low-power site.']], [[1, 'A door marks where you left, with the time away.'], [0, 'Your images: lofi colour dots, a few colours dithered, set like a block on a board with a caption, no frame.'], [0, 'AI images: square black pixels that loosen into grain as you walk away.']], [5]],
+    [[[1, 'Walk away from old prompts.'], [1, 'Open the global view after 3 rounds.']], [[1, 'Prompts you left dissolve into grain.'], [0, 'A line that lost the canary loosens its own region. The creature appears only there.']], [[1, 'Map of the walk.'], [0, 'Share of voice: every region on the overlap index, with its path.']], [5, 6, 7]]
+  ],
+  roles: ['Oracle', 'Assistant', 'Creature'],
+  roleNote: ['whispers prompts into the space', 'explains the room, in the side panel', 'the room forgetting'],
+  ai: [
+    { o: [[1, 'Silent. The canary word is taken from the topic: every later line should carry it.']], a: [[1, 'Asks the one question: what are we thinking about?']], c: [] },
+    { o: [[1, 'Hears nothing. What you write inside your circle never reaches it.']], a: [[1, 'Explains how to write, whisper and carry.']], c: [] },
+    { o: [[0, 'Gets your question with what is near you, and asks the model 10 times (see "What is sampled").'], [1, 'Square grains gather beside you while it waits.']], a: [[1, 'Says the oracle has something to whisper.']], c: [] },
+    { o: [[1, 'Whispers land along the line they travelled. How many of the 10 samples agree sets how many squares are opaque.']], a: [[1, 'Says what you are pointing at.']], c: [[1, 'Not here yet. It is born when a whisper drops the canary word.']] },
+    { o: [[0, 'Confirmed: full voice, its 10 samples drawn in red behind it.'], [1, 'Made yours: its squares round into your dots. Faded: gone.']], a: [[1, 'Says what just happened. Steady.']], c: [] },
+    { o: [[1, 'Reads a material only when you ask beside it.'], [0, 'Brings its own images, dithered black and white.']], a: [[1, 'Notes how long you were away. Your next line carries the source.']], c: [] },
+    { o: [[1, 'Prompts you left dissolve into grain.']], a: [[1, 'Changes the time, the hearing threshold or the view when you ask. Cannot search the web.']], c: [[0, 'Appears only in the region whose line lost the canary. You meet it by walking there; it cannot be called.']] }
+  ],
+  'samp-h': 'What is sampled',
+  'samp-s': 'One question to the oracle is answered 10 times, so the room can show how sure the AI is instead of telling you.',
+  samp: [
+    ['The prompt', 'Your question, the words near where you stand, the topic and canary word, and any material you asked beside.'],
+    ['10 samples', 'The same prompt goes to the language model 10 times with some randomness (temperature above 0). Each run can word the answer differently.'],
+    ['Compare', 'The 10 answers are grouped by meaning. The biggest group becomes the line you see.'],
+    ['Agreement', 'How many of the 10 fall in that group is the stability: 7 of 10 means 7 opaque squares in 10.'],
+    ['Disputed facts', 'A name, number, date or material that differs between samples is the uncertainty. That word trembles on its own and cycles through its values.']
+  ],
+  'tech-h': 'How each AI role is built',
+  'tech-s': 'A proposal for the real thing. In this prototype every AI line is written sample data shaped like 10 samples, and the assistant answers from a short list of rules.',
+  techLabels: ['Model', 'Runs on', 'Reads', 'Gives back', 'How it shows'],
+  tech: [
+    ['Oracle', ['A large language model in the cloud (for example Claude through the Anthropic API).', 'Cloud. It is the only role that leaves the computer.', 'The prompt above. Images it brings come from pages it finds; they are dithered to 1-bit before they reach the room.', '10 sampled answers per question, plus the source page for any image.', 'Square type. Stability from agreement, uncertainty from disputed facts, grain from time since. Canary check: does the answer still carry the canary word?']],
+    ['Assistant', ['A small open model, about 1 to 3 billion parameters (for example Llama 3.2 3B or Qwen 2.5 1.5B), tuned on, or retrieving from, the interaction logic document and the function list.', 'On the computer, in the browser (WebGPU, for example WebLLM) or a local runtime such as Ollama. No cloud.', 'Your question about the room, and the room\'s current state (time left, threshold, view, canary).', 'A short explanation, or one call to a room function: add time, change the threshold, open a view, park the canary.', 'Square type in the side panel, mostly still. It samples a few times fast; disagreement between them is its only flicker.']],
+    ['Creature', ['Not a model of its own. It is the oracle\'s line after it lost the canary word: the room\'s memory of the topic slipping.', 'Drawn on the computer from that line.', 'The line that dropped the canary, and its region.', 'A broken echo of that line ("ply... what was the word").', 'Square type with collapse and drift. It appears only in that region.']],
+    ['Without a model', ['Share of voice, grain, regions, sound and dithering are plain calculations in the page.', 'On the computer.', 'What was said where, how far you walked, how long ago.', 'The positions, sizes and motion you see and hear.', 'Everything else in the room.']]
+  ],
+  'space-h': 'The space', 'space-s': 'Still a sheet of dot paper you walk on, seen from above. New in v2: every question opens a region that remembers who leads it.',
+  svg: { field: 'Field, zoomed in around you', topic: 'topic + canary word', you: 'you', self: 'your circle: said', oracle: 'oracle line: asked', whispers: 'oracle whispers', region1: 'region:', region2: 'share of voice', lost: 'canary lost: the creature', door: 'door: away at a source', bring: 'bring in', mat: 'Materials', mat1: 'wait here, unread', mat2: 'by the AI', asst: 'Assistant', asst1: 'explains the room only', glob: 'Global view', glob1: 'after 3 rounds:', glob2: 'map of the walk, or', glob3: 'share of voice' },
+  'layout-h': 'Layout',
+  layout: ['Field (centre): zoomed in around you. Two rings mark your reach: your own circle, and the oracle\'s line further out.', 'Materials (right, top): images, documents and links wait here, unread by the AI, until you bring one to where you stand.', 'Assistant (right, bottom): narration about the room only. Steady, with a slight flicker when unsure.', 'Header: topic, clock, hearing threshold, and the global view, locked until 3 rounds.'],
+  'leit-h': 'Leitner\'s principles, not his forms',
+  leit: ['Sound makes the space. The lines a whisper travels are the room; no walls are drawn.', 'You hear by moving. What you see and hear depends on where you stand and how close you lean.', 'Sound has a direction. Stand on the exact line a whisper travelled and you still hear it from far away.'],
+  'chg-h': 'v1 → v2', 'chg-s': 'Most of v1 stays. These are the differences.', th1: 'Area',
+  chg: [
+    ['Questions', 'Open a pocket of lit paper', 'Open a region with its own share of voice and a circle-and-square marker'],
+    ['Tug of war', 'Not in the room', 'A light pull through both voices where they share a region and their shares are close'],
+    ['Oracle full voice', 'Core plus 10 sample layers, all in ink', 'Same core, with the 10 sample layers in translucent #ff5a3c'],
+    ['Your whisper', 'Hollow round italic, breathing, drift 0.15', 'No change; it counts toward a region only once said'],
+    ['Materials', 'Holding area, pick, then send; images as grey dots', 'Drag an item to where you stand; your images in lofi colour dots, the AI\'s in dithered black and white, colour on a long hover, click to go out'],
+    ['Global view', 'Map of the walk, or a whispering gallery', 'Map of the walk, or share of voice on the overlap index'],
+    ['Creature', 'Appears in the oldest pocket', 'Appears only in a region whose line lost the canary'],
+    ['Assistant, entry, rounds', 'Panel narration; blank page; global after 3 rounds', 'No change']
+  ],
+  'q-h': 'Open questions', 'q-s': 'v2 is built on the first option of each. Pick another and I will change v2 to match.',
+  qs: [
+    ['Whispering gallery view', ['Replace it with share of voice', 'Keep it as a third view']],
+    ['Region marker', ['Always visible', 'Only near it and in the global view']],
+    ['Make it mine', ['Counts fully as yours', 'Counts half: the regular stays as a trace']],
+    ['Sample-layer colour', ['#ff5a3c on every confirmed line', 'Red while sampling, then ink']],
+    ['Tug of war', ['Your whispers are pulled too', 'Only what you said in full voice']]
+  ],
+  qnote: 'Note', foot: 'Parts of Speech (VIS 2489) · Whisper. Your edits, choices and notes are saved with this page, so Claude can read them and update v2.'
+},
+zh: {
+  title: 'Whisper 交互地图 · v2',
+  lead: '字体的规则变成 brainstorming 空间的规则：想法和信息怎样在你和 AI 之间流动，以及它看起来是什么样。字体在这里只作视觉参考。打开「编辑」就能改写任何一行，你的修改和批注会保存在这个页面里。',
+  links: [['v1', 'Whisper room · v1（已冻结）'], ['v2', 'Whisper room · v2'], ['font', 'Whisper 字体演示（视觉参考）'], ['doc', '同一份 mapping 的文档版'], ['other', 'English version']],
+  navAI: 'AI 角色',
+  nav: ['七条规则', '交互地图', '空间', 'v1 → v2', '待定问题'],
+  edit: '编辑', editing: '编辑中：点击任意文字', saved: '已保存', saving: '保存中…', local: '只保存在这个浏览器里', loading: '正在载入你的修改…',
+  note: '你对这一部分的批注', noteAll: '其他想留给下一版的话',
+  'rules-h': '七条规则', 'rules-s': '字体里的每个元素都能归到这七条之一。在 v2 里，每条规则管的是整个空间，而不只是字母。',
+  rules: [
+    ['形状 = 谁在说', '圆点是你，方点是 AI。方点变圆，就是一个想法换了主人：你把它拿走了。', ['你', 'AI']],
+    ['填充 = 承诺', '实心是说出口了，空心是还悬着。你的耳语会轻轻呼吸、漂移，直到你把它说出来。', ['说出', '耳语']],
+    ['大小 = 传多远', '声音多大，决定它传多远、谁听得到。低于听觉阈值时几乎看不见。', ['轻', '响']],
+    ['运动 = 不确定', '静止代表确定。AI 的 10 个采样叠在答案后面：一致时叠在一起，分歧时散开。', ['10 次里 9 次一致', '10 次里 4 次一致']],
+    ['颗粒 = 过去了多久', '你离开一个 AI 提示走得越远、越久，它就越散成颗粒。', ['刚刚', '已走远']],
+    ['崩塌 = 遗忘', '一句话丢了金丝雀词，它所在的区域就开始遗忘。怪物只住在那里。', ['金丝雀在', '金丝雀丢了']],
+    ['话语占比 = 谁主导', '每个区域里：多少是你的，多少是 AI 的，两者加起来有多响。', ['你主导', 'AI 主导']]
+  ],
+  'map-h': '交互地图', 'map-s': '横向是一次 brainstorming 的七个时刻，纵向是你做什么、AI 做什么、你看到什么、用到哪条规则。',
+  k1: 'v2 新增', k2: '和 v1 一样', k3: '数字 = 七条规则',
+  rows: ['你做', 'AI 做', '你看到', '规则'],
+  stages: [
+    ['进入', '空白页'], ['写', '在你站的地方'], ['问', '越过那条线'], ['听', '凑近'], ['回应', '收下或放下'], ['带入', '和离开'], ['退后', '3 轮之后']
+  ],
+  cells: [
+    [[[1, '定一个话题和这一轮的时长。']], [[1, '从话题里挑出金丝雀词。']], [[1, '一个问题，用助手的字。你一开始就近距离站在话题旁边。']], [3]],
+    [[[1, '打字。马上松手：耳语。在你自己的圈里松手：说出。']], [[1, '还什么都没听到。']], [[1, '会呼吸的空心圆点斜体；说出后变成实心圆点。'], [0, '说出的话计入你所在的区域。']], [1, 2, 7]],
+    [[[1, '按住，直到字越过提词人的线。']], [[1, '采样 10 次。方形颗粒在你身边聚拢。']], [[1, '一道声波从你站的地方散开。'], [0, '那里开出一个区域，有自己的话语占比。']], [3, 7]],
+    [[[1, '碰一下颗粒去听，或者继续走。'], [1, '点一句耳语，凑近看。']], [[1, '耳语沿着它传来的那条线落下。']], [[1, '空心方点。旁白：几个采样一致、它从哪来。'], [1, '有争议的词单独颤动，在几个采样值之间轮换。']], [2, 3, 4]],
+    [[[1, '确认它、变成你的，或者让它淡去。']], [[0, '确认后的句子显示 10 个红色采样层。'], [1, '变成你的：方点变圆，成为你的点。']], [[0, '区域里的圆和方随占比变大变小。'], [0, '两边占比接近时，一股轻微的拉扯穿过两种声音。']], [1, 2, 4, 7]],
+    [[[0, '把素材从暂存区拖到你站的地方。'], [1, '去看来源。']], [[1, '只有你在旁边问它时才读。它的回答带着来源的回声。']], [[1, '图片变成点。一扇门标出你离开的地方和离开的时长。']], [5]],
+    [[[1, '从旧的提示走开。'], [1, '3 轮之后打开全局视图。']], [[1, '你留下的提示散成颗粒。'], [0, '丢了金丝雀的那句话只让它自己的区域松动。怪物只在那里出现。']], [[1, '行走地图。'], [0, '话语占比：每个区域在重叠坐标上的位置和它走过的路。']], [5, 6, 7]]
+  ],
+  roles: ['提词人', '助手', '怪物'],
+  roleNote: ['向空间里耳语提示', '在侧栏解释这个房间', '房间在遗忘'],
+  ai: [
+    { o: [[1, '沉默。金丝雀词从话题里取出：之后每句话都应该带着它。']], a: [[1, '只问一个问题：我们在想什么？']], c: [] },
+    { o: [[1, '什么都听不到。你在自己圈里写的话不会传到它那里。']], a: [[1, '解释怎么写、耳语、让话传出去。']], c: [] },
+    { o: [[0, '收到你的问题和你附近的内容，向模型问 10 次（见「采样的是什么」）。'], [1, '它在准备时，方形颗粒在你身边聚拢。']], a: [[1, '告诉你提词人有话要耳语。']], c: [] },
+    { o: [[1, '耳语沿着传来的线落下。10 个采样里几个一致，就有几成方点是不透明的。']], a: [[1, '说明你指着的是什么。']], c: [[1, '还没出现。一句耳语丢了金丝雀词时它才诞生。']] },
+    { o: [[0, '确认：全声，后面叠着 10 个红色采样层。'], [1, '变成你的：方点变圆，成为你的点。淡去：消失。']], a: [[1, '说明刚刚发生了什么。稳定。']], c: [] },
+    { o: [[1, '只有你在旁边问它时才读素材。'], [0, '自己带来图片，抖动成黑白。']], a: [[1, '记下你离开了多久。你的下一句话带着来源。']], c: [] },
+    { o: [[1, '你留下的提示散成颗粒。']], a: [[1, '你要求时改时间、听觉阈值或视图。不能上网搜索。']], c: [[0, '只出现在丢了金丝雀的那句话所在的区域。要走过去才遇得到，叫不出来。']] }
+  ],
+  'samp-h': '采样的是什么',
+  'samp-s': '对提词人的一个问题会被回答 10 次，这样房间可以「显示」AI 有多确定，而不是「告诉」你。',
+  samp: [
+    ['提示', '你的问题、你站的位置附近的话、话题和金丝雀词，以及你在旁边提问的素材。'],
+    ['10 个采样', '同一个提示发给语言模型 10 次，带一点随机性（temperature 大于 0）。每次的说法都可能不同。'],
+    ['比较', '把 10 个回答按意思分组。最大的那一组成为你看到的那句话。'],
+    ['一致度', '10 个里有几个落在那一组，就是稳定度：10 个里 7 个，就是 10 个方点里 7 个不透明。'],
+    ['有争议的事实', '采样之间不同的名字、数字、日期或材料，就是不确定性。那个词单独颤动，在几个值之间轮换。']
+  ],
+  'tech-h': '每个 AI 角色怎么搭建',
+  'tech-s': '这是给真实版本的提案。在这个原型里，所有 AI 的话都是按 10 个采样的形式写好的示例数据，助手只按一小组规则回答。',
+  techLabels: ['模型', '运行在', '读什么', '给回什么', '怎么显示'],
+  tech: [
+    ['提词人', ['云端的大语言模型（例如通过 Anthropic API 调用 Claude）。', '云端。它是唯一离开这台电脑的角色。', '上面那个提示。它带来的图片来自它找到的网页，进入房间前先抖动成 1-bit。', '每个问题 10 个采样回答，以及图片的来源网页。', '方点字体。稳定度来自一致度，不确定性来自有争议的事实，颗粒来自过去的时间。金丝雀检查：回答里还带着金丝雀词吗？']],
+    ['助手', ['一个小的开源模型，大约 10 亿到 30 亿参数（例如 Llama 3.2 3B 或 Qwen 2.5 1.5B），用交互逻辑文档和功能清单微调，或从中检索。', '在这台电脑上，浏览器里（WebGPU，例如 WebLLM）或本地运行环境如 Ollama。不接云端。', '你关于房间的问题，以及房间现在的状态（剩余时间、阈值、视图、金丝雀）。', '一段简短解释，或调用一次房间功能：加时间、改阈值、打开视图、停放金丝雀。', '侧栏里的方点字体，大多静止。它快速采样几次，采样之间的分歧是它唯一的闪烁。']],
+    ['怪物', ['不是单独的模型。它是提词人那句丢了金丝雀词的话：房间对话题的记忆在滑走。', '根据那句话在这台电脑上画出来。', '丢了金丝雀的那句话，以及它的区域。', '那句话破碎的回声（「ply... 那个词是什么」）。', '带崩塌和漂移的方点字体。只出现在那个区域。']],
+    ['不用模型的部分', ['话语占比、颗粒、区域、声音和抖动，都是页面里的普通计算。', '在这台电脑上。', '在哪里说了什么、你走了多远、过了多久。', '你看到和听到的位置、大小和运动。', '房间里其余的一切。']]
+  ],
+  'space-h': '空间', 'space-s': '依旧是一张你在上面行走的点阵纸，从上往下看。v2 新增：每个问题开出一个区域，区域记得是谁在主导。',
+  svg: { field: '场：围绕你的近景', topic: '话题 + 金丝雀词', you: '你', self: '你的圈：说出', oracle: '提词人的线：提问', whispers: '提词人的耳语', region1: '区域：', region2: '话语占比', lost: '金丝雀丢了：怪物', door: '门：离开去看来源', bring: '带入', mat: '素材', mat1: '在这里等着，', mat2: 'AI 还没读', asst: '助手', asst1: '只解释这个房间', glob: '全局视图', glob1: '3 轮之后：', glob2: '行走地图，或', glob3: '话语占比' },
+  'layout-h': '布局',
+  layout: ['场（中间）：围绕你的近景。两个圈标出你的范围：你自己的圈，和更外面提词人的线。', '素材（右上）：图片、文档和链接在这里等着，AI 还没读，直到你把它带到你站的地方。', '助手（右下）：只讲这个房间怎么用。大多稳定，不确定时轻微闪烁。', '顶栏：话题、时钟、听觉阈值，以及 3 轮之后才解锁的全局视图。'],
+  'leit-h': '借用 Leitner 的原则，不借他的形式',
+  leit: ['声音造出空间。耳语走过的线就是房间，不画墙。', '你靠移动来听。你看到和听到什么，取决于你站在哪、凑得多近。', '声音有方向。站在一句耳语传来的那条线上，离得再远也听得到。'],
+  'chg-h': 'v1 → v2', 'chg-s': 'v1 大部分保留，下面是不同的地方。', th1: '部分',
+  chg: [
+    ['提问', '点亮一片纸', '开出一个区域，有自己的话语占比和一个圆加方的标记'],
+    ['拉扯', '房间里没有', '两种声音在同一区域、占比接近时，彼此轻微拉扯'],
+    ['提词人全声', '核心加 10 个采样层，全是墨色', '核心不变，10 个采样层改成半透明 #ff5a3c'],
+    ['你的耳语', '空心圆点斜体，呼吸，漂移 0.15', '不变；说出之后才计入区域'],
+    ['素材', '暂存区，选中再发送', '一样，另外可以直接拖到你站的地方'],
+    ['全局视图', '行走地图，或回音廊', '行走地图，或重叠坐标上的话语占比'],
+    ['怪物', '出现在最老的区域', '只出现在丢了金丝雀的那句话所在的区域'],
+    ['助手、进入、轮次', '面板旁白；空白页；3 轮后看全局', '不变']
+  ],
+  'q-h': '待定问题', 'q-s': 'v2 先按每题的第一个选项做。选别的，我就把 v2 改过来。',
+  qs: [
+    ['回音廊视图', ['换成话语占比', '保留，作为第三种视图']],
+    ['区域标记', ['一直显示', '只在附近和全局视图里显示']],
+    ['变成我的', ['完全算你的', '算一半：正体留作痕迹']],
+    ['采样层颜色', ['每句确认的话都用 #ff5a3c', '采样时是红色，之后变回墨色']],
+    ['拉扯', ['你的耳语也会被拉动', '只有你说出的话']]
+  ],
+  qnote: '批注', foot: 'Parts of Speech (VIS 2489) · Whisper。你的修改、选择和批注会和这个页面一起保存，Claude 能读到，并据此更新 v2。'
+}
+}[LANG];
+
+/* ---------------- render ---------------- */
+document.title = T.title;
+$('title').innerHTML = '<span data-k="title">' + esc(T.title) + '</span>';
+$('links').innerHTML = T.links.map(([k, l]) => LINKS[k] && !/^__/.test(LINKS[k]) ? `<a href="${LINKS[k]}" target="_blank" rel="noopener">${esc(l)}</a>` : '').join('');
+['n1', 'n2', 'n3', 'n4', 'n5'].forEach((id, i) => $(id).textContent = T.nav[i]);
+['nl1', 'nl2', 'nl3', 'nl4', 'nl6'].forEach(id => $(id).textContent = T.note); $('n6').textContent = T.navAI; $('nl5').textContent = T.noteAll;
+$('k1').textContent = T.k1; $('k2').textContent = T.k2; $('k3').textContent = T.k3; $('th1').textContent = T.th1;
+$('foot').textContent = T.foot;
+for (const el of document.querySelectorAll('[data-k]')) if (T[el.dataset.k] != null) el.textContent = T[el.dataset.k];
+
+$('ruleGrid').innerHTML = T.rules.map((r, i) => `<article class="rule"><div class="no">${i + 1}</div><h3 data-k="rule${i}-h">${esc(r[0])}</h3>
+  <div class="sw"><figure><canvas data-rule="${i}" data-side="0" aria-hidden="true"></canvas><figcaption>${esc(r[2][0])}</figcaption></figure><figure><canvas data-rule="${i}" data-side="1" aria-hidden="true"></canvas><figcaption>${esc(r[2][1])}</figcaption></figure></div>
+  <p data-k="rule${i}-p">${esc(r[1])}</p></article>`).join('');
+
+let mg = '<div class="hd rh2" style="border-left:0"></div>' + T.stages.map((s, i) => `<div class="hd"><b>${i + 1}</b><span data-k="st${i}">${esc(s[0])}</span><div style="font-weight:400;color:var(--mute);font-size:13px" data-k="st${i}s">${esc(s[1])}</div></div>`).join('');
+const chips = (list, key) => list.length ? list.map((ch, k) => `<div class="chip"><i class="p ${ch[0] ? 'p1' : 'p0'}"></i><span data-k="${key}-${k}">${esc(ch[1])}</span></div>`).join('') : '<span class="empty">·</span>';
+T.rows.forEach((rw, r) => {
+  if (r === 1) {
+    // the AI is three roles: one row each, beside the AI cell
+    mg += `<div class="rh ai">${esc(rw)}</div>`;
+    ['o', 'a', 'c'].forEach((rk, ri) => {
+      mg += `<div class="role"><span data-k="role${ri}">${esc(T.roles[ri])}</span><small data-k="role${ri}s">${esc(T.roleNote[ri])}</small></div>`;
+      T.ai.forEach((st, c) => { mg += '<div>' + chips(st[rk], `c${c}-${rk}`) + '</div>'; });
+    });
+    return;
+  }
+  mg += `<div class="rh rh2">${esc(rw)}</div>`;
+  T.cells.forEach((col, c) => {
+    if (r === 3) mg += `<div>${col[3].map(n => `<span class="rn" title="${esc(T.rules[n - 1][0])}">${n}</span>`).join('')}</div>`;
+    else mg += '<div>' + col[r].map((ch, k) => `<div class="chip"><i class="p ${ch[0] ? 'p1' : 'p0'}"></i><span data-k="c${c}-${r}-${k}">${esc(ch[1])}</span></div>`).join('') + '</div>';
+  });
+});
+$('mapGrid').innerHTML = mg;
+$('sampGrid').innerHTML = T.samp.map((x, i) => `<div><b>${i + 1}</b><span data-k="samp${i}h" style="font-weight:600;display:block">${esc(x[0])}</span><span data-k="samp${i}">${esc(x[1])}</span></div>`).join('');
+$('techGrid').innerHTML = T.tech.map((x, i) => `<article class="tc"><h3 data-k="tech${i}h">${esc(x[0])}</h3><dl>${x[1].map((v, j) => `<dt>${esc(T.techLabels[j])}</dt><dd data-k="tech${i}-${j}">${esc(v)}</dd>`).join('')}</dl></article>`).join('');
+for (const el of document.querySelectorAll('#ai [data-k]')) if (T[el.dataset.k] != null) el.textContent = T[el.dataset.k];
+$('layoutList').innerHTML = T.layout.map((l, i) => `<li data-k="lay${i}">${esc(l)}</li>`).join('');
+$('leitList').innerHTML = T.leit.map((l, i) => `<li data-k="leit${i}">${esc(l)}</li>`).join('');
+$('chgBody').innerHTML = T.chg.map((r, i) => `<tr>${r.map((c, j) => `<td data-k="chg${i}-${j}">${esc(c)}</td>`).join('')}</tr>`).join('');
+$('qGrid').innerHTML = T.qs.map((q, i) => `<div class="qc"><h3 data-n="${i + 1}">${esc(q[0])}</h3><div class="opts" role="group">${q[1].map((o, j) => `<button type="button" data-q="${i}" data-o="${j}" aria-pressed="${j === 0}">${esc(o)}</button>`).join('')}</div><textarea data-n="q${i}" aria-label="${esc(T.qnote)}" placeholder="${esc(T.qnote)}"></textarea></div>`).join('');
+
+/* the space, drawn */
+const L = T.svg;
+$('spaceFig').innerHTML = `<svg viewBox="0 0 760 440" role="img" aria-label="${esc(T['space-h'])}">
+<rect x="10" y="10" width="496" height="420" rx="8" fill="none" stroke="var(--ink)" stroke-width="1.2"/>
+<text x="26" y="36" font-weight="600">${esc(L.field)}</text>
+<rect x="34" y="56" width="160" height="32" rx="8" fill="none" stroke="var(--ink)"/><text x="114" y="77" text-anchor="middle">${esc(L.topic)}</text>
+<circle cx="240" cy="250" r="128" fill="none" stroke="var(--sample)" stroke-width="1.3" stroke-dasharray="2 5"/>
+<circle cx="240" cy="250" r="46" fill="none" stroke="var(--mute)" stroke-dasharray="2 4"/>
+<circle cx="240" cy="250" r="6" fill="var(--ink)"/><text x="240" y="274" text-anchor="middle">${esc(L.you)}</text>
+<text x="240" y="314" text-anchor="middle" class="q">${esc(L.self)}</text><text x="240" y="398" text-anchor="middle" class="q">${esc(L.oracle)}</text>
+<circle cx="372" cy="118" r="46" fill="var(--panel)" stroke="var(--dot)"/>
+<path d="M372 118L302 70M372 118L452 76" stroke="var(--sample)" stroke-dasharray="1 4" fill="none"/>
+<rect x="296" y="60" width="12" height="12" fill="none" stroke="var(--sample)" stroke-width="1.6"/><rect x="446" y="66" width="12" height="12" fill="none" stroke="var(--sample)" stroke-width="1.6"/>
+<text x="378" y="52" text-anchor="middle" class="q">${esc(L.whispers)}</text>
+<circle cx="364" cy="122" r="14" fill="var(--ink)"/><rect x="358" y="116" width="11" height="11" fill="var(--bg)" stroke="var(--ink)"/>
+<text x="424" y="130">${esc(L.region1)}</text><text x="424" y="148">${esc(L.region2)}</text>
+<circle cx="84" cy="360" r="36" fill="var(--red)" fill-opacity=".08" stroke="var(--red)" stroke-dasharray="3 3"/>
+<text x="30" y="418">${esc(L.lost)}</text>
+<rect x="420" y="300" width="14" height="24" fill="none" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="427" y="346" text-anchor="middle">${esc(L.door)}</text>
+<path d="M528 140L254 244" stroke="var(--mute)" stroke-dasharray="4 4" fill="none" marker-end="url(#ar)"/><text x="455" y="188" text-anchor="middle" class="q">${esc(L.bring)}</text>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+<rect x="528" y="10" width="222" height="104" rx="8" fill="none" stroke="var(--ink)"/><text x="544" y="36" font-weight="600">${esc(L.mat)}</text><text x="544" y="62">${esc(L.mat1)}</text><text x="544" y="80">${esc(L.mat2)}</text>
+<rect x="528" y="132" width="222" height="80" rx="8" fill="none" stroke="var(--ink)"/><text x="544" y="158" font-weight="600">${esc(L.asst)}</text><text x="544" y="184">${esc(L.asst1)}</text>
+<rect x="528" y="230" width="222" height="120" rx="8" fill="none" stroke="var(--ink)"/><text x="544" y="256" font-weight="600">${esc(L.glob)}</text><text x="544" y="282">${esc(L.glob1)}</text><text x="544" y="302">${esc(L.glob2)}</text><text x="544" y="322">${esc(L.glob3)}</text>
+</svg>`;
+
+/* ---------------- live swatches: the rules in the Whisper type ---------------- */
+const W = window.Whisper;
+if (W) {
+  W.setAutoGlyphs(W.canvasAutoGlyphs(document));
+  const lay = { i: W.layout('whisper', { style: 'italic', seed: 3 }), r: W.layout('whisper', { style: 'regular', seed: 3 }) };
+  const S = [
+    [['i', { role: 'user', register: 'full', volume: 0.35 }], ['r', { role: 'oracle', register: 'full', stability: 0.92 }]],
+    [['i', { role: 'user', register: 'full', volume: 0.35 }], ['i', { role: 'user', register: 'whisper', volume: 0.35 }]],
+    [['i', { role: 'user', register: 'full', volume: 0.12 }], ['i', { role: 'user', register: 'full', volume: 0.85 }]],
+    [['r', { role: 'oracle', register: 'full', stability: 0.95 }], ['r', { role: 'oracle', register: 'full', stability: 0.35, uncertainty: 0.35 }]],
+    [['r', { role: 'oracle', register: 'whisper', stability: 0.6, grain: 0 }], ['r', { role: 'oracle', register: 'whisper', stability: 0.6, grain: 0.75 }]],
+    [['r', { role: 'oracle', register: 'whisper', stability: 0.6 }], ['r', { role: 'creature' }]],
+    null
+  ];
+  const cvs = [...document.querySelectorAll('canvas[data-rule]')];
+  let ink = '#141414', paper = '#ffffff';
+  const probe = document.createElement('span'); document.body.appendChild(probe);
+  const hex = n => { probe.style.color = 'var(' + n + ')'; const m = getComputedStyle(probe).color.match(/[\d.]+/g) || [20, 20, 20]; return '#' + m.slice(0, 3).map(x => (+x | 0).toString(16).padStart(2, '0')).join(''); };
+  const colours = () => { ink = hex('--ink'); paper = hex('--bg'); };
+  colours(); new MutationObserver(colours).observe(document.documentElement, { attributes: true }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function elements(g, x, y, R, you, ai) {
+    const rc = R * Math.sqrt(you), hs = R * Math.sqrt(ai) * 0.886;
+    const dot = () => { g.fillStyle = ink; g.beginPath(); g.arc(x, y, rc, 0, 6.2832); g.fill(); };
+    if (you >= ai) { dot(); g.fillStyle = paper; g.fillRect(x - hs, y - hs, hs * 2, hs * 2); g.strokeStyle = ink; g.strokeRect(x - hs, y - hs, hs * 2, hs * 2); }
+    else { g.globalAlpha = 0.35; g.fillStyle = '#ff5a3c'; g.fillRect(x - hs, y - hs, hs * 2, hs * 2); g.globalAlpha = 1; g.strokeStyle = ink; g.strokeRect(x - hs, y - hs, hs * 2, hs * 2); dot(); }
+  }
+  function draw(ms) {
+    const t = still ? 1.25 : ms / 1000;
+    for (const c of cvs) {
+      const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue;
+      const dpr = Math.min(2, devicePixelRatio || 1), w = r.width, h = r.height;
+      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const ri = +c.dataset.rule, side = +c.dataset.side;
+      if (ri === 6) { const pulse = still ? 0 : Math.sin(t * 1.4) * 0.06; elements(g, w / 2, h / 2, 22, side ? 0.3 + pulse : 0.8 - pulse, side ? 0.8 - pulse : 0.3 + pulse); continue; }
+      const [lk, p] = S[ri][side], L = lay[lk], cell = Math.min((w - 8) / L.width, (h - 6) / L.height);
+      const fr = W.frame(L, Object.assign({ seed: 3 + ri, age: t }, p), t);
+      W.drawCanvas(g, fr, { x: (w - L.width * cell) / 2, y: (h - L.height * cell) / 2, cell, ink, paper, sampleInk: '#ff5a3c' });
+    }
+    if (!still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
+/* ---------------- editing: saved with the page so Claude can read it ---------------- */
+const state = { texts: {}, choices: {}, notes: {} };
+const ORIG = {};
+for (const el of document.querySelectorAll('[data-k]')) ORIG[el.dataset.k] = el.textContent;
+let db = null, docRef = null, saveTimer = null, editing = false;
+const setState = s => { $('saveState').textContent = s; };
+function apply() {
+  for (const el of document.querySelectorAll('[data-k]')) {
+    const k = el.dataset.k, v = state.texts[k];
+    if (v != null && v !== el.textContent && document.activeElement !== el) el.textContent = v;
+    el.classList.toggle('edited', v != null && v !== ORIG[k]);
+  }
+  for (const b of document.querySelectorAll('[data-q]')) { const q = b.dataset.q, ch = state.choices[q] == null ? 0 : state.choices[q]; b.setAttribute('aria-pressed', String(+b.dataset.o === ch)); }
+  for (const ta of document.querySelectorAll('textarea[data-n]')) if (document.activeElement !== ta) ta.value = state.notes[ta.dataset.n] || '';
+}
+function save() {
+  clearTimeout(saveTimer); setState(T.saving);
+  saveTimer = setTimeout(async () => {
+    const data = { texts: state.texts, choices: state.choices, notes: state.notes, lang: LANG, at: new Date().toISOString() };
+    if (docRef) { try { await docRef.set(data); setState(T.saved); return; } catch (e) { /* fall through to this browser */ } }
+    try { localStorage.setItem('whisper-map-v2-' + LANG, JSON.stringify(data)); setState(T.local); } catch (e) { setState(''); }
+  }, 600);
+}
+$('editBtn').textContent = T.edit;
+$('editBtn').addEventListener('click', () => {
+  editing = !editing; document.body.classList.toggle('editing', editing);
+  $('editBtn').setAttribute('aria-pressed', String(editing)); $('editBtn').textContent = editing ? T.editing : T.edit;
+  for (const el of document.querySelectorAll('[data-k]')) { if (editing) el.setAttribute('contenteditable', 'plaintext-only'); else el.removeAttribute('contenteditable'); }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.matches && el.matches('[data-k]')) { state.texts[el.dataset.k] = el.textContent; el.classList.toggle('edited', el.textContent !== ORIG[el.dataset.k]); save(); }
+  else if (el.matches && el.matches('textarea[data-n]')) { state.notes[el.dataset.n] = el.value; save(); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-q]'); if (!b) return;
+  state.choices[b.dataset.q] = +b.dataset.o; apply(); save();
+});
+try { const l = JSON.parse(localStorage.getItem('whisper-map-v2-' + LANG) || 'null'); if (l) Object.assign(state, l); } catch (e) {}
+apply();
+if (window.claude && window.claude.use) {
+  setState(T.loading);
+  const timer = setTimeout(() => setState(''), 10000);
+  window.claude.use('db').then(d => {
+    db = d; if (!db) { clearTimeout(timer); setState(''); return; }
+    docRef = db.doc('edits/' + LANG);
+    docRef.onSnapshot(snap => {
+      clearTimeout(timer);
+      const v = snap && (typeof snap.data === 'function' ? snap.data() : snap.data);
+      if (v) { state.texts = v.texts || {}; state.choices = v.choices || {}; state.notes = v.notes || {}; apply(); }
+      setState(T.saved);
+    }, () => { clearTimeout(timer); setState(''); });
+  }).catch(() => setState(''));
+}
+}
+</script>
+</body>
+</html>
