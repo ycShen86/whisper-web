@@ -1,4 +1,6 @@
 import html, re, sys
+sys.path.insert(0,'/tmp/gen')
+from refs import SPREADS, CSS as SPCSS, JS as SPJS
 S='/mnt/project-files/whisper-site'
 prop=open('/tmp/proposal.html').read()
 prop=re.sub(r'<h1[^>]*>.*?</h1>','',prop,flags=re.S)
@@ -51,7 +53,7 @@ for pn,pname,pline,chs in parts:
 <div class="ch-head"><span class="num">{n}</span><h3 class="wf">{name.lower()}</h3><span class="zh">{zh}</span></div>
 <div class="claim"><div><h4>In sound</h4><p>{sound}</p></div><div><h4>In type</h4><p>{type_}</p></div><div><h4>Element doing the most work</h4><p class="el">{el}</p></div></div>
 <h4 class="blk">References <small>four representational strategies · analyzed by space, line, shape, color, value, form, texture</small></h4>
-<div class="refs">{ref_cards()}</div>
+{SPREADS[key] if key in SPREADS else '<div class="refs">'+ref_cards()+'</div>'}
 <h4 class="blk">Form <small>one word carrying the parameter, 0 → 1</small></h4>
 {form(imgs,key)}
 <div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>
@@ -118,6 +120,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .strip{{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}}.strip figure{{margin:0;flex:0 0 200px;background:#fff;border:1px solid var(--line);padding:8px}}.strip img{{width:100%;display:block}}.strip figcaption{{font-size:11px;color:var(--mute);margin-top:4px}}
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}.seq{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
 .todo-box{{border:1px dashed var(--todo);color:var(--todo);font-size:12px;padding:16px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}}.todo-box.sm{{min-height:110px}}
+{SPCSS}
 .inbuild{{margin-top:28px;padding:14px 18px;background:#fff;border-left:3px solid var(--ink)}}
 .typegrid{{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;margin:60px 0 30px}}.typegrid .lead,.gl-tabs{{margin:0 0 24px;min-height:3.2em;align-items:flex-start}}.cap.ind{{margin-left:8%}}.mcol .morph{{width:80%;margin:40px auto 0}}#glyphImg{{margin-top:40px}}.gl img{{width:100%;display:block}}.gl-tabs{{display:flex;gap:22px}}.gl-tabs button{{font:inherit;background:none;border:0;padding:0;cursor:pointer;color:var(--mute)}}.gl-tabs button.on{{color:var(--ink)}}.gl-tabs button::before{{content:"• "}}
 .morph{{position:relative;width:100%;aspect-ratio:1}}.cap{{font-style:italic;color:#444;font-size:16px;line-height:1.55;margin:0;max-width:560px;min-height:4.7em}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}.morph img.base{{opacity:.3;transition:none}}
@@ -193,7 +196,7 @@ function step(){{im[i].classList.remove('on');i=(i+1)%im.length;im[i].classList.
 setTimeout(step,1200);}})();
 document.querySelectorAll('.gl-tabs button').forEach(function(b){{b.onclick=function(){{document.querySelectorAll('.gl-tabs button').forEach(function(x){{x.classList.toggle('on',x===b);}});document.getElementById('glyphImg').src='assets/glyphs/glyphs_'+b.dataset.g+'.svg';document.getElementById('glyphCap').textContent=b.dataset.cap;}};}});
 </script>
-<script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script>
+{SPJS}<script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script>
 <script>
 (function(){{
 var W=window.Whisper,cv=document.getElementById('heroCv'),st=document.getElementById('heroState');
