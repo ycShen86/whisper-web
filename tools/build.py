@@ -1,6 +1,6 @@
 import html, re, sys
 sys.path.insert(0,'/tmp/gen')
-from refs import SPREADS, CSS as SPCSS, JS as SPJS
+from refs import SPREADS, vis as VISREF, CSS as SPCSS, JS as SPJS
 S='/mnt/project-files/whisper-site'
 prop=open('/tmp/proposal.html').read()
 prop=re.sub(r'<h1[^>]*>.*?</h1>','',prop,flags=re.S)
@@ -27,11 +27,12 @@ parts=[
   ('3','Breath','气声','Voiced speech vibrates; a whisper is breath alone.','Filled dots are full voice; hollow dots are whisper.','breath',['state_user_full','state_oracle_full','state_oracle_whisper','state_oracle_aside'],'Form','Registers: full voice, whisper (sotto voce), aside.'),
   ('4','Volume','音量','Amplitude: how loud.','Dot size for the user; share of opaque squares for the AI = agreement across 10 samples.','volume',['volume_user_005','volume_user_025','volume_user_06','volume_user_1','volume_ai_0','volume_ai_025','volume_ai_05','volume_ai_075','volume_ai_1'],'Value','AI volume comes from how many of 10 samples agree; it can never reach full voice on its own.'),
   ('5','Fade','衰减','An envelope: how a sound arrives and leaves.','Ignored whispers loosen and collapse; the grille thins them out.','fade',['param_collapse_0','param_collapse_025','param_collapse_05','param_collapse_075','param_collapse_1','param_grille_0','param_grille_05','param_grille_1'],'Texture','Unconfirmed whispers fade over time unless you take them up.'),
+  ('6','Trace','','A trace: what is left after many small sounds pass through one place.','Each whisper leaves a mark on one shared text; the marks accumulate.','trace',[],'Form','Whispers you take up reshape the shared text, one partial view at a time.'),
  ]),
  ('III','Trust','Whether to believe. Offered in confidence, off the record.',[
-  ('6','Noise','噪声','Signal-to-noise: a weak signal drowns in hiss.','Dots drift off the grid where samples contradict each other.','noise',['param_uncertainty_0','param_uncertainty_025','param_uncertainty_05','param_uncertainty_075','param_uncertainty_1','param_grain_0','param_grain_05','param_grain_1','canary_lost_0','canary_lost_33','canary_lost_66','canary_lost_100'],'Line','Noise is measured, not adjustable: you can check it, or accept it.'),
-  ('7','Echo','回声','A reflection: the same sound, later and softer, from somewhere else.','A ghost behind the letters marks an outside source.','echo',['narration_echo','narration_halo','narration_grain'],'Shape','Material from links and search arrives with an echo and its source.'),
-  ('8','Voice','','Timbre: you know who is speaking before you know what is said.','Each speaker has its own dot, so the role is read before the words.','voice',['state_user_full','state_assistant_full','state_oracle_full','state_creature_full'],'Shape','Four roles: user, assistant, oracle, creature. Whom you picture changes whether you trust the whisper.'),
+  ('7','Noise','噪声','Signal-to-noise: a weak signal drowns in hiss.','Dots drift off the grid where samples contradict each other.','noise',['param_uncertainty_0','param_uncertainty_025','param_uncertainty_05','param_uncertainty_075','param_uncertainty_1','param_grain_0','param_grain_05','param_grain_1','canary_lost_0','canary_lost_33','canary_lost_66','canary_lost_100'],'Line','Noise is measured, not adjustable: you can check it, or accept it.'),
+  ('8','Echo','回声','A reflection: the same sound, later and softer, from somewhere else.','A ghost behind the letters marks an outside source.','echo',['narration_echo','narration_halo','narration_grain'],'Shape','Material from links and search arrives with an echo and its source.'),
+  ('9','Voice','','Timbre: you know who is speaking before you know what is said.','Each speaker has its own dot, so the role is read before the words.','voice',['state_user_full','state_assistant_full','state_oracle_full','state_creature_full'],'Shape','Four roles: user, assistant, oracle, creature. Whom you picture changes whether you trust the whisper.'),
  ]),
 ]
 strategies=['Illustrative','Abstract','Emotive','Antithetical']
@@ -161,6 +162,8 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <ol class="toc">{toc}</ol>
 <table class="overview"><thead><tr><th>#</th><th>Chapter</th><th>Part</th><th>References</th><th>Form</th><th>Layout</th><th>Sequence</th></tr></thead><tbody>{overview_rows}</tbody></table>
 <p class="todo-t" style="font-size:13px">● done ○ to fill (this table is the gap check; remove before submission)</p>
+<h4 class="blk">Visual reference</h4>
+{VISREF}
 {chapters}
 </section>
 

@@ -101,3 +101,19 @@ chr_=cloud(chr_text,[
   ('Shoggoth',90,70,3,[(C+'09.jpg','09','Shoggoth with smiley face, @TetraspaceWest, 2023',190)]),
 ],seed=23,height=560)
 SPREADS['voice']=chr_
+
+V='assets/refs/visual/'
+vis_text='<h5>Whisper · visual reference</h5><p>A first mood board for the whole catalog: a word squeezed and broken by noise, the gesture of a hand cupped to the ear, light bent through a lens, text that passes through walls.</p><p class="src"><a href="https://fonts.google.com/specimen/Archivo?preview.script=Latn">Archivo, Google Fonts</a> · <a href="https://www.npr.org/sections/health-shots/2019/05/13/722141820/we-gossip-about-52-minutes-a-day-that-may-not-be-as-toxic-as-it-sounds">NPR</a> · <a href="https://victorianweb.org/sculpture/usa/rogers1c.jpg">Victorian Web</a></p>'
+vis=cloud(vis_text,[
+  ('Font with noise',42,44,16,[(V+'01.jpg','01','WHISPER set in Archivo, stretched and broken',200),(V+'02.jpg','02','Noise, close up',100),(V+'03.jpg','03','Noise in the counters',100),(V+'04.jpg','04','Noise field',110)]),
+  ('Gesture',68,40,18,[(V+'05.jpg','05','We gossip about 52 minutes a day, NPR',200),(V+'06.jpg','06','Marble figure listening, Victorian Web',130)]),
+  ('Optics · walls',90,46,6,[(V+'07.jpg','07','Light through a lens, plates',110),(V+'08.jpg','08','A practical guide to walking through walls',130)]),
+],seed=31,height=540)
+
+R='assets/refs/trace/'
+trc_text='<h5>Camera ring reconstruction</h5><p>Many partial views build one shared form; each new view changes it. Small cues accumulate into a shared result.</p><p>Show how each whisper reshapes one shared text.</p>'
+trc=cloud(trc_text,[
+  ('Camera ring',52,42,10,[(R+'01.jpg','01','Photogrammetry: a ring of cameras around one object',320)]),
+  ('Perspective grid',80,46,8,[(R+'02.jpg','02','A space rebuilt from one perspective grid',290)]),
+],seed=9,height=460)
+SPREADS['trace']=trc
