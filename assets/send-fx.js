@@ -1,0 +1,124 @@
+/* Whisper · one send key. How long you hold it decides how the line leaves you.
+ * tap = whisper (hollow, not sure yet) · hold = say it (full voice, louder the longer) · hold past the line = ask the AI.
+ * (c) 2026 Rita. All Rights Reserved.
+ */
+(function () {
+  var W = window.Whisper;
+  var roots = document.querySelectorAll('[data-sendfx]');
+  if (!W || !roots.length) return;
+  var T_WHISPER = 0.35, T_ASK = 1.6;   // seconds
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+
+  Array.prototype.forEach.call(roots, function (root) {
+    root.innerHTML =
+      '<canvas class="sx-cv"></canvas>' +
+      '<div class="sx-bar"><input class="sx-in" type="text" value="or maybe a bench?" maxlength="40" aria-label="Your line">' +
+      '<button class="sx-send" type="button" aria-label="Send: tap to whisper, hold to say it, hold longer to ask"><canvas class="sx-key"></canvas></button><span class="sx-lab">hold</span></div>' +
+      '<div class="sx-keys"><span><b>Tap the dot</b> whisper</span><span><b>Hold</b> say it, louder the longer</span><span><b>Hold past the line</b> ask the AI</span><span class="sx-alt">or hold Enter</span></div>';
+    var cv = root.querySelector('.sx-cv'), g = cv.getContext('2d');
+    var inp = root.querySelector('.sx-in'), btn = root.querySelector('.sx-send'), kc = root.querySelector('.sx-key'), kg = kc.getContext('2d'), lab = root.querySelector('.sx-lab');
+    var lines = [], hold = null, visible = false, lays = {};
+    function lay(text) { return lays[text] || (lays[text] = W.layout(text, { style: 'italic' })); }
+
+    function stateFor(s) {
+      if (s < T_WHISPER) return { kind: 'whisper', p: { role: 'user', register: 'whisper', volume: 0.35 } };
+      if (s < T_ASK) return { kind: 'say', p: { role: 'user', register: 'full', volume: 0.3 + 0.7 * Math.min(1, (s - T_WHISPER) / (T_ASK - T_WHISPER)) } };
+      return { kind: 'ask', p: { role: 'user', register: 'full', volume: 1 } };
+    }
+    var LABEL = { whisper: 'whisper · not sure yet', say: 'said', ask: 'asked the AI' };
+
+    /* a small tick, like a slider step: one when you cross into a new zone, one on release */
+    var ac = null;
+    function tick(f, v) {
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        var o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime;
+        o.type = 'sine'; o.frequency.value = f; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + 0.004); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+        o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + 0.1);
+      } catch (e) {}
+    }
+
+    function start(e) {
+      if (hold || !inp.value.trim()) return;
+      if (e) e.preventDefault();
+      hold = { t0: performance.now(), kind: 'whisper' }; btn.classList.add('on'); tick(880, 0.05);
+    }
+    function end() {
+      if (!hold) return;
+      var s = (performance.now() - hold.t0) / 1000, st = stateFor(s);
+      lines.push({ text: inp.value.trim().toLowerCase(), kind: st.kind, p: st.p, born: performance.now() / 1000 });
+      if (lines.length > 4) lines.shift();
+      tick(st.kind === 'ask' ? 1320 : 990, st.kind === 'whisper' ? 0.03 : 0.08);
+      hold = null; btn.className = 'sx-send'; lab.textContent = LABEL[st.kind];
+    }
+    btn.addEventListener('pointerdown', function (e) { btn.setPointerCapture(e.pointerId); start(e); });
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointercancel', end);
+    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e); });
+    btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') end(); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.repeat) start(e); });
+    inp.addEventListener('keyup', function (e) { if (e.key === 'Enter') end(); });
+
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }, { rootMargin: '100px' }).observe(root);
+    else visible = true;
+
+    function draw(now) {
+      var w = cv.clientWidth, h = cv.clientHeight;
+      if (!w) return;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      // the line you cross to ask: the oracle's side, at the right
+      var askX = w * 0.78;
+      g.strokeStyle = '#e8321e'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(askX, 14); g.lineTo(askX, h - 14); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#e8321e'; g.font = '11px ui-monospace,Menlo,monospace'; g.fillText('ask →', askX + 8, 26);
+      var rowH = Math.min(64, (h - 20) / 5), y = h - rowH - 8;
+      // the live preview: the draft while you hold
+      if (hold) {
+        var s = (now * 1000 - hold.t0) / 1000, st = stateFor(s);
+        if (st.kind !== hold.kind) { hold.kind = st.kind; tick(st.kind === 'ask' ? 1320 : 1100, 0.05); }
+        btn.className = 'sx-send on k-' + st.kind; lab.textContent = st.kind === 'whisper' ? 'whisper' : st.kind === 'say' ? 'say it' : 'ask';
+        var reach = st.kind === 'ask' ? 1 : Math.min(1, s / T_ASK);
+        drawLine(inp.value.trim().toLowerCase() || ' ', st.p, 16, y, rowH, now, st.kind === 'ask', 1, reach, askX);
+        y -= rowH;
+      } else {
+        g.fillStyle = '#b5b5b5'; g.font = '12px ui-monospace,Menlo,monospace'; g.fillText('hold the dot', 16, h - 16);
+      }
+      for (var i = lines.length - 1; i >= 0 && y > -rowH; i--) {
+        var L = lines[i], a = Math.max(0.25, 1 - (lines.length - 1 - i) * 0.22);
+        drawLine(L.text, L.p, 16, y, rowH, now, L.kind === 'ask', a, L.kind === 'ask' ? 1 : 0, askX, LABEL[L.kind]);
+        y -= rowH;
+      }
+    }
+    function drawLine(text, p, x, y, rowH, now, ask, alpha, reach, askX, label) {
+      var L = lay(text), cell = Math.min((rowH - 16) / (L.height + 1), (askX - 40) / (L.width + 2));
+      var xx = Math.min(16 + reach * Math.max(0, askX - 16 - L.width * cell * 0.4), g.canvas.width / dpr - 10 - L.width * cell);
+      g.globalAlpha = alpha;
+      W.drawCanvas(g, W.frame(L, p, now), { x: xx, y: y + 4, cell: cell, ink: '#111111', paper: '#ffffff', ghost: '#b5b5b5' });
+      if (label) { g.fillStyle = ask ? '#e8321e' : '#8a8a86'; g.font = '10px ui-monospace,Menlo,monospace'; g.fillText(label, xx, y + rowH - 2); }
+      g.globalAlpha = 1;
+    }
+    /* the key: not a button with an arrow but a breath. One dot at rest; hold it and a ring of dots
+       breathes out from it. The first ring is a whisper, your own circle is saying it, the red ring is the AI's. */
+    function drawKey(now) {
+      var w = kc.clientWidth, h = kc.clientHeight; if (!w) return;
+      if (kc.width !== Math.round(w * dpr)) { kc.width = Math.round(w * dpr); kc.height = Math.round(h * dpr); }
+      kg.setTransform(dpr, 0, 0, dpr, 0, 0); kg.clearRect(0, 0, w, h);
+      var cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 4, rW = R * 0.38, rS = R * 0.72, rA = R;
+      var s = hold ? (now * 1000 - hold.t0) / 1000 : 0;
+      var r = !hold ? 0 : s < T_WHISPER ? rW * s / T_WHISPER : s < T_ASK ? rW + (rS - rW) * (s - T_WHISPER) / (T_ASK - T_WHISPER) : Math.min(rA, rS + (rA - rS) * Math.min(1, (s - T_ASK) / 0.25));
+      function ring(rad, n, col, size, a) { kg.fillStyle = col; kg.globalAlpha = a; for (var i = 0; i < n; i++) { var t = i / n * 6.2832; kg.beginPath(); kg.arc(cx + Math.cos(t) * rad, cy + Math.sin(t) * rad, size, 0, 6.2832); kg.fill(); } kg.globalAlpha = 1; }
+      // guides: whisper (grey, hollow feel), your circle (ink), the AI's ring (red)
+      ring(rW, 10, '#c8c8c4', 1, 1); ring(rS, 18, '#c8c8c4', 1, 1); ring(rA, 26, '#e8321e', 1, 0.5);
+      // rest: the dot breathes slowly, waiting
+      var rest = hold ? 0 : 0.5 + 0.5 * Math.sin(now * 2);
+      kg.fillStyle = '#111'; kg.beginPath(); kg.arc(cx, cy, 4 + rest * 1.2, 0, 6.2832); kg.fill();
+      if (hold && r > 1) {
+        var kind = hold.kind, col = kind === 'ask' ? '#e8321e' : '#111', n = Math.max(6, Math.round(r * 0.55));
+        if (kind === 'whisper') { kg.strokeStyle = col; kg.lineWidth = 1; for (var i = 0; i < n; i++) { var t = i / n * 6.2832 + now * 0.6; kg.beginPath(); kg.arc(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 2.2, 0, 6.2832); kg.stroke(); } }
+        else ring(r, n, col, 2.4, 1);
+      }
+    }
+    function loop() { if (visible) { var n = performance.now() / 1000; draw(n); drawKey(n); } requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+  });
+})();
