@@ -43,9 +43,17 @@ def ref_cards():
 def form(imgs,key):
   fx=f'<div class="fx" data-fx="{key}"></div>'
   if not imgs: return fx
-  return fx+'<div class="strip print-only">'+''.join(f'<figure><img loading="lazy" src="assets/print/{i}.svg" alt="{i}"><figcaption>{i.split("_",1)[1].replace("_"," ")}</figcaption></figure>' for i in imgs)+'</div>'
+  return fx+'<div class="strip print-only">'+''.join(f'<figure><img loading="lazy" src="assets/print/{i}.svg" alt="{i}"><figcaption>{pcap(i)}</figcaption></figure>' for i in imgs)+'</div>'
 
 
+
+import re as _re
+def pcap(i):
+    def num(t):
+        return ('0.'+t[1:]) if _re.fullmatch(r'0\d+',t) else t
+    parts=[num(t) for t in i.split('_')[1:]]
+    if parts[0]=='lost': parts[-1]+='%'
+    return ' '.join(parts)
 def lsbody(key,name):
     seq=f'<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">{"".join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))}</div></div>'
     LIVE={'distance':('explore','','live · explore the space','Explore: spatial preview'),
