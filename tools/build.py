@@ -186,7 +186,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .morph{{position:relative;width:100%;aspect-ratio:1}}.cap{{font-style:italic;color:#444;font-size:16px;line-height:1.55;margin:0;max-width:560px;min-height:4.7em}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}.morph img.base{{opacity:.3;transition:none}}
 .spec img{{width:100%;background:#fff;border:1px solid var(--line)}}
 .gallery{{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}}.gallery img{{width:100%;border:1px solid var(--line);background:#fff}}.gallery figure{{margin:0}}.gallery figcaption{{font-size:12px;color:var(--mute)}}
-.builds{{display:grid;grid-template-columns:2fr 1fr;gap:28px}}.frame{{aspect-ratio:16/10;border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
+.build-h{{display:flex;align-items:center;gap:40px;flex-wrap:wrap}}.build-h .sec{{margin:0}}.build-intro{{max-width:820px;font-size:18px;margin:22px 0 30px}}.frame{{height:max(640px,88vh);border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
 @media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
@@ -239,12 +239,9 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 {lsrows}
 </section>
 
-<section class="top" id="build"><div class="label">06 · Interaction build</div><h2 class="sec">whisper room</h2>
-<div class="builds"><div class="frame"><iframe src="room/index.html" title="Whisper Room" loading="lazy"></iframe></div>
-<div><p><b>Scale:</b> one person thinking at a screen, a room of fragments around them. <span class="todo-t">(confirm wording)</span></p>
-<p>A brainstorming session replayed from real model samples: the data was measured in advance, playback is recorded, so no model is called live.</p>
-<p><a class="btn" href="room/index.html">Open full screen →</a></p><p><a href="map/index.html">Interaction map v2 →</a></p>
-<p class="todo-t">TODO · 2-minute screen recording; v1 → v2 iteration note</p></div></div>
+<section class="top" id="build"><div class="label">06 · Interaction build</div><div class="build-h"><h2 class="sec">whisper room</h2><a class="btn" href="room/index.html" target="_blank" rel="noopener">Open full screen →</a></div>
+<p class="build-intro">A brainstorming room you share with an AI. Name a topic and step in: your words appear where you stand, and how long you hold to send them decides how they leave you, as a whisper, said aloud, or asked of the AI. The AI answers in whispers drawn from ten samples, quieter where the samples disagree. Walk closer to hear a fragment, confirm the ones you want to keep, and let the rest fade. A canary word shows whether the AI is still following your instructions. The AI's lines are prepared sample data, so no model is called live.</p>
+<div class="frame"><iframe src="room/index.html" title="Whisper Room" loading="lazy"></iframe></div>
 </section>
 
 
