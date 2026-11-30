@@ -46,9 +46,10 @@ toc=''; chapters=''
 for pn,pname,pline,chs in parts:
   toc+=f'<li class="part"><span>{pn}</span> {pname}<ol>'
   chapters+=f'<header class="part-h" id="part-{pname.lower()}"><span class="num">Part {pn}</span><h2 class="wf">{pname.lower()}</h2><p>{pline}</p></header>'
-  for n,name,zh,sound,type_,key,imgs,el,build in chs:
+  chapters+='<div class="ch-tabs" role="tablist">'+''.join(f'<button class="ch-tab{" on" if i==0 else ""}" role="tab" data-ch="{c[5]}"><span class="num">{c[0]}</span><span class="wf">{c[1].lower()}</span></button>' for i,c in enumerate(chs))+'</div>'
+  for ci,(n,name,zh,sound,type_,key,imgs,el,build) in enumerate(chs):
     toc+=f'<li><a href="#ch-{key}">{n} {name}</a></li>'
-    chapters+=f'''<section class="chapter" id="ch-{key}">
+    chapters+=f'''<section class="chapter{" on" if ci==0 else ""}" id="ch-{key}">
 <div class="ch-head"><span class="num">{n}</span><h3 class="wf">{name.lower()}</h3></div>
 <div class="claim"><div><h4>In sound</h4><p>{sound}</p></div><div><h4>In type</h4><p>{type_}</p></div><div><h4>Element doing the most work</h4><p class="el">{el}</p></div></div>
 <h4 class="blk">References</h4>
@@ -111,7 +112,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}th,td{{text-align:lef
 .overview td:nth-child(n+4){{text-align:center}}.overview th:nth-child(n+4){{text-align:center}}
 .part-h{{padding:110px 0 30px;border-top:2px solid var(--ink);margin-top:60px}}.part-h h2{{font-size:72px;margin:6px 0}}.part-h p{{font-size:20px;max-width:640px}}
 .num{{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}}
-.chapter{{padding:60px 0;border-top:1px solid var(--line)}}
+.chapter{{padding:30px 0 60px;display:none}}.chapter.on{{display:block}}.chapter .ch-head{{display:none}}.ch-tabs{{display:flex;flex-wrap:wrap;gap:10px 56px;align-items:baseline;padding:40px 0 10px;border-top:1px solid var(--line)}}.ch-tab{{background:none;border:0;padding:0;cursor:pointer;display:flex;align-items:baseline;gap:14px;color:var(--ink);font:inherit}}.ch-tab .num{{font-size:13px;color:var(--mute)}}.ch-tab .wf{{font-size:64px;line-height:1.1}}.ch-tab:not(.on) .wf{{filter:url(#hollow)}}.ch-tab:not(.on):hover .wf{{opacity:.6}}
 .ch-head{{display:flex;align-items:baseline;gap:18px}}.ch-head h3{{font-size:52px;margin:0}}.ch-head .zh{{color:var(--mute)}}
 .claim{{display:grid;grid-template-columns:1fr 1fr 220px;gap:28px;margin:20px 0 34px}}.claim h4{{margin:0 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}.claim p{{margin:0}}.claim .el{{font-family:WDot;font-size:30px;line-height:1.1}}
 h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px 0 12px;font-weight:600}}h4.blk small{{font-weight:normal;color:var(--mute);text-transform:none;letter-spacing:0;margin-left:8px}}
@@ -130,7 +131,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
 @media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
-@media print{{body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}}}
+@media print{{body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}.chapter{{display:block!important}}.ch-tabs{{display:none}}}}
 </style></head><body>
 <nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
 <main id="top">
@@ -192,6 +193,18 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 </section>
 </main>
 <footer>Whisper · Rita · Parts of Speech (VIS 2489) · Harvard GSD · Fall 2026<br>© 2026 Rita. All Rights Reserved. No part of this site, including the Whisper typefaces, drawings, text and code, may be reproduced or reused without written permission.<br>Reference images belong to their respective owners and are shown for academic study; sources are listed beneath each image.</footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hollow" x="-5%" y="-5%" width="110%" height="110%"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="4" intercept="-1.2"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="c1"/><feMorphology in="c1" operator="erode" radius="2" result="c"/><feComponentTransfer in="c" result="cb"><feFuncA type="linear" slope="4" intercept="-1.2"/></feComponentTransfer><feMorphology in="cb" operator="dilate" radius="1" result="d"/><feComposite in="d" in2="cb" operator="out" result="o"/><feFlood flood-color="#111"/><feComposite in2="o" operator="in"/></filter></svg>
+<script>
+(function(){{
+function show(key){{var sec=document.getElementById('ch-'+key);if(!sec||!sec.classList.contains('chapter'))return false;
+ var tabs=sec.parentNode;var sib=sec;while(sib&&!(sib.classList&&sib.classList.contains('ch-tabs')))sib=sib.previousElementSibling;
+ if(sib){{sib.querySelectorAll('.ch-tab').forEach(function(t){{t.classList.toggle('on',t.dataset.ch===key);var s=document.getElementById('ch-'+t.dataset.ch);if(s)s.classList.toggle('on',t.dataset.ch===key);}});}}
+ window.dispatchEvent(new Event('resize'));return true;}}
+document.querySelectorAll('.ch-tab').forEach(function(t){{t.addEventListener('click',function(){{show(t.dataset.ch);}});}});
+function fromHash(){{var h=location.hash;if(h.indexOf('#ch-')===0&&show(h.slice(4))){{var s=document.getElementById(h.slice(1));var tb=s.previousElementSibling;while(tb&&!tb.classList.contains('ch-tabs'))tb=tb.previousElementSibling;(tb||s).scrollIntoView();}}}}
+window.addEventListener('hashchange',fromHash);fromHash();
+}})();
+</script>
 <script>
 (function(){{var box=document.getElementById('morphR');if(!box)return;var im=box.querySelectorAll('img.fr'),i=0;
 function step(){{im[i].classList.remove('on');i=(i+1)%im.length;im[i].classList.add('on');setTimeout(step,i===im.length-1?2200:(i===0?1200:750));}}
@@ -226,9 +239,9 @@ function loop(){{
   var u=Math.min(1,Math.max(0,(e-HOLD)/MORPH));u=u*u*(3-2*u);
   var p=Object.assign({{}},u<.5?from:to);NUM.forEach(function(k){{p[k]=from[k]+(to[k]-from[k])*u;}});
   p.age=now-age0;
-  var wh=size(),L=lay(p.style),cell=Math.min(wh[0]/(L.width+2),wh[1]/(L.height+2));
+  var wh=size(),L=lay(p.style),cell=Math.min(wh[0]/(L.width+5),wh[1]/(L.height+2));
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,wh[0],wh[1]);
-  var ox=0,oy=(wh[1]-L.height*cell)/2;
+  var ox=cell*2.5,oy=(wh[1]-L.height*cell)/2;
   var lens=mouse?{{x:(mouse.x-ox)/cell,y:(mouse.y-oy)/cell,radius:9}}:null;
   W.drawCanvas(ctx,W.frame(L,p,now,lens),{{x:ox,y:oy,cell:cell,ink:'#111111',paper:'#fafaf8',ghost:'#b5b5b5'}});
   if(st)st.textContent=label(u<.5?p:Object.assign({{}},p));
