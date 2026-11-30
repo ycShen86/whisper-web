@@ -1,3 +1,5 @@
+import time
+VER=time.strftime('%Y%m%d%H%M')
 import html, re, sys
 sys.path.insert(0,'/tmp/gen')
 from refs import SPREADS, vis as VISREF, CSS as SPCSS, JS as SPJS
@@ -48,7 +50,7 @@ def lsbody(key,name):
     seq=f'<div><h4 class="blk">Sequence <small>across frames</small></h4><div class="seq">{"".join(f'<div class="todo-box sm">frame {i}</div>' for i in range(1,5))}</div></div>'
     if key=='distance':
         return ('<div class="ls-live"><h4 class="blk">Layout <small>live · explore the space</small> <a class="ls-open" href="type/#explore" target="_blank" rel="noopener">open full</a></h4>'
-                '<iframe class="ls-ex" src="type/?embed=explore" title="Explore: spatial preview" loading="lazy"></iframe>'
+                '<iframe class="ls-ex" src="type/?embed=explore&v='+VER+'" title="Explore: spatial preview" loading="lazy"></iframe>'
                 '<div class="ls-ex-print todo-box">Live 3D preview: see the website</div></div>'
                 f'<div class="ls-seqwide">{seq}</div>')
     return (f'<div class="two"><div><h4 class="blk">Layout <small>one frame</small></h4><div class="todo-box">Frame from Whisper Room showing {name.lower()} across several fragments</div></div>{seq}</div>')
@@ -227,7 +229,7 @@ function step(){{im[i].classList.remove('on');i=(i+1)%im.length;im[i].classList.
 setTimeout(step,1200);}})();
 document.querySelectorAll('.gl-tabs button').forEach(function(b){{b.onclick=function(){{document.querySelectorAll('.gl-tabs button').forEach(function(x){{x.classList.toggle('on',x===b);}});document.getElementById('glyphImg').src='assets/glyphs/glyphs_'+b.dataset.g+'.svg';document.getElementById('glyphCap').textContent=b.dataset.cap;}};}});
 </script>
-{SPJS}<script src="type/whisper-glyphs.js"></script><script src="type/whisper.js"></script><script src="assets/form-fx.js"></script><script src="type/whisper-sound.js"></script><script src="assets/specimen-live.js"></script>
+{SPJS}<script src="type/whisper-glyphs.js?v={VER}"></script><script src="type/whisper.js?v={VER}"></script><script src="assets/form-fx.js?v={VER}"></script><script src="type/whisper-sound.js?v={VER}"></script><script src="assets/specimen-live.js?v={VER}"></script>
 <script>
 (function(){{
 var W=window.Whisper,cv=document.getElementById('heroCv'),st=document.getElementById('heroState');
