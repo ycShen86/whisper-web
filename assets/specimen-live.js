@@ -94,7 +94,7 @@
   sbs.forEach(function (sb) { sb.addEventListener('click', function () {
     soundOn = !soundOn;
     if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: 0.7 }); if (!snd) { soundOn = false; setSb('No audio here'); return; } }
-    if (snd) { if (soundOn) { snd.context.resume(); snd.setMaster(0.7); } else snd.mute(true); }
+    if (snd) { if (soundOn) { snd.context.resume(); snd.setMaster(0.7); } else { snd.mute(true); snd.setMaster(0); } }
     if (snd && !analyser) {
       analyser = snd.context.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.8;
       snd.output.connect(analyser); wave = new Float32Array(analyser.fftSize); spec = new Float32Array(analyser.frequencyBinCount);

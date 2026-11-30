@@ -217,7 +217,7 @@
       output: outGain,   // connect to a MediaStreamDestination to record the sound with the video
       update: update,
       setMaster: function (v) { set(outGain.gain, v, 0.05); },
-      mute: function (m) { muted = !!m; set(master.gain, 0, 0.05); },
+      mute: function (m) { muted = !!m; set(master.gain, 0, 0.05); if (muted) { hOn = false; set(hOut.gain, 0, 0.03); } },
       /** A short tick, e.g. when the user turns a line louder or quieter. */
       tick: function (up) {
         var o = ac.createOscillator(), g = ac.createGain();
