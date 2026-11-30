@@ -214,7 +214,7 @@ html.embed .exKeys{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;marg
       <h3>Explore · spatial preview</h3>
       <p class="note">A rehearsal of the interface's space. Each fragment of a brainstorm hangs at its own place. Move toward it, around it, even through it. Anything quieter than your hearing threshold drops below hearing: almost invisible, and silent, until you come close.</p>
       <p class="note"><b>Look</b>: drag to look around (up, down, left, right) · right-drag to orbit a point in front of you, as in Rhino · shift-drag to pan.<br><b>Move</b>: W / S along where you look (looking up and pressing W flies up) · A / D sideways · ← / → turn · Q / E straight down / up · scroll to dolly · hold Shift to go faster · or drag an axis of the gizmo (bottom left, it turns with your view) to move along x, y or z.<br>Turn Sound on to hear each whisper from where you stand and where you face: left / right follows its direction, behind you is muffled.</p>
-      <div class="exKeys"><b>Look</b><span>drag</span><b>Orbit</b><span>right-drag</span><b>Pan</b><span>shift-drag</span><b>Move</b><span>W A S D</span><b>Down / up</b><span>Q / E</span><b>Turn</b><span>← →</span><b>Dolly</b><span>scroll</span></div>
+      <div class="exKeys"><b>Look</b><span>drag</span><b>Orbit</b><span>right-drag</span><b>Pan</b><span>shift-drag</span><b>Move</b><span>W A S D</span><b>Down / up</b><span>Q / E</span><b>Turn</b><span>← →</span><b>Dolly</b><span>shift + scroll</span></div>
       <label class="sl"><span>Hearing threshold</span><input type="range" id="exT" min="0.02" max="0.5" step="0.01" value="0.12"><span id="exTv"></span></label>
       <label class="ck"><input type="checkbox" id="exGallery"> <span class="exG">Whispering gallery</span><span class="exGl">Whispering gallery: each oracle whisper can also be heard from far away, but only from one exact angle (shown as a thin line on the map)</span></label>
       <div class="btns"><button id="exReset">Back to the start</button></div>
@@ -914,7 +914,7 @@ cv.addEventListener('pointerup', function(e){
   }
   ex.drag = null; ex.press = null;
 });
-cv.addEventListener('wheel', function(e){ if (tab !== 'explore') return; e.preventDefault(); ex.fly = null; ex.focus = null; exMove(exFwd(), -e.deltaY * 0.01); }, { passive: false });
+cv.addEventListener('wheel', function(e){ if (tab !== 'explore') return; var emb = document.documentElement.classList.contains('embed'); if (emb && !e.shiftKey) return; e.preventDefault(); ex.fly = null; ex.focus = null; exMove(exFwd(), -(e.deltaY || (emb ? e.deltaX : 0)) * 0.01); }, { passive: false });
 
 // click a fragment: fly to a straight-on view, far enough that it stays flat and fits the screen
 function exFocus(i){
