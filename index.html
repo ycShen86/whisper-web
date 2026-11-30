@@ -79,8 +79,79 @@ footer{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid v
 
 </section>
 
-<section class="top" id="proposal"><div class="label">02 · Proposal</div><h2 class="sec">a square and a circle</h2>
-<article class="proposal"><iframe class="ls-ex ls-ov" src="type/?embed=overlap&view=elements&preset=2&v=202611301229" title="Overlap: elements" loading="lazy"></iframe><div class="ls-ex-print todo-box">Live interface: see the website</div><h4 class="blk">References</h4><div class="refs-list"> <p>Hornbæk, K., Kristensson, P. O., &amp; Oulasvirta, A. (2025). <a href="https://academic.oup.com/book/60808/chapter/529002675">Design cognition. In <em>Introduction to Human-Computer Interaction</em></a> (pp. 543–564). Oxford University Press.</p> <p>Horvitz, E. (1999). Principles of mixed-initiative user interfaces. In <em>Proceedings of the SIGCHI Conference on Human Factors in Computing Systems</em> (pp. 159–166). <a href="https://doi.org/10.1145/302979.303030">https://doi.org/10.1145/302979.303030</a></p> <p>Laurel, B. (2014). <a href="https://books.google.com/books?hl=en&amp;lr=&amp;id=kfEEAQAAQBAJ&amp;oi=fnd&amp;pg=PR7&amp;dq=computer+as+theater&amp;ots=RXy74l_qEV&amp;sig=s14r5wUxidwhSsrs3qj3viwOA50#v=onepage&amp;q&amp;f=false"><em>Computers as theatre</em></a> (2nd ed.). Addison-Wesley.</p> <p>Maier, S., Schneider, M., &amp; Feuerriegel, S. (2026). Partnering with generative AI: Experimental evaluation of model-led and human-led interaction in human-AI co-creation. In <em>Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems</em>. <a href="https://doi.org/10.1145/3772318.3791185">https://doi.org/10.1145/3772318.3791185</a></p> <p>Manakul, P., Liusie, A., &amp; Gales, M. (2023). SelfCheckGPT: Zero-resource black-box hallucination detection for generative large language models. In <em>Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing</em> (pp. 9004–9017). Association for Computational Linguistics. <a href="https://doi.org/10.18653/v1/2023.emnlp-main.557">https://doi.org/10.18653/v1/2023.emnlp-main.557</a></p> <p>Ono, Y. (2000). <a href="https://monoskop.org/images/archive/6/64/20190320203953%21Ono_Yoko_Grapefruit_A_Book_of_Instructions_and_Drawings_2000.pdf"><em>Grapefruit: A book of instructions and drawings</em></a>. Simon &amp; Schuster. (Original work published 1964)</p> <p>Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C., Mishkin, P., Zhang, C., Agarwal, S., Slama, K., Ray, A., Schulman, J., Hilton, J., Kelton, F., Miller, L., Simens, M., Askell, A., Welinder, P., Christiano, P. F., Leike, J., &amp; Lowe, R. (2022). Training language models to follow instructions with human feedback. In <em>Advances in Neural Information Processing Systems 35 (NeurIPS 2022)</em>. <a href="https://doi.org/10.52202/068431-2011">https://doi.org/10.52202/068431-2011</a></p> <p>Suchman, L. (2007). <a href="https://archive.org/details/humanmachinereco0000such"><em>Human-machine reconfigurations: Plans and situated actions</em></a>. Cambridge University Press.</p> </div></article></section>
+<section class="top" id="proposal"><div class="label">02 · Proposal</div><h2 class="sec">whisper: computing below full voice</h2>
+<article class="proposal">
+<p>To whisper is to speak with the breath instead of the full voice, so
+that only someone close enough can hear. A whisper sets up three
+relations at once: proximity, reaching only those who lean in;
+reservation, said but not yet settled; and trust, offered in confidence
+and off the record. Computing makes little room for this: its interfaces
+rest on discrete inputs and definite outputs, and today’s conversational
+systems speak only at full voice. Whisper asks what it would mean for a
+person and a computational system to whisper to each other.</p>
+<p>The dominant chatbot interaction applies one grammar to almost
+everything: prompt, complete reply, next prompt. Every reply arrives
+instantly, with the same apparent certainty, yet that certainty is a
+surface, not a measure: Manakul, Liusie, and Gales (2023) show that when
+a model’s sampled responses contradict one another, the content is more
+likely hallucinated. The interface hides that uncertainty, and hides who
+is steering. Efficient for many tasks, this is a structural mismatch for
+brainstorming. Hornbæk, Kristensson, and Oulasvirta (2025) describe
+design cognition as the generation, evaluation, and reconceptualization
+of ideas that diverge and return rather than advance in a line. A
+turn-taking exchange asks the user to articulate an intention before it
+has formed, and supplies a finished framing that, a few turns later, can
+be mistaken for the user’s own thought. Who leads matters: Maier,
+Schneider, and Feuerriegel (2026) found that human-led, reflective
+co-creation can support idea quality while preserving diversity and
+perceived ownership.</p>
+<p>In computing, to whisper does not mean anthropomorphizing AI. A
+chatbot is a product: a language model trained on vast text corpora to
+predict likely continuations and fine-tuned with human feedback to
+respond as an assistant (Ouyang et al., 2022). Its persona is a design
+layer, not a person to confide in. The scenario is one person thinking
+with a responsive system, closer to whispering to oneself with something
+listening nearby. Like the instruction pieces in Yoko Ono’s
+<em>Grapefruit</em> (1964/2000), a whisper is a partial cue, completed
+in the listener’s own mind. For Suchman (2007), agency is not possessed
+by either party but configured through situated human-machine relations,
+so a new configuration redistributes it. Horvitz (1999) shows that
+initiative can pass between person and system; in chat it passes only at
+the turn, one prompt and one reply. Whisper lets it pass between ways of
+speaking instead.</p>
+<p>Whispering changes more than loudness. People whisper what they would
+not yet say aloud, a half-formed thought, a guess, a confidence, and
+they whisper it to someone close: what is said, how, and to whom move
+together. A chat interface has only one way of speaking; every
+contribution, settled or not, appears at full voice. Whisper gives the
+exchange a second one. Because a whisper reaches only someone close, it
+also asks for space. When brainstorming branches and returns, a
+conventional chat stacks every message chronologically in one scrolling
+line, so earlier thoughts drift out of view by time alone, not by the
+user’s choice. Here thoughts hold positions the user can approach,
+return to, or leave behind. A screen cannot lower its breath, but
+whispering has long worked as a convention: on stage, a whisper is heard
+by the whole house yet understood as private, and Laurel (2014) argues
+that interfaces are themselves a kind of theatre. The system’s
+contributions arrive as whispers, offered rather than asserted.
+Consistency cannot promote them, because a consistent answer is not
+necessarily true: a model can repeat the same mistake in every sample,
+since agreement measures the model against itself, not against the
+world. The system may lower its voice when its samples disagree, but it
+cannot raise itself to full voice. Only the user can, and in that
+response agency is configured: the authority to settle a thought stays
+in the user’s hands. The system keeps the initiative to propose; the
+user’s responses shape what it proposes next.</p>
+<p>Whisper keeps a system contribution from arriving as a conclusion. A
+fragment can be taken up, changed, set down, or left to fade; only
+through the user’s response does it become part of their thinking.
+Contradictions between samples stay visible rather than being smoothed
+away, and unconfirmed whispers remain provisional. Whisper does not
+replace the full voice of complete answers. It makes room for another
+way of speaking, in which thoughts can be offered quietly and change
+their place through use rather than being settled as soon as they
+appear.</p>
+<h4 class="blk">References</h4><div class="refs-list"> <p>Hornbæk, K., Kristensson, P. O., &amp; Oulasvirta, A. (2025). <a href="https://academic.oup.com/book/60808/chapter/529002675">Design cognition. In <em>Introduction to Human-Computer Interaction</em></a> (pp. 543–564). Oxford University Press.</p> <p>Horvitz, E. (1999). Principles of mixed-initiative user interfaces. In <em>Proceedings of the SIGCHI Conference on Human Factors in Computing Systems</em> (pp. 159–166). <a href="https://doi.org/10.1145/302979.303030">https://doi.org/10.1145/302979.303030</a></p> <p>Laurel, B. (2014). <a href="https://books.google.com/books?hl=en&amp;lr=&amp;id=kfEEAQAAQBAJ&amp;oi=fnd&amp;pg=PR7&amp;dq=computer+as+theater&amp;ots=RXy74l_qEV&amp;sig=s14r5wUxidwhSsrs3qj3viwOA50#v=onepage&amp;q&amp;f=false"><em>Computers as theatre</em></a> (2nd ed.). Addison-Wesley.</p> <p>Maier, S., Schneider, M., &amp; Feuerriegel, S. (2026). Partnering with generative AI: Experimental evaluation of model-led and human-led interaction in human-AI co-creation. In <em>Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems</em>. <a href="https://doi.org/10.1145/3772318.3791185">https://doi.org/10.1145/3772318.3791185</a></p> <p>Manakul, P., Liusie, A., &amp; Gales, M. (2023). SelfCheckGPT: Zero-resource black-box hallucination detection for generative large language models. In <em>Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing</em> (pp. 9004–9017). Association for Computational Linguistics. <a href="https://doi.org/10.18653/v1/2023.emnlp-main.557">https://doi.org/10.18653/v1/2023.emnlp-main.557</a></p> <p>Ono, Y. (2000). <a href="https://monoskop.org/images/archive/6/64/20190320203953%21Ono_Yoko_Grapefruit_A_Book_of_Instructions_and_Drawings_2000.pdf"><em>Grapefruit: A book of instructions and drawings</em></a>. Simon &amp; Schuster. (Original work published 1964)</p> <p>Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C., Mishkin, P., Zhang, C., Agarwal, S., Slama, K., Ray, A., Schulman, J., Hilton, J., Kelton, F., Miller, L., Simens, M., Askell, A., Welinder, P., Christiano, P. F., Leike, J., &amp; Lowe, R. (2022). Training language models to follow instructions with human feedback. In <em>Advances in Neural Information Processing Systems 35 (NeurIPS 2022)</em>. <a href="https://doi.org/10.52202/068431-2011">https://doi.org/10.52202/068431-2011</a></p> <p>Suchman, L. (2007). <a href="https://archive.org/details/humanmachinereco0000such"><em>Human-machine reconfigurations: Plans and situated actions</em></a>. Cambridge University Press.</p> </div></article></section>
 
 <section class="top" id="catalog"><div class="label">03 · Visual research catalog</div><h2 class="sec">catalog</h2>
 
@@ -153,7 +224,7 @@ footer{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid v
 
 <section class="top" id="layout"><div class="label">05 · Layout</div><h2 class="sec">in the interface</h2>
 <p style="max-width:760px;font-size:18px">Each study is one interface action. Its tags name the chapters of the catalog it carries; one action can carry more than one parameter.</p>
-<div class="ls-row ix" id="ix-send"><div class="ix-h"><span class="num">1</span><h3 class="ix-t">one send key</h3><div class="ix-tags"><a class="ix-tag" href="#ch-breath"><span>Reservation</span>breath</a><a class="ix-tag" href="#ch-volume"><span>Reservation</span>volume</a></div><p>Hold it to speak. How long you hold is how the line leaves you: a tap stays a whisper, a hold rises and grows louder, and held long enough it reaches the AI.</p></div><div class="ls-live"><div class="sx" data-sendfx></div><div class="ls-ex-print todo-box">Live send key: see the website</div></div></div><div class="ls-row ix" id="ix-explore"><div class="ix-h"><span class="num">2</span><h3 class="ix-t">walk the room</h3><div class="ix-tags"><a class="ix-tag" href="#ch-distance"><span>Proximity</span>distance</a></div><p>A brainstorm laid out in space. Walk toward a fragment to read and hear it; the hearing threshold sets how far a whisper carries. <a class="ls-open" href="type/#explore" target="_blank" rel="noopener">open full</a></p></div><div class="ls-live"><iframe class="ls-ex" src="type/?embed=explore&v=202611301229" title="Explore: spatial preview" loading="lazy"></iframe><div class="ls-ex-print todo-box">Live interface: see the website</div></div></div><div class="ls-row ix" id="ix-overlap-type"><div class="ix-h"><span class="num">3</span><h3 class="ix-t">two voices, one skeleton</h3><div class="ix-tags"><a class="ix-tag" href="#ch-volume"><span>Reservation</span>volume</a><a class="ix-tag" href="#ch-fade"><span>Reservation</span>fade</a></div><p>Drag sideways to come in, up for the AI to speak louder, down for it to step back. The index names who leads. <a class="ls-open" href="type/#overlap" target="_blank" rel="noopener">open full</a></p></div><div class="ls-live"><iframe class="ls-ex ls-ov" src="type/?embed=overlap&view=type&v=202611301229" title="Overlap: type" loading="lazy"></iframe><div class="ls-ex-print todo-box">Live interface: see the website</div></div></div><div class="ls-row ix" id="ix-overlap-elements"><div class="ix-h"><span class="num">4</span><h3 class="ix-t">a square and a circle</h3><div class="ix-tags"><a class="ix-tag" href="#ch-fade"><span>Reservation</span>fade</a></div><p>The same relationship reduced to the two basic shapes: the AI steps back into an outline, rounds off into you, and is gone. <a class="ls-open" href="type/#overlap" target="_blank" rel="noopener">open full</a></p></div><div class="ls-live"><iframe class="ls-ex ls-ov" src="type/?embed=overlap&view=elements&preset=2&v=202611301229" title="Overlap: elements" loading="lazy"></iframe><div class="ls-ex-print todo-box">Live interface: see the website</div></div></div><p class="ix-miss">Not yet in an interface study: <a href="#ch-noise">noise</a> (trust), <a href="#ch-echo">echo</a> (trust).</p>
+<div class="ls-row ix" id="ix-send"><div class="ix-h"><span class="num">1</span><h3 class="ix-t">one send key</h3><div class="ix-tags"><a class="ix-tag" href="#ch-breath"><span>Reservation</span>breath</a><a class="ix-tag" href="#ch-volume"><span>Reservation</span>volume</a></div><p>Hold it to speak. How long you hold is how the line leaves you: a tap stays a whisper, a hold rises and grows louder, and held long enough it reaches the AI.</p></div><div class="ls-live"><div class="sx" data-sendfx></div><div class="ls-ex-print todo-box">Live send key: see the website</div></div></div><div class="ls-row ix" id="ix-explore"><div class="ix-h"><span class="num">2</span><h3 class="ix-t">walk the room</h3><div class="ix-tags"><a class="ix-tag" href="#ch-distance"><span>Proximity</span>distance</a></div><p>A brainstorm laid out in space. Walk toward a fragment to read and hear it; the hearing threshold sets how far a whisper carries. <a class="ls-open" href="type/#explore" target="_blank" rel="noopener">open full</a></p></div><div class="ls-live"><iframe class="ls-ex" src="type/?embed=explore&v=202611301230" title="Explore: spatial preview" loading="lazy"></iframe><div class="ls-ex-print todo-box">Live interface: see the website</div></div></div><div class="ls-row ix" id="ix-overlap-type"><div class="ix-h"><span class="num">3</span><h3 class="ix-t">two voices, one skeleton</h3><div class="ix-tags"><a class="ix-tag" href="#ch-volume"><span>Reservation</span>volume</a><a class="ix-tag" href="#ch-fade"><span>Reservation</span>fade</a></div><p>Drag sideways to come in, up for the AI to speak louder, down for it to step back. The index names who leads. <a class="ls-open" href="type/#overlap" target="_blank" rel="noopener">open full</a></p></div><div class="ls-live"><iframe class="ls-ex ls-ov" src="type/?embed=overlap&view=type&v=202611301230" title="Overlap: type" loading="lazy"></iframe><div class="ls-ex-print todo-box">Live interface: see the website</div></div></div><div class="ls-row ix" id="ix-overlap-elements"><div class="ix-h"><span class="num">4</span><h3 class="ix-t">a square and a circle</h3><div class="ix-tags"><a class="ix-tag" href="#ch-fade"><span>Reservation</span>fade</a></div><p>The same relationship reduced to the two basic shapes: the AI steps back into an outline, rounds off into you, and is gone. <a class="ls-open" href="type/#overlap" target="_blank" rel="noopener">open full</a></p></div><div class="ls-live"><iframe class="ls-ex ls-ov" src="type/?embed=overlap&view=elements&preset=2&v=202611301230" title="Overlap: elements" loading="lazy"></iframe><div class="ls-ex-print todo-box">Live interface: see the website</div></div></div><p class="ix-miss">Not yet in an interface study: <a href="#ch-noise">noise</a> (trust), <a href="#ch-echo">echo</a> (trust).</p>
 </section>
 
 <section class="top" id="build"><div class="label">06 · Interaction build</div><div class="build-h"><h2 class="sec">whisper room</h2><a class="btn" href="room/index.html" target="_blank" rel="noopener">Open full screen →</a></div>
@@ -211,7 +282,7 @@ clouds.forEach(function(cl){
   requestAnimationFrame(tick);
 });
 })();</script>
-<script src="type/whisper-glyphs.js?v=202611301229"></script><script src="type/whisper.js?v=202611301229"></script><script src="assets/form-fx.js?v=202611301229"></script><script src="type/whisper-sound.js?v=202611301229"></script><script src="assets/specimen-live.js?v=202611301229"></script><script src="assets/send-fx.js?v=202611301229"></script>
+<script src="type/whisper-glyphs.js?v=202611301230"></script><script src="type/whisper.js?v=202611301230"></script><script src="assets/form-fx.js?v=202611301230"></script><script src="type/whisper-sound.js?v=202611301230"></script><script src="assets/specimen-live.js?v=202611301230"></script><script src="assets/send-fx.js?v=202611301230"></script>
 <script>
 (function(){
 var W=window.Whisper,cv=document.getElementById('heroCv'),st=document.getElementById('heroState');

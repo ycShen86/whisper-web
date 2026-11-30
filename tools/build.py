@@ -108,12 +108,12 @@ INTER=[
 ]
 FIRST={}
 lsrows=''
-for i,(iid,title,desc,tags,body,full) in enumerate(INTER,1):
+for i,(iid,ix_title,ix_desc,tags,ix_body,full) in enumerate(INTER,1):
     for k in tags: FIRST.setdefault(k,iid)
     tg=''.join(f'<a class="ix-tag" href="#ch-{k}"><span>{CHMAP[k][2]}</span>{CHMAP[k][1]}</a>' for k in tags)
     op=f' <a class="ls-open" href="{full}" target="_blank" rel="noopener">open full</a>' if full else ''
-    lsrows+=(f'<div class="ls-row ix" id="ix-{iid}"><div class="ix-h"><span class="num">{i}</span><h3 class="ix-t">{title}</h3><div class="ix-tags">{tg}</div>'
-             f'<p>{desc}{op}</p></div><div class="ls-live">{body}</div></div>')
+    lsrows+=(f'<div class="ls-row ix" id="ix-{iid}"><div class="ix-h"><span class="num">{i}</span><h3 class="ix-t">{ix_title}</h3><div class="ix-tags">{tg}</div>'
+             f'<p>{ix_desc}{op}</p></div><div class="ls-live">{ix_body}</div></div>')
 missing=[k for k in CHMAP if k not in FIRST]
 if missing:
     lsrows+='<p class="ix-miss">Not yet in an interface study: '+', '.join(f'<a href="#ch-{k}">{CHMAP[k][1]}</a> ({CHMAP[k][2].lower()})' for k in missing)+'.</p>'
