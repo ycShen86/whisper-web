@@ -76,7 +76,7 @@ SVG = '''<svg viewBox="0 0 1000 470" role="img" aria-label="Diagram of who is in
 
 ROWS = [
   ('you', '', 'Write where you stand; hold to whisper, say, or ask. Walk, lean in, confirm or let fade. Set the canary and the session length.', 'The room'),
-  ('oracle', 'ai', 'Answers an ask with whispers drawn from ten samples; it can bring an image from the web. Speaks at full voice only once you confirm.', 'Past your range, in the room'),
+  ('oracle', 'ai', 'Claude through your own API key, or the local sample. Answers an ask with whispers drawn from ten samples; it can bring an image from the web. Speaks at full voice only once you confirm.', 'Past your range, in the room'),
   ('creature', 'ai', 'Marks a region that has started to forget the canary word. Cannot be summoned.', 'Wherever a whisper lost the canary'),
   ('canary', 'ai', 'A keyword the oracle must keep. It trembles when a whisper drops it.', 'Beside the topic, or parked'),
   ('materials', '', 'Hold what you bring. The AI does not read them until you drag one in.', 'Side panel'),
@@ -89,6 +89,7 @@ def html():
           '<details class="roles-more"><summary>Detailed explanation</summary><table><thead><tr><th>Who</th><th>Does</th><th>Where</th></tr></thead><tbody>' + rows + '</tbody></table></details></div>')
 
 STAGES = [
+  ('00-brain', 'Who answers', 'Bring your own Claude API key, or run the local sample.'),
   ('01-entry', 'Entry', 'Name a topic and choose how long.'),
   ('02-room', 'In the room', 'Mid-session: you stand in your own range among earlier whispers.'),
   ('03-draft', 'Writing', 'Typed words appear where you stand.'),
@@ -112,6 +113,6 @@ def gallery(ver=''):
   q = ('?v=' + ver) if ver else ''
   figs = ''.join(
     '<figure><img class="d" src="assets/img/room/%s.jpg%s" alt="%s, day" loading="lazy"><img class="n" src="assets/img/room/%s-night.jpg%s" alt="%s, night" loading="lazy">'
-    '<figcaption><b>%02d · %s</b><span>%s</span></figcaption></figure>' % (k, q, t, k, q, t, i + 1, t, d)
+    '<figcaption><b>%02d · %s</b><span>%s</span></figcaption></figure>' % (k, q, t, k, q, t, i, t, d)
     for i, (k, t, d) in enumerate(STAGES))
   return '<details class="room-gal"><summary>Interface stages</summary><div class="rg-grid">' + figs + '</div></details>'

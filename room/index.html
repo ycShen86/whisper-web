@@ -74,6 +74,24 @@ main{position:relative;min-height:0}
 .hint{font-size:13px;color:var(--mute);margin:0}
 #topicIn{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--ink);padding:6px 2px;width:100%;text-transform:lowercase}
 #topicIn::placeholder{color:var(--mute)}
+
+/* who thinks: your own Claude key, or the local sample */
+#brain{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+#brain[hidden]{display:none}
+#brain .bx{width:min(520px,100%);background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:20px;display:grid;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.12)}
+#brain h2{margin:0;font:900 22px/1.1 Doto,"IBM Plex Sans",monospace}
+#brain p{margin:0;font-size:14px;color:var(--mute)}
+#brain .opt{display:grid;gap:8px;border:1px solid var(--dot);border-radius:10px;padding:12px 14px}
+#brain .opt.on{border-color:var(--ink)}
+#brain .opt label.h{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+#brain .opt .d{font-size:13px;color:var(--mute);margin:0 0 0 24px}
+#brain .kf{display:none;gap:8px;margin-left:24px}
+#brain .opt.on .kf{display:grid}
+#brain input[type=password],#brain select{font:14px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--dot);border-radius:8px;padding:8px 10px}
+#brain .err{color:var(--red);font-size:13px;min-height:1em}
+#brain .erow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.src{min-height:26px;padding:1px 10px;font-size:12px;color:var(--mute);border-color:var(--dot);margin-left:-10px}
+.src.live{color:var(--red);border-color:var(--red)}
 #entry{position:absolute;inset:0;display:grid;place-items:center;padding:16px}
 #entry[hidden]{display:none}
 .card{width:min(440px,100%);display:grid;gap:12px;background:var(--bg);padding:16px;border-radius:10px}
@@ -149,13 +167,34 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
 </head>
 <body>
 <header>
-  <span class="name">whisper</span><span class="ver">v2</span>
+  <span class="name">whisper</span><span class="ver">v2</span> <button type="button" class="src" id="srcBtn" title="Change who thinks in this room">local sample</button>
   <span class="topic" id="topicBar">a blank room</span>
   <span class="ctl"><span class="clock" id="clock">–</span><span id="clockL">not started</span></span>
   <label class="ctl" for="th">hearing threshold <input type="range" id="th" min="0" max="8" step="1" value="3"><span id="thv">3/10</span></label>
   <button id="whole" type="button" class="red" disabled>Whole space after 3 rounds</button>
   <button id="snd" type="button">Sound off</button>
 </header>
+<div id="brain" role="dialog" aria-modal="true" aria-labelledby="brainH">
+  <div class="bx">
+    <h2 id="brainH">who whispers back?</h2>
+    <p>Choose what the oracle runs on before you step in.</p>
+    <div class="opt" id="optLive">
+      <label class="h"><input type="radio" name="brain" value="live"> Bring my own Claude API key</label>
+      <p class="d">Claude brainstorms with you live. Each ask sends ten short samples to Claude, and the room shows where they agree. Calls are billed to your key.</p>
+      <div class="kf">
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" aria-label="Anthropic API key">
+        <select id="apiModel" aria-label="Model"><option value="claude-opus-5-5">Claude Opus 5.5</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option></select>
+        <p class="d" style="margin:0">The key stays in this browser tab and goes only to api.anthropic.com. It is forgotten when you close the tab.</p>
+      </div>
+    </div>
+    <div class="opt on" id="optLocal">
+      <label class="h"><input type="radio" name="brain" value="local" checked> Run the local sample</label>
+      <p class="d">No model is called. The oracle answers from prepared sample lines shaped like ten samples each.</p>
+    </div>
+    <p class="err" id="brainErr"></p>
+    <div class="erow"><button type="button" class="red" id="brainGo">Continue</button></div>
+  </div>
+</div>
 <div class="stage">
 <main id="space">
   <p id="paused" hidden>Paused while you are in materials or the assistant.</p>
@@ -310,8 +349,72 @@ function add(o) {
 }
 function oracleFrom(p, origin, o) {
   used.add(p.i);
-  const ang = (o && o.ang != null ? o.ang : ANG[p.c] + (Math.random() - 0.5) * 0.4), d = 7 + Math.random() * 3;
+  const ang = (o && o.ang != null ? o.ang : (ANG[p.c] != null ? ANG[p.c] : Math.random() * 6.283) + (Math.random() - 0.5) * 0.4), d = 7 + Math.random() * 3;
   return add(Object.assign({ kind: 'oracle', reg: 'whisper', text: p.text, st: p.agree / 10, unc: 0.1 + (1 - p.agree / 10) * 0.18, noisy: p.noisy, aside: p.aside, res: p.res, canary: p.canary !== false, ox: origin.x, oy: origin.y, wx: origin.x + Math.cos(ang) * d, wy: origin.y + Math.sin(ang) * d }, o, { ang }));
+}
+
+/* who thinks: the local sample, or Claude through the visitor's own API key (called from this page) */
+let LIVE = null, liveFail = null;   // { client, model } when live
+const brainEl = $('brain');
+function brainSync() { const live = document.querySelector('input[name=brain]:checked').value === 'live'; $('optLive').classList.toggle('on', live); $('optLocal').classList.toggle('on', !live); if (live) setTimeout(() => $('apiKey').focus(), 30); }
+document.querySelectorAll('input[name=brain]').forEach(r => r.addEventListener('change', brainSync));
+function setSrc() { const b = $('srcBtn'); b.textContent = LIVE ? 'live · ' + $('apiModel').selectedOptions[0].textContent.replace(/ \(.*/, '') : 'local sample'; b.classList.toggle('live', !!LIVE); }
+function openBrain() { $('brainErr').textContent = ''; brainEl.hidden = false; brainSync(); }
+$('srcBtn').addEventListener('click', openBrain);
+try { const k = sessionStorage.getItem('whisper-key'), m = sessionStorage.getItem('whisper-model'); if (k) $('apiKey').value = k; if (m) $('apiModel').value = m; } catch (e) {}
+$('brainGo').addEventListener('click', async () => {
+  const live = document.querySelector('input[name=brain]:checked').value === 'live';
+  if (!live) { LIVE = null; brainEl.hidden = true; setSrc(); return; }
+  const key = $('apiKey').value.trim();
+  if (!/^sk-ant-/.test(key)) { $('brainErr').textContent = 'That does not look like an Anthropic API key (it starts with sk-ant-).'; return; }
+  $('brainGo').disabled = true; $('brainErr').textContent = 'Loading…';
+  try {
+    const { default: Anthropic } = await import('./vendor/anthropic-sdk.js');
+    LIVE = { client: new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 }), model: $('apiModel').value };
+    try { sessionStorage.setItem('whisper-key', key); sessionStorage.setItem('whisper-model', LIVE.model); } catch (e) {}
+    brainEl.hidden = true; setSrc();
+  } catch (e) { $('brainErr').textContent = 'Could not load the Claude client: ' + (e.message || e); }
+  $('brainGo').disabled = false;
+});
+document.addEventListener('keydown', e => { if (!brainEl.hidden && e.key === 'Enter' && document.activeElement && document.activeElement.id === 'apiKey') $('brainGo').click(); });
+
+const STOP = new Set('a an the and or but of to in on at for with is are be it this that these those you your i we they what how could would should if as by from into maybe just not no yes do does can'.split(' '));
+const toks = t => new Set(t.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)));
+function jac(a, b) { let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.max(1, a.size + b.size - n); }
+function cleanFrag(t) { t = String(t || '').replace(/\s+/g, ' ').replace(/^["'“”\-\s]+|["'“”\s]+$/g, '').toLowerCase(); const w = t.split(' '); return w.length > 16 ? w.slice(0, 16).join(' ') + '…' : t; }
+let liveN = 0;
+async function oneSample(q) {
+  const mine = frags.filter(f => f.kind === 'user' && f.text && !f.img).slice(-8).map(f => '- ' + f.text).join('\n') || '(nothing yet)';
+  const req = {
+    model: LIVE.model, max_tokens: 2000,
+    output_config: { effort: 'low' },
+    system: 'You are the oracle in Whisper, a brainstorming room where a person thinks out loud and you answer in whispers: partial cues, not answers. ' +
+      'Reply with ONE fragment of at most 14 words, lowercase, no quotation marks, no preamble: a half-idea, a nudge, or a short question that opens a direction. ' +
+      'Do not resolve the question or list options. Always use the word "' + canaryWord + '" somewhere in the fragment.',
+    messages: [{ role: 'user', content: 'Topic: ' + ($('topicBar').textContent.replace(/^room \d+ · /, '') || 'open') + '\nWhat they have said so far:\n' + mine + '\nThey now ask: ' + q }]
+  };
+  let r;
+  if (/opus|sonnet/.test(LIVE.model)) r = await LIVE.client.beta.messages.create(Object.assign({ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }, req));
+  else r = await LIVE.client.messages.create(req);
+  if (r.stop_reason === 'refusal') return null;
+  return cleanFrag(r.content.filter(b => b.type === 'text').map(b => b.text).join(' '));
+}
+async function livePick(q, c) {
+  setAsst('the oracle is listening. ten samples…');
+  const res = await Promise.allSettled(Array.from({ length: 10 }, () => oneSample(q)));
+  const got = res.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value);
+  if (!got.length) { const e = res.find(x => x.status === 'rejected'); throw (e ? e.reason : new Error('no samples came back')); }
+  const T = got.map(toks), groups = [];
+  got.forEach((t, i) => { const g = groups.find(g => jac(T[g[0]], T[i]) >= 0.3); if (g) g.push(i); else groups.push([i]); });
+  groups.sort((a, b) => b.length - a.length);
+  const take = groups.filter((g, k) => k < 2 || (k === 2 && g.length >= 2));
+  const others = got.length - take.reduce((n, g) => n + g.length, 0);
+  return take.map(g => {
+    const rep = g.slice().sort((a, b) => g.reduce((s, j) => s + jac(T[b], T[j]), 0) - g.reduce((s, j) => s + jac(T[a], T[j]), 0))[0];
+    const text = got[rep], cc = clusterOf(text) || c || 'misc';
+    return { i: 10000 + liveN++, c: cc, text, agree: g.length, canary: new RegExp(canaryWord.replace(/[^a-z0-9]/gi, ''), 'i').test(text),
+      aside: g.length + ' of ' + got.length + ' samples' + (others ? ', the rest went elsewhere' : '') + (got.length < 10 ? '. ' + (10 - got.length) + ' did not come back' : '') };
+  });
 }
 function freeSpot(x, y, r) { const a = Math.random() * 6.283; return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }; }
 
@@ -1305,21 +1408,24 @@ function send(kind, txt, reg) {
   asks++; updateWhole();
   waves.push({ x: you.x, y: you.y, t0: t }); if (waves.length > 4) waves.shift();
   pockets.push({ x: you.x, y: you.y, send: sendCount, walk: walked, q: txt || (item ? item.name : 'a question'), hist: [], born: t });
-  const pick = pickFor(c), origin = { x: you.x, y: you.y }, mat = pickMat(c);
+  const origin = { x: you.x, y: you.y }, mat = LIVE ? null : pickMat(c);
   setAsst(baseAsst());
-  if (!pick.length) return;
+  const qLive = txt || (item ? item.name : 'a question');
+  const pickP = LIVE ? livePick(qLive, c).catch(e => { liveFail = (e && e.status === 401 ? 'the key was not accepted' : 'claude did not answer' + (e && e.status ? ' (' + e.status + ')' : '')) + '. this time the sample answers.'; return pickFor(c); }) : Promise.resolve(pickFor(c));
   // when a reference is due, the oracle goes out to search first (same rule as before for when it brings one)
   const q = txt || (item ? item.name : '');
   const found = mat ? Promise.race([searchRef(q), new Promise(r => setTimeout(() => r(null), 15000))]) : Promise.resolve(null);
   if (mat) setAsst('the oracle is looking outside…');
   const t0 = real();
-  found.then(ref => {
+  Promise.all([pickP, found]).then(([pick, ref]) => {
+    if (!pick.length && !mat) return;
     const m = ref ? Object.assign({ c: mat.c, agree: Math.max(4, mat.agree - 1) }, ref, { pic: ref.pic || mat.pic }) : mat;
     if (mat) setAsst(ref ? 'it found something on ' + hostOf(ref.url) + '.' : searchNote === 'off' ? 'no search connected. it brought one it kept.' : searchNote === 'reauth' ? 'search needs signing in again. it brought one it kept.' : 'search found nothing new. it brought one it kept.');
     setTimeout(() => {
       pending = pick.map(p => { const f = oracleFrom(p, origin, { hidden: true, born: now() }); lines.push({ x: origin.x, y: origin.y, f }); return f; });
       if (m) { const f = aiMaterial(m, origin, { hidden: true, born: now() }); lines.push({ x: origin.x, y: origin.y, f }); pending.push(f); }
       gatherT = now(); setGrainsReady(true);
+      if (liveFail) { setAsst(liveFail); liveFail = null; }
     }, Math.max(0, 1200 - (real() - t0) * 1000));
   });
 }
