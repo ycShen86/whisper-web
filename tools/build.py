@@ -211,7 +211,7 @@ document.addEventListener('DOMContentLoaded',function(){{apply(WT.mode);
 <div class="hero"><canvas id="heroCv" aria-label="whisper"></canvas><div id="heroState" class="hero-state"></div>
 <p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
 <p class="meta">Yanchen Shen · Parts of Speech: Reimagining Computing Through Verbs (VIS 2489) · Harvard GSD · Fall 2026</p>
-<div><a class="btn" href="room/index.html">Enter the room →</a></div></div>
+<div><a class="btn" href="room/index.html">Enter the room</a></div></div>
 
 <section class="top" id="verb"><div class="label">01 · Verb</div><h2 class="sec">to whisper</h2>
 <div class="defs">
