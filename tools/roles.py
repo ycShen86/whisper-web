@@ -6,7 +6,8 @@ CSS = '''
 .roles .k{fill:var(--ink)}.roles .m{fill:var(--mute)}.roles .r{fill:var(--red)}
 .roles .sk{stroke:var(--ink);fill:none}.roles .sm{stroke:var(--mute);fill:none}.roles .sr{stroke:var(--red);fill:none}
 .roles .pf{fill:var(--paper)}
-.roles table{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px;line-height:1.4}
+.roles-more{margin-top:16px}.roles-more summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none}.roles-more summary::-webkit-details-marker{display:none}.roles-more summary::before{content:'+ ';}.roles-more[open] summary::before{content:'\\2212  ';}.roles-more summary:hover{color:var(--ink)}
+.roles table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px;line-height:1.4}
 .roles th,.roles td{text-align:left;vertical-align:top;padding:7px 12px 7px 0;border-top:1px solid var(--line)}
 .roles th{font-weight:normal;color:var(--mute);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .roles td:first-child{white-space:nowrap;padding-right:18px}
@@ -85,4 +86,4 @@ ROWS = [
 def html():
   rows = ''.join('<tr><td class="%s">%s</td><td>%s</td><td>%s</td></tr>' % (c, n, d, w) for n, c, d, w in ROWS)
   return ('<div class="roles"><h4 class="blk">Who is in the room</h4>' + SVG +
-          '<table><thead><tr><th>Who</th><th>Does</th><th>Where</th></tr></thead><tbody>' + rows + '</tbody></table></div>')
+          '<details class="roles-more"><summary>Detailed explanation</summary><table><thead><tr><th>Who</th><th>Does</th><th>Where</th></tr></thead><tbody>' + rows + '</tbody></table></details></div>')
