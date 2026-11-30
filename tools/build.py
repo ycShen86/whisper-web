@@ -192,7 +192,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 @media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
 @media print{{.print-only{{display:flex!important}}.fx,.spec-live{{display:none}}body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}.chapter{{display:block!important}}.ch-tabs{{display:none}}}}
 </style></head><body>
-<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#layout">Layout</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a></nav>
+<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#layout">Layout</a><a href="#build">Build</a></nav>
 <main id="top">
 <div class="hero"><canvas id="heroCv" aria-label="whisper"></canvas><div id="heroState" class="hero-state"></div>
 <p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
@@ -247,9 +247,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <p class="todo-t">TODO · 2-minute screen recording; v1 → v2 iteration note</p></div></div>
 </section>
 
-<section class="top" id="lexicon"><div class="label">07 · Lexicon</div><h2 class="sec">ways of speaking</h2>
-<table><thead><tr><th>Action</th><th>What you mean</th><th>What you see</th></tr></thead><tbody>{lex}</tbody></table>
-</section>
+
 
 <section class="top" id="sources">
 
