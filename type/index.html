@@ -83,7 +83,8 @@ html.embed header{display:none}html.embed .sound{margin:0 0 14px}html.embed .sou
 html.embed .tab[data-tab=explore] .note,html.embed .legend{display:none}
 html.embed label.sl{grid-template-columns:1fr 34px;gap:2px 8px}
 html.embed label.sl span:first-child{grid-column:1/3}
-html.embed .tab[data-tab=overlap] .note,html.embed #ovView,html.embed #ovText,html.embed label.sl:has(#ovW),html.embed .tab[data-tab=overlap] .btns:not(#ovPre),html.embed .tab[data-tab=overlap] h3 ~ h3,html.embed .tab[data-tab=overlap] label.ck{display:none}
+html.embed .tab[data-tab=overlap] .note,html.embed #ovView,html.embed #ovText,html.embed label.sl:has(#ovW),html.embed .tab[data-tab=overlap] .btns:not(#ovPre),html.embed .tab[data-tab=overlap] h3 ~ h3{display:none}
+html.embed .tab[data-tab=overlap] label.ck{margin:8px 0 0}
 html.embed #ovPre{margin-top:10px}html.embed #ovPre button{padding:4px 8px;font-size:12px}
 html.embed #vcv{height:110px}
 .exKeys{display:none}
@@ -1503,6 +1504,8 @@ function drawSignals(x0, x1, h){
     if (tabName === 'overlap') {
       var v = q.get('view') === 'elements' ? 'elements' : 'type', vb = document.querySelector('#ovView button[data-v="' + v + '"]'); if (vb) vb.click();
       if (h) h.textContent = 'Overlap · ' + v;
+      var rl = document.getElementById('ovRed'); if (rl && rl.nextSibling) rl.nextSibling.textContent = ' AI in red (off: black and white)';
+      var cl = document.getElementById('canary3'); if (cl && cl.nextSibling) cl.nextSibling.textContent = ' Canary keyword present';
       var sa = document.querySelector('label.sl:has(#ovA) span'); if (sa) sa.textContent = 'AI · speaks';
       if (v === 'elements') { var dn = document.querySelector('.ovDown'); if (dn) dn.textContent = 'AI steps back'; }
       var pr = document.querySelectorAll('#ovPre button')[+q.get('preset')]; if (q.get('preset') && pr) setTimeout(function(){ pr.click(); }, 0);
