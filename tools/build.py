@@ -5,6 +5,16 @@ prop=re.sub(r'<h1[^>]*>.*?</h1>','',prop,flags=re.S)
 title='Whisper: Computing Below Full Voice'
 body, _, refs = prop.partition('<h2 id="references">References</h2>')
 if not refs: body, _, refs = prop.partition('References')
+refs=re.sub(r'\s+',' ',refs)
+refs=re.sub(r'(https://doi\.org/[^\s<]+)',r'<a href="\1">\1</a>',refs)
+def L(text,url):
+  global refs
+  assert text in refs, text
+  refs=refs.replace(text,'<a href="'+url+'">'+text+'</a>',1)
+L('Design cognition. In <em>Introduction to Human-Computer Interaction</em>','https://academic.oup.com/book/60808/chapter/529002675')
+L('<em>Computers as theatre</em>','https://books.google.com/books?hl=en&amp;lr=&amp;id=kfEEAQAAQBAJ&amp;oi=fnd&amp;pg=PR7&amp;dq=computer+as+theater&amp;ots=RXy74l_qEV&amp;sig=s14r5wUxidwhSsrs3qj3viwOA50#v=onepage&amp;q&amp;f=false')
+L('<em>Grapefruit: A book of instructions and drawings</em>','https://monoskop.org/images/archive/6/64/20190320203953%21Ono_Yoko_Grapefruit_A_Book_of_Instructions_and_Drawings_2000.pdf')
+L('<em>Human-machine reconfigurations: Plans and situated actions</em>','https://archive.org/details/humanmachinereco0000such')
 
 parts=[
  ('I','Proximity','Who can hear. A whisper reaches only those who lean in.',[
@@ -76,8 +86,8 @@ page=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 *{{box-sizing:border-box}}html{{scroll-behavior:smooth}}
 body{{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 "Times New Roman",Times,"Liberation Serif",serif}}
 a{{color:inherit}}
-nav{{position:sticky;top:0;z-index:9;background:rgba(250,250,248,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;gap:22px;padding:12px 32px;font-size:13px;letter-spacing:.04em;text-transform:uppercase}}
-nav a{{text-decoration:none;color:var(--mute)}}nav a:hover{{color:var(--ink)}}nav .home{{color:var(--ink);font-family:WDot;text-transform:none;font-size:18px;margin-right:auto}}
+nav{{position:fixed;top:0;left:0;bottom:0;width:180px;z-index:9;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:12px;padding:28px 24px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;background:var(--paper)}}body{{padding-left:180px}}
+nav a{{text-decoration:none;color:var(--mute)}}nav a:hover{{color:var(--ink)}}nav .home{{color:var(--ink);font-family:WDot;text-transform:none;font-size:22px;margin-bottom:18px}}
 main{{max-width:1180px;margin:0 auto;padding:0 32px}}
 .wf{{font-family:WDot;font-weight:normal}}
 .hero{{min-height:min(88vh,820px);display:flex;flex-direction:column;justify-content:center}}
@@ -89,11 +99,11 @@ section.top{{padding:90px 0;border-top:1px solid var(--line)}}
 .label{{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}}
 h2.sec{{font-family:WDot;font-weight:normal;font-size:56px;margin:0 0 30px}}
 .cols3{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}}.cols3 h4{{margin:0 0 6px;font-size:15px}}
-.defs{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-bottom:48px}}.defs h4{{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}.defs h4 small{{text-transform:none;letter-spacing:0}}.defs ol{{margin:0;padding-left:1.2em}}.defs li{{margin-bottom:6px}}.defs .src{{font-size:13px;color:var(--mute)}}.defs .personal p{{font-size:22px;line-height:1.35;margin:0}}
+.defs{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-bottom:48px}}.defs h4{{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}.defs h4 small{{text-transform:none;letter-spacing:0}}.defs ol{{margin:0;padding-left:1.2em}}.defs li{{margin-bottom:6px}}.defs .src{{font-size:13px;color:var(--mute)}}.defs .personal p{{font-style:italic;margin:0}}
 .terms{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:40px}}.terms div{{border-top:1px solid var(--ink);padding-top:10px}}.terms i{{color:var(--mute)}}
-.proposal{{background:#fff;border:1px solid var(--line);padding:56px 64px;max-width:820px;margin:0 auto 60px}}
+.proposal{{max-width:760px}}
 .proposal h3{{font-family:WDot;font-weight:normal;font-size:34px;margin:0 0 4px}}.proposal .by{{color:var(--mute);font-size:13px;margin-bottom:26px}}
-.proposal p{{font-size:17px;line-height:1.65}}.proposal .refs-list p{{font-family:inherit;font-size:13px;line-height:1.45;padding-left:2em;text-indent:-2em}}
+.proposal p{{line-height:1.6}}.refs-list a{{overflow-wrap:anywhere}}.proposal .refs-list p{{font-family:inherit;font-size:13px;line-height:1.45;padding-left:2em;text-indent:-2em}}
 .toc{{columns:3;list-style:none;padding:0}}.toc li.part{{break-inside:avoid;margin-bottom:18px;font-weight:600}}.toc li.part span{{color:var(--mute);margin-right:6px}}.toc ol{{list-style:none;padding:4px 0 0;font-weight:normal}}
 table{{border-collapse:collapse;width:100%;font-size:14px}}th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}}th{{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}
 .overview td:nth-child(n+4){{text-align:center}}.overview th:nth-child(n+4){{text-align:center}}
@@ -114,10 +124,10 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .builds{{display:grid;grid-template-columns:2fr 1fr;gap:28px}}.frame{{aspect-ratio:16/10;border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
-@media(max-width:820px){{.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}.proposal{{padding:28px}}nav{{overflow-x:auto}}}}
-@media print{{nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}}}
+@media(max-width:820px){{.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
+@media print{{body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}}}
 </style></head><body>
-<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
+<nav><a class="home" href="#top">whisper</a><a href="#verb">Verb</a><a href="#proposal">Proposal</a><a href="#catalog">Catalog</a><a href="#type">Type</a><a href="#build">Build</a><a href="#lexicon">Lexicon</a><a href="#sources">Sources</a></nav>
 <main id="top">
 <div class="hero"><h1>whisper</h1>
 <p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
@@ -135,9 +145,10 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 
 </section>
 
-<section class="top" id="catalog"><div class="label">02 · Visual research catalog</div><h2 class="sec">catalog</h2>
-<div class="label">0 · Proposal</div>
-<article class="proposal"><h3>{title}</h3><div class="by">Rita · Proposal and critical position</div>{body}<p><b>References</b></p><div class="refs-list">{refs}</div></article>
+<section class="top" id="proposal"><div class="label">02 · Proposal</div><h2 class="sec">{title.lower()}</h2>
+<article class="proposal">{body}<h4 class="blk">References</h4><div class="refs-list">{refs}</div></article></section>
+
+<section class="top" id="catalog"><div class="label">03 · Visual research catalog</div><h2 class="sec">catalog</h2>
 
 <div class="label">Structure</div>
 <p style="max-width:760px;font-size:18px">The catalog is ordered by the three relations a whisper sets up. First, who can hear (proximity); then, how settled a thought is (reservation); last, whether to believe it (trust). Each chapter is one sound parameter, and each parameter is one axis of the Whisper type system. Every chapter moves from references, analyzed by formal element, to form, layout and sequence studies, and ends where the parameter lands in the build.</p>
@@ -147,7 +158,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 {chapters}
 </section>
 
-<section class="top" id="type"><div class="label">03 · Typography study</div><h2 class="sec">the whisper type system</h2>
+<section class="top" id="type"><div class="label">04 · Typography study</div><h2 class="sec">the whisper type system</h2>
 <p style="max-width:760px">One drawn skeleton on an 8 × 10 dot grid, with a Times New Roman underlay. A particle layer generated from it changes with how loud, how sure, and who is speaking. The letter shapes stay the same. Three families (Dot, Hollow, Square) in three weights.</p>
 <div class="spec"><img loading="lazy" src="assets/print/whisper_specimen_sheet.svg" alt="Whisper specimen sheet"></div>
 <p><a class="btn" href="type/index.html">Open the type playground →</a></p>
@@ -156,7 +167,7 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <p class="todo-t">TODO · scans of hand sketches and glyph drafts; interaction map v1 → v2 with what each change gave up</p>
 </section>
 
-<section class="top" id="build"><div class="label">04 · Interaction build</div><h2 class="sec">whisper room</h2>
+<section class="top" id="build"><div class="label">05 · Interaction build</div><h2 class="sec">whisper room</h2>
 <div class="builds"><div class="frame"><iframe src="room/index.html" title="Whisper Room" loading="lazy"></iframe></div>
 <div><p><b>Scale:</b> one person thinking at a screen, a room of fragments around them. <span class="todo-t">(confirm wording)</span></p>
 <p>A brainstorming session replayed from real model samples: the data was measured in advance, playback is recorded, so no model is called live.</p>
@@ -164,12 +175,12 @@ footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid 
 <p class="todo-t">TODO · 2-minute screen recording; v1 → v2 iteration note</p></div></div>
 </section>
 
-<section class="top" id="lexicon"><div class="label">05 · Lexicon</div><h2 class="sec">ways of speaking</h2>
+<section class="top" id="lexicon"><div class="label">06 · Lexicon</div><h2 class="sec">ways of speaking</h2>
 <table><thead><tr><th>Action</th><th>What you mean</th><th>What you see</th></tr></thead><tbody>{lex}</tbody></table>
 </section>
 
-<section class="top" id="sources"><div class="label">06 · Sources</div><h2 class="sec">sources</h2>
-<div class="proposal" style="margin:0;max-width:none"><div class="refs-list">{refs}</div></div>
+<section class="top" id="sources"><div class="label">07 · Sources</div><h2 class="sec">sources</h2>
+<div class="proposal" style="max-width:none"><div class="refs-list">{refs}</div></div>
 <h4 class="blk">Images</h4><p class="todo-t">Each reference image's source is listed beneath it in the catalog.</p>
 <h4 class="blk">Use of generative AI</h4><p class="todo-t">TODO · tools, companies, dates, URLs and full prompts, as the course policy requires.</p>
 </section>
