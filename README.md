@@ -1,6 +1,4 @@
-# Whisper · website
-
-Final project site for Parts of Speech (VIS 2489), Harvard GSD, Fall 2026.
-Open `index.html` in a browser. Served with GitHub Pages from the repository root.
+# whisper-web
+Final visualization website for VIS 2489: Parts of Speech: Reimagining Computing Through Verbs (2026 Fall)
 
 © 2026 Rita. All Rights Reserved. See LICENSE.
