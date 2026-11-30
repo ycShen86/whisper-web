@@ -115,4 +115,4 @@ def gallery(ver=''):
     '<figure><img class="d" src="assets/img/room/%s.jpg%s" alt="%s, day" loading="lazy"><img class="n" src="assets/img/room/%s-night.jpg%s" alt="%s, night" loading="lazy">'
     '<figcaption><b>%02d · %s</b><span>%s</span></figcaption></figure>' % (k, q, t, k, q, t, i, t, d)
     for i, (k, t, d) in enumerate(STAGES))
-  return '<details class="room-gal"><summary>Interface stages</summary><div class="rg-grid">' + figs + '</div></details>'
+  return '<details class="room-gal" open><summary>Interface stages</summary><div class="rg-grid">' + figs + '</div></details>'
