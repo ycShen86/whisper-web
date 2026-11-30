@@ -193,7 +193,7 @@ html.embed .exKeys,html.embed .ovKeys{display:grid;grid-template-columns:auto 1f
     <div class="tab" data-tab="overlap">
       <h3>Overlap · form study</h3>
       <p class="note">The AI's voice and yours on one skeleton. Not mapped to a function yet: play with it. <b>Drag on the text</b>: sideways (left to right) is you coming in, your round dots growing. Up and down is the AI: drag up and it speaks louder (filled squares); drag down and it steps back into an outline, rounds off into your shape, then is gone. The index in the corner names the relationship you are in; you can also drag the point there. It reads like a conversation over time: bottom-left is the start, both quiet; the more turns, the further up and right, until both are loud. Top-left = the AI alone, bottom-right = you alone.</p>
-      <div class="ovKeys"><b>Drag →</b><span>you come in</span><b>Drag ↑</b><span>the AI speaks louder</span><b>Drag ↓</b><span>it steps back: outline → rounds off into you → gone</span><b>Index</b><span>names the relationship; drag its point</span></div>
+      <div class="ovKeys"><b>Drag →</b><span>you come in</span><b>Drag ↑</b><span>the AI speaks louder</span><b>Drag ↓</b><span class="ovDown">it steps back</span><b>Index</b><span>names the relationship; drag its point</span></div>
       <div class="seg" id="ovView"><button data-v="type" class="on">Type</button><button data-v="elements">Elements</button></div>
       <p class="note">Elements: the same relationship with only the type's two basic shapes, one square (the AI) and one circle (you).</p>
       <input type="text" id="ovText" value="whisper">
@@ -1502,6 +1502,8 @@ function drawSignals(x0, x1, h){
     if (tabName === 'overlap') {
       var v = q.get('view') === 'elements' ? 'elements' : 'type', vb = document.querySelector('#ovView button[data-v="' + v + '"]'); if (vb) vb.click();
       if (h) h.textContent = 'Overlap · ' + v;
+      var sa = document.querySelector('label.sl:has(#ovA) span'); if (sa) sa.textContent = 'AI · speaks';
+      if (v === 'elements') { var dn = document.querySelector('.ovDown'); if (dn) dn.textContent = 'AI steps back'; }
       var pr = document.querySelectorAll('#ovPre button')[+q.get('preset')]; if (q.get('preset') && pr) setTimeout(function(){ pr.click(); }, 0);
     } else if (h) h.textContent = 'Explore';
     if (h) h.after(document.querySelector('header .sound'));
