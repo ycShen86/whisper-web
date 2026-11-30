@@ -87,3 +87,31 @@ def html():
   rows = ''.join('<tr><td class="%s">%s</td><td>%s</td><td>%s</td></tr>' % (c, n, d, w) for n, c, d, w in ROWS)
   return ('<div class="roles"><h4 class="blk">Who is in the room</h4>' + SVG +
           '<details class="roles-more"><summary>Detailed explanation</summary><table><thead><tr><th>Who</th><th>Does</th><th>Where</th></tr></thead><tbody>' + rows + '</tbody></table></details></div>')
+
+STAGES = [
+  ('01-entry', 'Entry', 'Name a topic and choose how long.'),
+  ('02-room', 'In the room', 'Mid-session: you stand in your own range among earlier whispers.'),
+  ('03-draft', 'Writing', 'Typed words appear where you stand.'),
+  ('04-carry', 'Carry', 'Holding Enter widens the ring toward the oracle’s line.'),
+  ('05-asked', 'Asked', 'Released past the line: the oracle answers in whispers.'),
+  ('06-lean', 'Lean in', 'One whisper up close: 9 of 10 samples agree. Confirm, make it yours, or let it fade.'),
+  ('07-map', 'Map of the walk', 'The whole space and the path you took.'),
+  ('08-share', 'Share of voice', 'Each region placed by how much was yours and how much was the oracle’s.'),
+]
+GAL_CSS = '''
+.room-gal{margin-top:22px}
+.room-gal summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none}.room-gal summary::-webkit-details-marker{display:none}
+.room-gal summary::before{content:'+ '}.room-gal[open] summary::before{content:'\\2212  '}.room-gal summary:hover{color:var(--ink)}
+.rg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 22px;margin-top:16px}
+.rg-grid figure{margin:0}.rg-grid img{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.rg-grid figcaption{font-size:14px;line-height:1.4;margin-top:8px}.rg-grid figcaption b{font-weight:normal;margin-right:6px}.rg-grid figcaption span{color:var(--mute)}
+.rg-grid .n{display:none}:root[data-mode=night] .rg-grid .d{display:none}:root[data-mode=night] .rg-grid .n{display:block}
+@media(max-width:700px){.rg-grid{grid-template-columns:1fr}}
+'''
+def gallery(ver=''):
+  q = ('?v=' + ver) if ver else ''
+  figs = ''.join(
+    '<figure><img class="d" src="assets/img/room/%s.jpg%s" alt="%s, day" loading="lazy"><img class="n" src="assets/img/room/%s-night.jpg%s" alt="%s, night" loading="lazy">'
+    '<figcaption><b>%02d · %s</b><span>%s</span></figcaption></figure>' % (k, q, t, k, q, t, i + 1, t, d)
+    for i, (k, t, d) in enumerate(STAGES))
+  return '<details class="room-gal"><summary>Interface stages</summary><div class="rg-grid">' + figs + '</div></details>'
