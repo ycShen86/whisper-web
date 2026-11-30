@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded',function(){{apply(WT.mode);
 <section class="top" id="type"><div class="label">04 · Typography study</div><h2 class="sec">the whisper type system</h2>
 <p style="max-width:760px">A particle layer generated from the drawn skeleton (see the letter study in the catalog) changes with how loud, how sure, and who is speaking. The letter shapes stay the same. Three families (Dot, Hollow, Square) in three weights.</p>
 <div class="spec-live" id="specLive"></div><div class="spec print-only"><img loading="lazy" src="assets/print/whisper_specimen_sheet.svg" alt="Whisper specimen sheet"></div>
-<p><a class="btn" href="type/index.html">Open the type playground →</a></p>
+<p><a class="btn" href="type/index.html">Open the type playground</a></p>
 </section>
 
 <section class="top" id="layout"><div class="label">05 · Layout</div><h2 class="sec">in the interface</h2>
