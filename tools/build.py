@@ -18,6 +18,10 @@ def L(text,url):
 L('Design cognition. In <em>Introduction to Human-Computer Interaction</em>','https://academic.oup.com/book/60808/chapter/529002675')
 L('<em>Computers as theatre</em>','https://books.google.com/books?hl=en&amp;lr=&amp;id=kfEEAQAAQBAJ&amp;oi=fnd&amp;pg=PR7&amp;dq=computer+as+theater&amp;ots=RXy74l_qEV&amp;sig=s14r5wUxidwhSsrs3qj3viwOA50#v=onepage&amp;q&amp;f=false')
 L('<em>Grapefruit: A book of instructions and drawings</em>','https://monoskop.org/images/archive/6/64/20190320203953%21Ono_Yoko_Grapefruit_A_Book_of_Instructions_and_Drawings_2000.pdf')
+CITES=[('manakul',r'Manakul,\s+Liusie,\s+and\s+Gales\s+\(2023\)'),('hornbaek',r'Hornbæk,\s+Kristensson,\s+and\s+Oulasvirta\s+\(2025\)'),('maier',r'Maier,\s+Schneider,\s+and\s+Feuerriegel\s+\(2026\)'),('ouyang',r'Ouyang\s+et\s+al\.,\s+2022'),('ono',r'Yoko\s+Ono’s\s+<em>Grapefruit</em>\s+\(1964/2000\)'),('suchman',r'Suchman\s+\(2007\)'),('horvitz',r'Horvitz\s+\(1999\)'),('laurel',r'Laurel\s+\(2014\)')]
+for ck,cp in CITES:
+  body,cn=re.subn(cp,lambda m:'<span class="cite" data-ref="'+ck+'">'+m.group(0)+'</span>',body)
+  assert cn>=1,ck
 L('<em>Human-machine reconfigurations: Plans and situated actions</em>','https://archive.org/details/humanmachinereco0000such')
 
 parts=[
@@ -165,6 +169,14 @@ h2.sec{{font-family:WDot;font-weight:normal;font-size:56px;margin:0 0 30px}}
 .terms{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:40px}}.terms div{{border-top:1px solid var(--ink);padding-top:10px}}.terms i{{color:var(--mute)}}
 .proposal{{max-width:760px}}
 .proposal h3{{font-family:WDot;font-weight:normal;font-size:34px;margin:0 0 4px}}.proposal .by{{color:var(--mute);font-size:13px;margin-bottom:26px}}
+.cite{{border-bottom:1px dotted var(--mute);cursor:help}}.cite:hover,.cite:focus{{border-bottom:1px solid var(--ink);outline:none}}
+.cite-tip{{position:fixed;left:0;top:0;z-index:80;display:flex;gap:14px;width:min(420px,calc(100vw - 20px));padding:14px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.12);pointer-events:none;opacity:0;transition:opacity .15s;font:14px/1.45 "Times New Roman",Times,"Liberation Serif",serif}}
+.cite-tip.on{{opacity:1}}.ct-img{{width:96px;height:auto;align-self:flex-start;flex:none}}
+.ct-cover{{flex:none;width:96px;height:136px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}}
+.ct-book{{background:var(--ink);color:var(--paper);padding:10px 8px;justify-content:space-between}}.ct-book b{{font-size:12px;line-height:1.15;font-weight:normal;hyphens:auto;overflow-wrap:anywhere}}.ct-book i{{font-size:10px;line-height:1.2;opacity:.75}}.ct-book span{{font-size:9px;letter-spacing:.04em;text-transform:uppercase;opacity:.8}}
+.ct-paper{{border:1px solid var(--line);padding:8px 7px;gap:4px}}.ct-paper small{{font-size:7px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}}.ct-paper b{{font-size:9px;line-height:1.2;text-align:center}}.ct-paper span{{font-size:7px;text-align:center;color:var(--mute)}}.ct-paper s{{display:block;height:2px;background:var(--line);margin-top:3px}}
+.ct-txt{{min-width:0}}.ct-src{{font-size:12px;color:var(--mute)}}.ct-lab{{margin-top:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}}
+.cite-tip blockquote{{margin:4px 0 0;font-size:15px;line-height:1.4}}.cite-tip mark{{background:none;color:inherit;box-shadow:inset 0 -.45em 0 var(--line)}}.ct-where{{margin-top:6px;font-size:12px;color:var(--mute)}}
 .proposal p{{line-height:1.6}}.refs-list a{{overflow-wrap:anywhere}}.proposal .refs-list p{{font-family:inherit;font-size:13px;line-height:1.45;padding-left:2em;text-indent:-2em}}
 .toc{{columns:3;list-style:none;padding:0}}.toc li.part{{break-inside:avoid;margin-bottom:18px;font-weight:600}}.toc li.part span{{color:var(--mute);margin-right:6px}}.toc ol{{list-style:none;padding:4px 0 0;font-weight:normal}}
 table{{border-collapse:collapse;width:100%;font-size:14px}}th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}}th{{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:normal}}
@@ -282,7 +294,7 @@ function step(){{im[i].classList.remove('on');i=(i+1)%im.length;im[i].classList.
 setTimeout(step,1200);}})();
 document.querySelectorAll('.gl-tabs button').forEach(function(b){{b.onclick=function(){{document.querySelectorAll('.gl-tabs button').forEach(function(x){{x.classList.toggle('on',x===b);}});document.getElementById('glyphImg').src='assets/glyphs/glyphs_'+b.dataset.g+'.svg';document.getElementById('glyphCap').textContent=b.dataset.cap;}};}});
 </script>
-{SPJS}<script src="type/whisper-glyphs.js?v={VER}"></script><script src="type/whisper.js?v={VER}"></script><script src="assets/form-fx.js?v={VER}"></script><script src="type/whisper-sound.js?v={VER}"></script><script src="assets/specimen-live.js?v={VER}"></script><script src="assets/send-fx.js?v={VER}"></script>
+{SPJS}<script src="type/whisper-glyphs.js?v={VER}"></script><script src="type/whisper.js?v={VER}"></script><script src="assets/form-fx.js?v={VER}"></script><script src="type/whisper-sound.js?v={VER}"></script><script src="assets/specimen-live.js?v={VER}"></script><script src="assets/send-fx.js?v={VER}"></script><script src="assets/cite-tip.js?v={VER}"></script>
 <script>
 (function(){{
 var W=window.Whisper,cv=document.getElementById('heroCv'),st=document.getElementById('heroState');
