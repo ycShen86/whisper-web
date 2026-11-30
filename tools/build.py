@@ -189,7 +189,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .build-h{{display:flex;align-items:center;gap:40px;flex-wrap:wrap}}.build-h .sec{{margin:0}}.build-intro{{max-width:820px;font-size:18px;margin:22px 0 30px}}.frame{{height:max(640px,88vh);border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
-@media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}body{{padding-left:0}}}}
+@media(max-width:820px){{.typegrid,.defs,.cols3,.terms,.claim,.refs,.two,.builds,.gallery{{grid-template-columns:1fr}}.toc{{columns:1}}nav{{position:sticky;width:auto;bottom:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}}.mode-t{{margin:0 0 0 auto}}body{{padding-left:0}}}}
 @media print{{.print-only{{display:flex!important}}.fx,.spec-live{{display:none}}body{{padding-left:0}}nav,.btn,.frame{{display:none}}.chapter,.part-h{{break-before:page}}.chapter{{display:block!important}}.ch-tabs{{display:none}}}}
 </style><script>/* day / night, shared with the type pages and the room through localStorage 'whisper-mode' */
 (function(){{var K='whisper-mode',D=document.documentElement;
