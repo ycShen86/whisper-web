@@ -191,7 +191,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <span class="ctl"><span class="clock" id="clock">–</span><span id="clockL">not started</span></span>
   <label class="ctl" for="th">hearing threshold <input type="range" id="th" min="0" max="8" step="1" value="3"><span id="thv">3/10</span></label>
   <button id="whole" type="button" class="red" disabled>Whole space after 3 rounds</button>
-  <button id="snd" type="button">Sound off</button>
+  <label class="ctl" for="vol">volume <input type="range" id="vol" min="0" max="100" step="5" value="60"></label> <button id="snd" type="button" aria-pressed="true">Sound on</button>
 </header>
 <div id="brain" role="dialog" aria-modal="true" aria-labelledby="brainH">
   <div class="bx">
@@ -1768,13 +1768,27 @@ $('sample').addEventListener('click', () => {
 });
 
 /* sound */
-let snd = null, soundOn = false;
+let snd = null, soundOn = true, VOL = 0.6, tickOut = null;
+/* sound is on from the start; the browser only lets it play after your first click or key, so it wakes then */
+function ensureSnd() {
+  if (!soundOn) return;
+  if (!snd) { snd = window.WhisperSound && WhisperSound.create({ master: VOL }); if (!snd) { soundOn = false; $('snd').textContent = 'No audio here'; return; } }
+  if (snd.context.state !== 'running') snd.context.resume();
+}
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, ensureSnd, { capture: true }));
+function sndLabel() { $('snd').textContent = soundOn && VOL > 0 ? 'Sound on' : 'Muted'; $('snd').setAttribute('aria-pressed', String(soundOn)); }
 $('snd').addEventListener('click', () => {
   soundOn = !soundOn;
-  if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: 0.6 }); if (!snd) { soundOn = false; $('snd').textContent = 'No audio here'; return; } }
-  if (snd) { if (soundOn) snd.context.resume().then(soundHello); else snd.mute(true); }
-  $('snd').textContent = soundOn ? 'Sound on' : 'Sound off';
-  if (soundOn) setAsst('sound on. only the oracle makes sound: move over a whisper to hear it.');
+  if (soundOn) { if (VOL === 0) { VOL = 0.6; $('vol').value = 60; if (snd) snd.setMaster(VOL); } ensureSnd(); if (snd) snd.context.resume().then(soundHello); setAsst('sound on. only the oracle makes sound: move over a whisper to hear it.'); }
+  else if (snd) snd.mute(true);
+  sndLabel();
+});
+$('vol').addEventListener('input', e => {
+  VOL = +e.target.value / 100;
+  if (snd) snd.setMaster(VOL);
+  if (tickOut) tickOut.gain.value = 0.7 * VOL / 0.6;
+  if (VOL === 0 && snd) snd.mute(true);
+  sndLabel();
 });
 /* a short soft chime when sound turns on, so you know it works before you find a whisper */
 function soundHello() {
@@ -1885,7 +1899,7 @@ const gest = (() => {
   let ac = null, out = null, hold = null;
   function ctx() {
     if (!soundOn) return null;
-    if (!ac) { ac = snd ? snd.context : new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.7; out.connect(ac.destination); }
+    if (!ac) { ac = snd ? snd.context : new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.7 * VOL / 0.6; out.connect(ac.destination); tickOut = out; }
     if (ac.state === 'suspended') ac.resume();
     return ac;
   }
