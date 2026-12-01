@@ -14,7 +14,7 @@ def cloud(text_html, groups, seed, height=520):
             ang=(j/k)*6.283+rnd.uniform(-.5,.5); r=sp*rnd.uniform(.25,1)
             x=cx+r*1.35*__import__('math').cos(ang); y=cy+r*__import__('math').sin(ang)
             x=min(100-(w/2+12)/10.0,max(34,x)); y=min(78,max(6,y))
-            items+=(f'<a class="cl-i" href="{href}" target="_blank" rel="noopener" data-x="{x:.1f}" data-y="{y:.1f}" data-ph="{rnd.uniform(0,6.28):.2f}" style="width:{w}px;left:{x:.1f}%;top:{y:.1f}%">'
+            items+=(f'<a class="cl-i"'+(f' href="{href}" target="_blank" rel="noopener"' if href!=src else '')+f' data-x="{x:.1f}" data-y="{y:.1f}" data-ph="{rnd.uniform(0,6.28):.2f}" style="width:{w}px;left:{x:.1f}%;top:{y:.1f}%">'
                     f'<img loading="lazy" src="{src}" alt=""><span class="cl-n">{n}</span><span class="cl-c">{cap}</span></a>')
     return f'<div class="cloud" style="height:{height}px"><div class="cl-text">{text_html}</div>{labels}{items}</div>'
 
