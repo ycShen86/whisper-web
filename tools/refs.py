@@ -8,12 +8,13 @@ def cloud(text_html, groups, seed, height=520):
     for label,cx,cy,sp,its in groups:
         labels+=f'<span class="cl-g" style="left:{cx}%;top:{max(0,cy-sp-6)}%">{label}</span>'
         k=len(its)
-        for j,(src,n,cap,w) in enumerate(its):
+        for j,it in enumerate(its):
+            src,n,cap,w=it[:4]; href=it[4] if len(it)>4 else src
             # spread items on a loose arc around the cluster centre, with jitter
             ang=(j/k)*6.283+rnd.uniform(-.5,.5); r=sp*rnd.uniform(.25,1)
             x=cx+r*1.35*__import__('math').cos(ang); y=cy+r*__import__('math').sin(ang)
             x=min(100-(w/2+12)/10.0,max(34,x)); y=min(78,max(6,y))
-            items+=(f'<a class="cl-i" href="{src}" data-x="{x:.1f}" data-y="{y:.1f}" data-ph="{rnd.uniform(0,6.28):.2f}" style="width:{w}px;left:{x:.1f}%;top:{y:.1f}%">'
+            items+=(f'<a class="cl-i" href="{href}" target="_blank" rel="noopener" data-x="{x:.1f}" data-y="{y:.1f}" data-ph="{rnd.uniform(0,6.28):.2f}" style="width:{w}px;left:{x:.1f}%;top:{y:.1f}%">'
                     f'<img loading="lazy" src="{src}" alt=""><span class="cl-n">{n}</span><span class="cl-c">{cap}</span></a>')
     return f'<div class="cloud" style="height:{height}px"><div class="cl-text">{text_html}</div>{labels}{items}</div>'
 
@@ -70,11 +71,11 @@ clouds.forEach(function(cl){
 '''
 
 U='assets/refs/uncertainty/'; T='assets/refs/theatre/'
-unc_text='<h5>LLM uncertainty</h5><p class="q">Uncertainty: what lies between 0 and 1.</p><p>Epistemic uncertainty comes from what the model has not seen; aleatoric uncertainty is noise in the world itself. Together they are the model’s prediction uncertainty.</p><p class="src"><a href="https://imerit.ai/resources/blog/a-comprehensive-introduction-to-uncertainty-in-machine-learning-all-una/">iMerit</a> · <a href="https://today.usc.edu/ai-and-the-human-problem-of-uncertainty/">USC Today</a> · <a href="https://www.nvidia.com/en-au/glossary/computer-vision/">NVIDIA</a></p>'
+unc_text='<h5>LLM uncertainty</h5><p class="q">Uncertainty: what lies between 0 and 1.</p><p>Epistemic uncertainty comes from what the model has not seen; aleatoric uncertainty is noise in the world itself. Together they are the model’s prediction uncertainty.</p><p class="src"><a href="https://imerit.ai/resources/blog/a-comprehensive-introduction-to-uncertainty-in-machine-learning-all-una/">iMerit</a> · <a href="https://today.usc.edu/ai-and-the-human-problem-of-uncertainty/">USC Today</a> · <a href="https://www.nvidia.com/en-au/glossary/computer-vision/">NVIDIA</a> · <a href="https://excavating.ai">Excavating AI</a></p>'
 unc=cloud(unc_text,[
-  ('Model uncertainty',44,42,18,[(U+'02.jpg','01','What happens when AI faces the human problem of uncertainty? USC Today',120),(U+'03.jpg','02','Types of uncertainty, iMerit',170)]),
-  ('Epistemic · aleatoric',66,44,18,[(U+'04.jpg','03','Epistemic uncertainty',150),(U+'05.jpg','04','Aleatoric uncertainty',140),(U+'06.jpg','05','Prediction uncertainty',190),(U+'07.jpg','06','Categorizing uncertainty in an ML project',160)]),
-  ('Computer vision',86,46,10,[(U+'08.jpg','07','Computer vision: from input image to output class, NVIDIA',220)]),
+  ('Model uncertainty',44,42,18,[(U+'02.jpg','01','What happens when AI faces the human problem of uncertainty? USC Today',120),(U+'03.jpg','02','Types of uncertainty, iMerit',170),(U+'09.jpg','03','Crawford &amp; Paglen, Excavating AI (2019): Magritte’s apple, labelled by an object detector',150,'https://excavating.ai')]),
+  ('Epistemic · aleatoric',66,44,18,[(U+'04.jpg','04','Epistemic uncertainty',150),(U+'05.jpg','05','Aleatoric uncertainty',140),(U+'06.jpg','06','Prediction uncertainty',190),(U+'07.jpg','07','Categorizing uncertainty in an ML project',160)]),
+  ('Computer vision',86,46,10,[(U+'08.jpg','08','Computer vision: from input image to output class, NVIDIA',220)]),
 ],seed=11)
 
 thr_text='<h5>Whisper amplifier</h5><p>Cue to performers · speak out loud the whisper.</p><p><i>sotto voce</i>: Italian for “under the voice”: said, sung or played so quietly that only people nearby can hear.</p><p class="src">Brenda Laurel, <i>Computers as Theatre</i>, ch. 1 and 2</p>'
