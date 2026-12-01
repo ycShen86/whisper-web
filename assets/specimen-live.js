@@ -43,7 +43,7 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
   root.innerHTML = html;
   /* floating visualizer: opens over the type section, can be dragged, disappears outside it */
   var fw = document.createElement('div'); fw.className = 'sl-float'; fw.hidden = true;
-  fw.innerHTML = '<div class="sl-fhead"><span class="sl-ftitle">sound visualizer</span><span class="sl-seg"><button data-v="particles" class="on">Particles</button><button data-v="wave">Waveform</button><button data-v="spectrum">Spectrum</button></span><button class="sl-fx" type="button" aria-label="Close">×</button></div>'
+  fw.innerHTML = '<div class="sl-fhead"><span class="sl-ftitle">sound visualizer</span><span class="sl-seg"><button data-v="wave" class="on">Waveform</button><button data-v="particles">Particles</button><button data-v="spectrum">Spectrum</button></span><button class="sl-fx" type="button" aria-label="Close">×</button></div>'
     + '<canvas class="sl-vcv"></canvas><div class="sl-ffoot"><button class="sl-snd" type="button" aria-pressed="false">Sound off</button><span>drag the bar to move</span></div>';
   document.body.appendChild(fw);
   var vbtn = document.createElement('button'); vbtn.className = 'sl-vfab'; vbtn.type = 'button'; vbtn.textContent = 'Sound visualizer'; vbtn.hidden = true;
@@ -120,7 +120,7 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
   }
 
   /* ---- visualizer (ported from the playground) ---- */
-  var vcv = fw.querySelector('.sl-vcv'), vg = vcv.getContext('2d'), vMode = 'particles';
+  var vcv = fw.querySelector('.sl-vcv'), vg = vcv.getContext('2d'), vMode = 'wave';
   Array.prototype.forEach.call(fw.querySelectorAll('.sl-seg button'), function (b) {
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); vMode = b.dataset.v;
       Array.prototype.forEach.call(fw.querySelectorAll('.sl-seg button'), function (x) { x.classList.toggle('on', x === b); }); });
