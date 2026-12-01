@@ -76,7 +76,7 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
   })();
   var typeSec = document.getElementById('type') || root;
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (e) { inType = e[0].isIntersecting; fShow(); }, { rootMargin: '-35% 0px -35% 0px' }).observe(typeSec);
+    new IntersectionObserver(function (e) { var was = inType; inType = e[0].isIntersecting; fShow(); if (inType !== was && window.__slAuto) window.__slAuto(inType); }, { rootMargin: '-35% 0px -35% 0px' }).observe(typeSec);
   } else { inType = true; }
 
   var lays = {};
@@ -93,8 +93,8 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
   var snd = null, soundOn = false, hoverP = null, analyser = null, wave = null, spec = null, sFrame = 0;
   var sbs = [root.querySelector('.sl-snd'), fw.querySelector('.sl-snd')];
   function setSb(txt) { sbs.forEach(function (b) { b.textContent = txt; b.setAttribute('aria-pressed', soundOn); }); }
-  sbs.forEach(function (sb) { sb.addEventListener('click', function () {
-    soundOn = !soundOn;
+  function setSound(on) {
+    soundOn = on;
     if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: 0.7 }); if (!snd) { soundOn = false; setSb('No audio here'); return; } }
     if (snd) { if (soundOn) { snd.context.resume(); snd.setMaster(0.7); } else { snd.mute(true); snd.setMaster(0); } }
     if (snd && !analyser) {
@@ -102,7 +102,13 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
       snd.output.connect(analyser); wave = new Float32Array(analyser.fftSize); spec = new Float32Array(analyser.frequencyBinCount);
     }
     setSb(soundOn ? 'Sound on' : 'Sound off');
-  }); });
+  }
+  sbs.forEach(function (sb) { sb.addEventListener('click', function () { setSound(!soundOn); }); });
+  /* the browser keeps audio asleep until the first click or key on the page; wake it then if sound should be on */
+  function wake() { if (soundOn && snd && snd.context.state !== 'running') snd.context.resume(); }
+  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+  /* scrolling into the type system opens the visualizer with sound on; leaving the section closes both */
+  window.__slAuto = function (inside) { if (inside) { setOpen(true); setSound(true); } else { setOpen(false); if (soundOn) setSound(false); } };
   cells.forEach(function (c) {
     c.cv.addEventListener('mouseenter', function () { hoverP = c; });
     c.cv.addEventListener('mouseleave', function () { if (hoverP === c) hoverP = null; });
