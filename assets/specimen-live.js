@@ -3,6 +3,7 @@
  */
 var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fafaf8', ghost: '#b5b5b5', mute: '#8a8a86', faint: '#dcdcd8', guide: '#c8c8c4', panel: '#f4f4f2', red: '#e8321e' });
 
+var SND_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>', SND_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 (function () {
   var W = window.Whisper, root = document.getElementById('specLive');
   if (!W || !root) return;
@@ -39,12 +40,12 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
     });
     html += '</div>';
   });
-  html += '<div class="sl-bar"><button class="sl-snd" type="button" aria-pressed="false">Sound off</button><span class="sl-hint">Turn the sound on, then hover a cell to hear it. The same parameters that move the dots shape the sound.</span><button class="sl-vopen" type="button">Sound visualizer</button></div>';
+  html += '<div class="sl-bar"><button class="sl-snd" type="button" aria-pressed="false" aria-label="Sound off" title="Sound off">' + SND_OFF + '</button><span class="sl-hint">Turn the sound on, then hover a cell to hear it. The same parameters that move the dots shape the sound.</span><button class="sl-vopen" type="button">Sound visualizer</button></div>';
   root.innerHTML = html;
   /* floating visualizer: opens over the type section, can be dragged, disappears outside it */
   var fw = document.createElement('div'); fw.className = 'sl-float'; fw.hidden = true;
   fw.innerHTML = '<div class="sl-fhead"><span class="sl-ftitle">sound visualizer</span><span class="sl-seg"><button data-v="wave" class="on">Waveform</button><button data-v="particles">Particles</button><button data-v="spectrum">Spectrum</button></span><button class="sl-fx" type="button" aria-label="Close">×</button></div>'
-    + '<canvas class="sl-vcv"></canvas><div class="sl-ffoot"><button class="sl-snd" type="button" aria-pressed="false">Sound off</button><span>drag the bar to move</span></div>';
+    + '<canvas class="sl-vcv"></canvas><div class="sl-ffoot"><button class="sl-snd" type="button" aria-pressed="false" aria-label="Sound off" title="Sound off">' + SND_OFF + '</button><span>drag the bar to move</span></div>';
   document.body.appendChild(fw);
   var vbtn = document.createElement('button'); vbtn.className = 'sl-vfab'; vbtn.type = 'button'; vbtn.textContent = 'Sound visualizer'; vbtn.hidden = true;
   document.body.appendChild(vbtn);
@@ -92,7 +93,7 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
   /* ---- sound: hover a cell to hear it (whisper-sound.js, same engine as the playground) ---- */
   var snd = null, soundOn = false, hoverP = null, analyser = null, wave = null, spec = null, sFrame = 0;
   var sbs = [root.querySelector('.sl-snd'), fw.querySelector('.sl-snd')];
-  function setSb(txt) { sbs.forEach(function (b) { b.textContent = txt; b.setAttribute('aria-pressed', soundOn); }); }
+  function setSb(txt) { sbs.forEach(function (b) { if (txt === 'on' || txt === 'off') { b.innerHTML = txt === 'on' ? SND_ON : SND_OFF; b.setAttribute('aria-label', txt === 'on' ? 'Sound on' : 'Sound off'); b.title = b.getAttribute('aria-label'); } else b.textContent = txt; b.setAttribute('aria-pressed', soundOn); }); }
   function setSound(on) {
     soundOn = on;
     if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: 0.7 }); if (!snd) { soundOn = false; setSb('No audio here'); return; } }
@@ -101,7 +102,7 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
       analyser = snd.context.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.8;
       snd.output.connect(analyser); wave = new Float32Array(analyser.fftSize); spec = new Float32Array(analyser.frequencyBinCount);
     }
-    setSb(soundOn ? 'Sound on' : 'Sound off');
+    setSb(soundOn ? 'on' : 'off');
   }
   sbs.forEach(function (sb) { sb.addEventListener('click', function () { setSound(!soundOn); }); });
   /* the browser keeps audio asleep until the first click or key on the page; wake it then if sound should be on */
