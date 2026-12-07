@@ -128,6 +128,9 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
   }
 
   /* ---------- one study ---------- */
+  var SND_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>', SND_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+  function sndIcon(b, on) { b.innerHTML = on ? SND_ON : SND_OFF; b.setAttribute('aria-label', on ? 'Sound on' : 'Sound off'); b.title = on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(on)); }
+
   function build(el) {
     var key = el.getAttribute('data-fx'), C = FX[key];
     if (!C) return;
@@ -137,7 +140,7 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
         '<div class="fx-act"><b>' + C.action + '</b><span>' + C.hint + '</span></div>' +
         '<label class="fx-sl"><span class="fx-pn">' + C.param + '</span><input type="range" min="0" max="1" step="0.01" value="0"><span class="fx-v">0.00</span></label>' +
         (C.toggle ? '<button class="fx-tg" type="button">' + C.toggle[0] + '</button>' : '') +
-        '<button class="fx-snd" type="button" aria-pressed="false">sound off</button>' +
+        '<button class="fx-snd" type="button" aria-pressed="false" aria-label="Sound off" title="Sound off">' + SND_OFF + '</button>' +
         '<canvas class="fx-viz" width="160" height="36"></canvas>' +
       '</div>';
     var cv = el.querySelector('.fx-cv'), g = cv.getContext('2d');
@@ -175,10 +178,9 @@ var WT = window.WT || (window.WT = { ink: '#111111', card: '#ffffff', page: '#fa
       soundOn = !soundOn;
       if (soundOn && active && active !== stopSelf) active();
       active = soundOn ? stopSelf : null;
-      btn.textContent = soundOn ? 'sound on' : 'sound off';
-      btn.setAttribute('aria-pressed', soundOn);
+      sndIcon(btn, soundOn);
     });
-    function stopSelf() { soundOn = false; btn.textContent = 'sound off'; btn.setAttribute('aria-pressed', 'false'); }
+    function stopSelf() { soundOn = false; sndIcon(btn, false); }
 
     var last = performance.now() / 1000;
     function loop() {

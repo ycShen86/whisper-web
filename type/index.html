@@ -97,7 +97,7 @@ html.embed .exKeys,html.embed .ovKeys{display:grid;grid-template-columns:auto 1f
   <h1>whisper</h1>
   <span class="sub">a type system for uncertain voices · skeleton by Yanchen Shen · particles by code</span>
   <div class="mode" id="modeSeg"><button data-v="day">Day</button><button data-v="night">Night</button></div>
-  <div class="sound"><button id="soundBtn" title="Synthesised sound that follows the motion">Sound off</button><input type="range" id="soundVol" min="0" max="1" step="0.01" value="0.7" title="Sound level"></div>
+  <div class="sound"><button id="soundBtn" title="Sound off: synthesised sound that follows the motion" aria-label="Sound off" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><input type="range" id="soundVol" min="0" max="1" step="0.01" value="0.7" title="Sound level"></div>
   <nav id="tabs">
     <button data-tab="play" class="on">Playground</button>
     <button data-tab="states">States</button>
@@ -112,7 +112,7 @@ html.embed .exKeys,html.embed .ovKeys{display:grid;grid-template-columns:auto 1f
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <div class="canary" id="canaryMark"><i></i><span>canary</span></div>
-    <div class="hint" id="hint">Move the pointer over the text to lean in. Scroll over it to make it louder or quieter. Turn Sound on to hear it.</div>
+    <div class="hint" id="hint">Move the pointer over the text to lean in. Scroll over it to make it louder or quieter. Press the speaker to hear it.</div>
   </div>
   <details id="viz" open>
     <summary>Sound visualizer <span class="vseg" id="vseg"><button data-v="particles" class="on">Particles</button><button data-v="wave">Waveform</button><button data-v="spectrum">Spectrum</button></span></summary>
@@ -173,7 +173,7 @@ html.embed .exKeys,html.embed .ovKeys{display:grid;grid-template-columns:auto 1f
     <div class="tab" data-tab="states">
       <h3>Word</h3>
       <input type="text" id="statesText" value="whisper">
-      <p class="note">Speakers × registers on one skeleton, then one parameter at a time from 0 to 1. Use it as the parameter specimen for the catalogue. With Sound on, point at a cell to hear it.</p>
+      <p class="note">Speakers × registers on one skeleton, then one parameter at a time from 0 to 1. Use it as the parameter specimen for the catalogue. With the speaker on, point at a cell to hear it.</p>
       <label class="sw"><input type="checkbox" id="statesAnim" checked><span class="sw-track"><span class="sw-knob"></span></span><span class="sw-label">Motion</span></label>
       <h3>Canary</h3>
       <label class="ck"><input type="checkbox" id="canary4" checked> Canary keyword present</label>
@@ -1357,13 +1357,14 @@ document.getElementById('rec').onclick = function(e){
 
 /* ---------- sound ---------- */
 var snd = null, soundOn = false, hot = [], sFrame = 0;
+var SND_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>', SND_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 var soundBtn = document.getElementById('soundBtn');
 soundBtn.onclick = function(){
   soundOn = !soundOn;
   if (soundOn && !snd) { snd = window.WhisperSound && WhisperSound.create({ master: +document.getElementById('soundVol').value }); if (!snd) { soundBtn.textContent = 'No audio here'; soundOn = false; return; } }
   if (snd) { if (soundOn) snd.context.resume(); else snd.mute(true); }
   ensureAnalyser();
-  soundBtn.textContent = soundOn ? 'Sound on' : 'Sound off';
+  soundBtn.innerHTML = soundOn ? SND_ON : SND_OFF; soundBtn.setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off'); soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.title = (soundOn ? 'Sound on' : 'Sound off') + ': synthesised sound that follows the motion';
   soundBtn.classList.toggle('on', soundOn);
 };
 document.getElementById('soundVol').oninput = function(e){ if (snd) snd.setMaster(+e.target.value); };
@@ -1453,7 +1454,7 @@ function drawViz(t){
       }
     }
   }
-  if (!live) { vctx.fillStyle = C.mute; vctx.font = '12px ui-monospace,Menlo,monospace'; vctx.fillText(exList ? 'Sound is off.' : document.documentElement.classList.contains('embed') ? 'Sound is off. Turn it on at the right.' : 'Sound is off. Press "Sound off" at the top to turn it on.', 16, 22); }
+  if (!live) { vctx.fillStyle = C.mute; vctx.font = '12px ui-monospace,Menlo,monospace'; vctx.fillText(exList ? 'Sound is off.' : document.documentElement.classList.contains('embed') ? 'Sound is off. Turn it on at the right.' : 'Sound is off. Press the speaker at the top to turn it on.', 16, 22); }
   if (exList) drawSignals(w + 18, w0, h);
 }
 // Explore: which signals reach you right now, from what, how far, and from which side
