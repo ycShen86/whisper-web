@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper room · v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a working instrument for one bounded brainstorm: quiet, exact, nothing shouts
+   IDEA a sheet of dot paper that only shows what you can hear; sound lines and your own walking draw the space
+   PICTURE the dot field itself, close around you: fragments in the Whisper type, waves pushing the dots, a trail whose density is your pace
+   COLOUR white paper, black ink, light dot grey, course red #e8321e only for ask, reunion and the canary
+   TYPE Doto for the name, IBM Plex Sans for interface text, the Whisper type for every fragment
+   LAYOUT slim bar on top; the field is everything else, with materials and the assistant's aside on the right. No input bar: you write where you stand. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#141414,#efefef);--mute:light-dark(#6b6b6b,#a3a3a3);--dot:light-dark(#cfcfcf,#3d3d3d);--panel:light-dark(#f4f4f2,#1c1c1c);--red:light-dark(#e8321e,#ff5a3d);--sample:#ff5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px max(2vw,16px);border-bottom:1px solid var(--dot)}
+.name{font:900 26px/1 Doto,"IBM Plex Sans",monospace;letter-spacing:-.01em}
+.ver{font-size:12px;color:var(--mute);border:1px solid var(--dot);border-radius:999px;padding:1px 8px;margin-left:-10px}
+.topic{color:var(--mute);font-size:14px;margin-right:auto}
+.topic b{color:var(--ink);font-weight:600}
+.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
+.clock{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;font-size:15px}
+input[type=range]{accent-color:var(--ink);width:100px;height:28px}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:hover{background:var(--panel)}
+button:focus-visible,input:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default;background:var(--bg)}
+button.red{border-color:var(--red);color:var(--red)}
+.vol{display:flex;align-items:center;gap:2px;border:1px solid var(--ink);border-radius:999px;padding:0 14px 0 2px;min-height:40px}
+.vol button{border:0;background:none;min-height:36px;padding:6px 8px 6px 10px}
+.vol button:hover{background:none;color:var(--red)}
+.vol[data-muted] input{opacity:.4}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 280px;min-height:0}
+/* v3: the start page is the room alone; materials and assistant arrive once you step in */
+body.pre .stage{grid-template-columns:minmax(0,1fr)}
+body.pre #side{display:none}
+.guided-cta[hidden]{display:none}
+main{position:relative;min-height:0}
+#room{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#side{border-left:1px solid var(--dot);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#side.drop{outline:2px dashed var(--red);outline-offset:-6px}
+.tray{padding:12px 14px;overflow:auto;min-height:0}
+.tray h2,.asst h2{font-size:14px;margin:0 0 6px;font-weight:600}
+.add{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px dashed var(--ink);border-radius:8px;cursor:pointer;font-size:13px}
+.add input{position:absolute;opacity:0;width:1px;height:1px}
+.add:focus-within{outline:2px solid var(--red)}
+#items{display:grid;gap:6px;margin-top:10px}
+.item{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;text-align:left;border-radius:8px;padding:6px;min-height:52px;border:1px solid var(--dot)}
+.item.on{border-color:var(--red)}
+.item canvas{width:52px;height:40px}
+.item span{font-size:13px;overflow-wrap:anywhere}
+.item small{display:block;color:var(--mute);font-size:12px}
+.asst{border-top:1px solid var(--dot);padding:10px 14px 12px;background:var(--panel)}
+#ac{width:100%;height:92px;display:block}
+#at{font-size:14px;color:var(--ink);margin:4px 0 0;min-height:92px}
+@media(min-width:761px){.asst:not(.plain) #at{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%);margin:0}.asst.plain #ac{display:none}}
+.asst{position:relative}
+#lc{cursor:zoom-in}
+#lean:not(.plain) .reads.dup{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#lean.plain .reads.dup{font-size:15px;min-height:110px;margin:8px 0 0}
+#lean.plain #lc.dup{display:none}
+.aform{display:grid;gap:4px;margin-top:10px}
+.arow{display:flex;gap:6px}
+#aq{font:15px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--dot);border-radius:8px;padding:6px 8px;flex:1;min-height:36px}
+.arow button{min-height:36px;padding:2px 12px;font-size:13px}
+#aqlast{margin-top:4px;font-style:italic}
+@media(max-width:760px){.aform label{display:none}}
+.vh{position:absolute;outline:none;caret-color:transparent;color:transparent;background:transparent;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.vh.kb:focus-visible{opacity:1;width:auto;height:auto;padding:4px 8px;pointer-events:auto;z-index:5}
+.slot{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-size:13px;background:var(--bg);border:1px solid var(--dot);border-radius:999px;padding:4px 6px 4px 14px;z-index:2}
+.slot[hidden]{display:none}
+.slot button{min-height:28px;padding:0 10px}
+#coach{position:absolute;z-index:6;width:max-content;max-width:min(260px,calc(100% - 32px));background:var(--bg);border:1px solid var(--red);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+#coach[hidden],#coachDot[hidden]{display:none}
+#coach .cn{font-size:12px;color:var(--red);margin-bottom:4px}
+#coach .cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#coach .cb button{min-height:30px;padding:2px 12px;font-size:13px}
+#coachDot{position:absolute;z-index:5;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid var(--red);pointer-events:none;animation:cpulse 1.2s ease-out infinite}
+@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.guided-cta{width:100%;border-color:var(--red);color:var(--red)}
+#steps{position:absolute;left:16px;bottom:14px;z-index:3;width:max-content;max-width:min(320px,calc(100% - 200px));background:var(--bg);border:1px solid var(--dot);border-radius:10px;padding:10px 14px 12px;font-size:13px;line-height:1.4}
+#steps[hidden]{display:none}
+#steps .sh{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:12px;margin-bottom:6px}
+#steps .sh button{min-height:24px;padding:0 8px;font-size:12px;border-color:var(--dot);color:var(--mute)}
+#steps ol{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+#steps li{display:grid;grid-template-columns:18px 1fr;gap:6px;color:var(--mute)}
+#steps li b{font-weight:600}
+#steps li.now{color:var(--ink)}#steps li.now i{color:var(--red)}
+#steps li.done{color:var(--mute);text-decoration:line-through;opacity:.6}
+#steps li i{font-style:normal}
+@media(max-width:700px){#steps{width:calc(100% - 32px);bottom:64px}}
+.fhint{position:absolute;left:16px;bottom:14px;margin:0;font-size:13px;color:var(--mute);max-width:min(52%,420px);pointer-events:none}
+.fhint[hidden]{display:none}
+#carry{position:absolute;right:16px;bottom:14px;touch-action:none;user-select:none;-webkit-user-select:none;font-size:13px;z-index:2}
+#carry[hidden]{display:none}
+.hint{font-size:13px;color:var(--mute);margin:0}
+#topicIn{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--ink);padding:6px 2px;width:100%;text-transform:lowercase}
+#topicIn::placeholder{color:var(--mute)}
+
+/* who thinks: your own Claude key, or the local sample */
+#brain{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+#brain[hidden]{display:none}
+#brain .bx{width:min(520px,100%);background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:20px;display:grid;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.12)}
+#brain h2{margin:0;font:900 22px/1.1 Doto,"IBM Plex Sans",monospace}
+#brain p{margin:0;font-size:14px;color:var(--mute)}
+#brain .opt{display:grid;gap:8px;border:1px solid var(--dot);border-radius:10px;padding:12px 14px}
+#brain .opt.on{border-color:var(--ink)}
+#brain .opt label.h{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+#brain .opt .d{font-size:13px;color:var(--mute);margin:0 0 0 24px}
+#brain .kf{display:none;gap:8px;margin-left:24px}
+#brain .opt.on .kf{display:grid}
+#brain input[type=password],#brain select{font:14px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--dot);border-radius:8px;padding:8px 10px}
+#brain .err{color:var(--red);font-size:13px;min-height:1em}
+#brain .erow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.src{min-height:26px;padding:1px 10px;font-size:12px;color:var(--mute);border-color:var(--dot);margin-left:-10px}
+.src.live{color:var(--red);border-color:var(--red)}
+#entry{position:absolute;inset:0;display:grid;place-items:center;padding:16px}
+#entry[hidden]{display:none}
+.card{width:min(440px,100%);display:grid;gap:12px;background:var(--bg);padding:16px;border-radius:10px}
+#ec{width:100%;height:40px}
+.len{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.len label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--dot);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;color:var(--ink)}
+.len input{accent-color:var(--red)}
+.erow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.link{background:none;border:0;padding:0;min-height:0;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;font-size:14px}
+.link:hover{background:none}
+#lean{position:absolute;right:16px;top:16px;width:340px;max-height:calc(100% - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:14px 16px 16px;display:none}
+#lean.on{display:block}
+#lean h2{font-size:15px;margin:0;font-weight:600}
+.lhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lhead button{min-height:36px;padding:4px 12px}
+#lc{width:100%;height:110px;display:block;margin-top:8px}
+#la{width:100%;height:44px;display:block}
+.reads{font-size:14px;margin:6px 0 10px;overflow-wrap:anywhere}
+.reads em{font-style:normal;color:var(--red);font-weight:600}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--mute);margin:6px 0}
+.row a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:3px}
+.sq{display:inline-flex;gap:3px}
+.sq i{width:9px;height:9px;border:1px solid var(--ink);display:inline-block}
+.sq i.f{background:var(--ink)}
+.spread{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:13px;margin:4px 0 2px}
+.spread i{display:inline-block;width:9px;height:9px;background:var(--red);margin-right:3px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+#canary{position:absolute;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);pointer-events:none;white-space:nowrap;z-index:3}
+#canary i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;flex:none}
+#canary.lost{color:var(--red)}
+#canary.lost i{animation:shiver .12s infinite alternate}
+@keyframes shiver{from{transform:translate(-1.5px,1px)}to{transform:translate(1.5px,-1px)}}
+#canary.parked{left:12px;top:12px;pointer-events:auto;display:grid;gap:6px;background:var(--bg);border:1px solid var(--dot);border-radius:10px;padding:10px 12px;white-space:normal;width:230px}
+#canary .cw{display:flex;align-items:center;gap:6px;color:inherit;font-size:13px}
+#canary form{display:none;gap:6px;align-items:center}
+#canary.parked form{display:flex}
+#canary input{font:14px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--ink);padding:4px 2px;width:110px;text-transform:lowercase}
+#canary button{min-height:32px;padding:2px 10px;font-size:12px}
+#canary .cn{font-size:12px;color:var(--mute);margin:0}
+#canary:not(.parked) .cn,#canary:not(.parked) .follow{display:none}
+#park{position:absolute;left:12px;top:12px;min-height:32px;padding:2px 12px;font-size:12px;border-style:dashed;border-color:var(--red);color:var(--red)}
+#park[hidden],#canary[hidden]{display:none}
+#again{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:8px;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px 16px;width:min(420px,calc(100% - 24px));z-index:4}
+#again[hidden]{display:none}
+#goout{position:absolute;display:grid;gap:8px;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px 16px;width:min(340px,calc(100% - 24px));z-index:4}
+#goout[hidden]{display:none}
+#paused{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:13px;color:var(--mute);background:var(--bg);border:1px dashed var(--dot);border-radius:999px;padding:6px 14px;z-index:3;pointer-events:none;white-space:nowrap}
+#paused[hidden]{display:none}
+#goout p{margin:0;font-size:14px}
+#goout .erow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#golink{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--red);color:var(--red);border-radius:999px;text-decoration:none;font-size:14px}
+#golink:hover{background:var(--panel)}
+#again p{margin:0;font-size:14px}
+.views{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+.views[hidden]{display:none}
+.views button{min-height:36px;padding:4px 12px;font-size:13px}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:760px){
+ header{gap:6px 12px}.topic{flex-basis:100%;order:3}
+ input[type=range]{width:80px}
+ .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ #side{border-left:0;border-top:1px solid var(--dot);grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-height:132px}
+ .asst{border-top:0;border-left:1px solid var(--dot)}#ac{display:none}
+ #lean{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:70%}
+ .fhint{display:none}
+}
+</style>
+<script>/* day / night follows the Whisper site (localStorage 'whisper-mode') */
+(function(){var D=document.documentElement;function ap(m){if(m)D.setAttribute('data-theme',m==='night'?'dark':'light');}
+try{ap(localStorage.getItem('whisper-mode'));}catch(e){}
+addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);});})();</script>
+</head>
+<body class="pre">
+<header>
+  <span class="name">whisper</span><span class="ver">v3</span> <button type="button" class="src" id="srcBtn" title="Change who thinks in this room">local sample</button>
+  <span class="topic" id="topicBar">a blank room</span>
+  <span class="ctl"><span class="clock" id="clock">–</span><span id="clockL">not started</span></span>
+  <label class="ctl" for="th">hearing threshold <input type="range" id="th" min="0" max="8" step="1" value="3"><span id="thv">3/10</span></label>
+  <button id="whole" type="button" class="red" disabled>Whole space after 3 rounds</button>
+  <span class="vol" role="group" aria-label="Sound"><button id="snd" type="button" aria-pressed="true" aria-label="Sound on" title="Sound on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><input type="range" id="vol" min="0" max="100" step="5" value="60" aria-label="Volume" title="Volume"></span>
+</header>
+<div id="brain" role="dialog" aria-modal="true" aria-labelledby="brainH">
+  <div class="bx">
+    <h2 id="brainH">who whispers back?</h2>
+    <p>Choose what the oracle runs on before you step in.</p>
+    <div class="opt" id="optLive">
+      <label class="h"><input type="radio" name="brain" value="live"> Bring my own Claude API key</label>
+      <p class="d">Claude brainstorms with you live. Each ask sends ten short samples to Claude, and the room shows where they agree. Calls are billed to your key.</p>
+      <div class="kf">
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" aria-label="Anthropic API key">
+        <select id="apiModel" aria-label="Model"><option value="claude-haiku-5-5" selected>Claude Haiku 5.5 (cheapest)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-opus-5-5">Claude Opus 5.5</option></select>
+        <p class="d" style="margin:0">The key stays in this browser tab and goes only to api.anthropic.com. It is forgotten when you close the tab.</p>
+      </div>
+    </div>
+    <div class="opt on" id="optLocal">
+      <label class="h"><input type="radio" name="brain" value="local" checked> Run the local sample</label>
+      <p class="d">No model is called. The oracle answers from prepared sample lines shaped like ten samples each.</p>
+    </div>
+    <p class="err" id="brainErr"></p>
+    <div class="erow"><button type="button" class="red" id="brainGo">Continue</button></div>
+  </div>
+</div>
+<div class="stage">
+<main id="space">
+  <p id="paused" hidden>Paused while you are in materials or the assistant.</p>
+  <canvas id="room" tabindex="0" aria-label="The thinking space. Drag or use the arrow keys to walk. You only see and hear what is near you."></canvas>
+  <div class="views" id="views" hidden>
+    <button type="button" id="vMap" aria-pressed="true">Map of the walk</button>
+    <button type="button" id="vGal" aria-pressed="false">Share of voice</button>
+    <button type="button" id="vBack">Back to where I am</button>
+  </div>
+  <input id="say" class="vh" autocomplete="off" maxlength="120" aria-label="Write where you stand. Hold Enter to let it carry: release inside your own range to set it down, past the oracle's line to ask." disabled>
+  <button type="button" id="hearOracle" class="vh kb">Hear the oracle</button>
+  <div class="slot" id="slot" hidden><span id="slott"></span><button id="slotx" type="button" aria-label="Put it back in materials">×</button></div>
+<div id="coachDot" hidden></div><div id="coach" hidden role="status"><div class="cn" id="coachN"></div><div id="coachT"></div><div class="cb" id="coachB"></div></div>
+<div id="steps" hidden aria-live="polite"><div class="sh"><span id="stepsN">first steps · 1 of 4</span><button type="button" id="stepsX">hide</button></div><ol>
+<li><i>1</i><span>Type a thought.</span></li>
+<li><i>2</i><span>Hold Enter. Let go past the red line.</span></li>
+<li><i>3</i><span>Click a whisper.</span></li>
+<li><i>4</i><span>Keep it, or let it fade.</span></li>
+</ol></div>
+  <p class="fhint" id="fieldHint" hidden>Type and your words appear where you stand. Hold Enter, or press and hold on your words, to let them carry. Let go almost at once to whisper (not sure yet), inside your own circle to say it, past the oracle's line to ask.</p>
+  <button type="button" id="carry" hidden>Hold to carry</button>
+  <div id="canary" hidden><span class="cw"><i></i><span id="cwText">canary · plywood</span></span>
+    <form id="cform"><label class="cn" for="cin" style="position:absolute;left:-9999px">New canary word</label><input id="cin" maxlength="14" autocomplete="off"><button type="submit" id="csave">Change</button></form>
+    <p class="cn" id="cnote"></p>
+    <button type="button" class="follow" id="cfollow">Let it hang by my cursor</button>
+  </div>
+  <button type="button" id="park" hidden>Park the canary here</button>
+  <div id="goout" hidden role="dialog" aria-label="Go out to the source">
+    <p id="gotext"></p>
+    <div class="erow"><a id="golink" href="#" target="_blank" rel="noopener">Go out</a><button type="button" id="gostay">Stay in the room</button><button type="button" class="link" id="golean">lean in instead</button></div>
+  </div>
+  <div id="again" hidden>
+    <p><b>Time is up.</b> The whispers went quiet. Your words, your walk and what you confirmed stay in the room.</p>
+    <div class="len" role="radiogroup" aria-label="Next round length">Next round: <label><input type="radio" name="len2" value="5"> 5 min</label><label><input type="radio" name="len2" value="10" checked> 10 min</label><label><input type="radio" name="len2" value="20"> 20 min</label></div>
+    <div class="erow"><button type="button" class="red" id="againGo">Set another round</button><button type="button" class="link" id="againStay">stay with the share of voice</button></div>
+  </div>
+  <div id="entry">
+    <div class="card">
+      <canvas id="ec" aria-hidden="true"></canvas>
+      <label class="hint" for="topicIn">Topic</label>
+      <input id="topicIn" maxlength="60" autocomplete="off" placeholder="reuse leftover studio materials">
+      <div class="len" role="radiogroup" aria-label="Session length">How long: <label><input type="radio" name="len" value="5"> 5 min</label><label><input type="radio" name="len" value="10" checked> 10 min</label><label><input type="radio" name="len" value="20"> 20 min</label></div>
+      <button type="button" class="guided-cta" id="guided" hidden>New here? Take a guided first round</button>
+    <div class="erow"><button type="button" id="enter" class="red">Enter the room</button><button type="button" class="link" id="sample">or open a sample room, mid-session</button></div>
+    </div>
+  </div>
+  <aside id="lean" aria-live="polite">
+    <div class="lhead"><h2 id="lt">oracle · whisper</h2><button id="lx" type="button">close</button></div>
+    <canvas id="lc"></canvas>
+    <canvas id="la"></canvas>
+    <p class="reads" id="lr"></p>
+    <div id="lm"></div>
+    <div class="acts" id="lb"></div>
+    <p class="note" id="ln"></p>
+  </aside>
+</main>
+<aside id="side">
+  <section class="tray" aria-label="Materials">
+    <h2>Materials</h2>
+    <p class="hint">Images, files and links wait here, unread by the AI. Drag one onto the room to bring it in where you stand. Drop new ones anywhere, or</p>
+    <label class="add" style="margin-top:8px">Add from computer<input type="file" id="files" multiple accept="image/*,.pdf,.txt,.md,.csv,.doc,.docx"></label>
+    <div id="items"></div>
+  </section>
+  <section class="asst" aria-label="Assistant">
+    <h2>Assistant</h2>
+    <canvas id="ac" aria-hidden="true"></canvas>
+    <p id="at"></p>
+    <form id="aform" class="aform"><label for="aq" class="hint">Ask about this room. It runs on this computer and cannot search the web.</label><div class="arow"><input id="aq" autocomplete="off" maxlength="120" placeholder="e.g. give me 5 more minutes"><button type="submit">Ask</button></div></form>
+    <p id="aqlast" class="hint"></p>
+  </section>
+</aside>
+</div>
+<script src="whisper-glyphs.js?v=202612071725"></script>
+<script src="whisper.js?v=202612071725"></script>
+<script src="whisper-sound.js?v=202612071725"></script>
+<script>
+{
+const W = window.Whisper;
+W.setAutoGlyphs(W.canvasAutoGlyphs(document));
+const $ = id => document.getElementById(id);
+const cv = $('room'), cx2 = cv.getContext('2d');
+const PX = 22, D0 = 9;
+const real = () => performance.now() / 1000;
+/* the room's own clock (v2): it stops while your pointer is outside the space, so nothing ages, fades or counts down
+   while you are talking to the assistant or looking at materials. */
+let pausedAt = null, pausedTotal = 0;
+const now = () => (pausedAt != null ? pausedAt : real()) - pausedTotal;
+/* version 2 of the brainstorming interface, built from the doc "Whisper: interaction logic mapping (v2)".
+   New in v2: every question opens a region that keeps its own share of voice (circle = you, square = the AI),
+   a light tug of war runs through both voices where their shares are close, the AI's 10 samples are drawn in #ff5a3c,
+   the creature appears only in a region whose line lost the canary, materials drag straight to where you stand,
+   and the global view reads either as the map of the walk or as every region placed on the overlap index. */
+/* Yanchen Shen's mapping: the user's words are italic (they read as handwriting); every AI voice is regular. */
+const styleOf = f => f.kind === 'oracle' || f.kind === 'creature' ? 'regular' : 'italic';
+let T0 = null, SESSION = 600, entered = false, timeUp = false;
+let sendCount = 0, asks = 0, userSent = false, walked = 0;
+
+/* colours */
+let C = {};
+function toHex(c) { const m = String(c).match(/[\d.]+/g); if (!m) return '#111111'; return '#' + m.slice(0, 3).map(x => (+x | 0).toString(16).padStart(2, '0')).join(''); }
+function readColours() {
+  const probe = document.createElement('span'); document.body.appendChild(probe);
+  const res = n => { probe.style.color = 'var(' + n + ')'; return getComputedStyle(probe).color; };
+  C = { bg: res('--bg'), ink: res('--ink'), mute: res('--mute'), dot: res('--dot'), red: res('--red'), panel: res('--panel'), sample: res('--sample') };
+  probe.remove();
+  C.sampleHex = toHex(C.sample); C.inkHex = toHex(C.ink); C.bgHex = toHex(C.bg); C.redHex = toHex(C.red); C.panelHex = toHex(C.panel);
+  if (ready) renderTray();
+}
+let ready = false;
+new MutationObserver(readColours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColours);
+readColours();
+
+/* meaning directions: the same idea always lies the same way from where it was asked */
+const ANG = { furniture: -2.45, material: -1.62, sound: -0.78, community: 0.12, joinery: 2.95, count: -1.15, misc: -0.35, image: -2.0, doc: 2.4, link: 0.95 };
+const KEYS = { furniture: /stool|sit|chair|bench|shelf|table|furniture/, material: /wood|ply|birch|sheet|material|mdf/, sound: /sound|quiet|noise|acoustic|wall/, community: /people|share|studio|friend|class|swap|free/, joinery: /glue|joint|screw|slot|connect|fix/ };
+function clusterOf(t) { for (const k in KEYS) if (KEYS[k].test(t)) return k; return null; }
+
+/* the oracle's pool: written sample data shaped like 10 samples per line */
+const POOL = [
+  { c: 'furniture', text: 'these offcuts are close in length. could they stack into a stool?', agree: 7, aside: 'stool 7, shelf 2, bench 1 of 10 samples' },
+  { c: 'furniture', text: 'you said something people can sit on. is that still it?', agree: 9, res: 'f02', aside: 'your own line from earlier. i only point back.' },
+  { c: 'material', text: 'the sheets look like birch plywood', agree: 4, noisy: ['birch', [['birch', 4], ['mdf', 3], ['pine', 2], ['poplar', 1]]], aside: 'the material changed between samples' },
+  { c: 'material', text: 'plywood edges show the layers. keep them visible?', agree: 6, aside: '6 of 10 samples' },
+  { c: 'sound', text: 'what if the scraps lined a quiet corner?', agree: 4, aside: '4 of 10. the rest stayed with furniture' },
+  { c: 'community', text: 'who else in the studio has leftovers?', agree: 6, aside: '6 of 10 samples' },
+  { c: 'community', text: 'a free bin by the door, open on fridays', agree: 3, noisy: ['fridays', [['every day', 4], ['fridays', 3], ['mondays', 2], ['weekends', 1]]], aside: 'four different days in 10 samples' },
+  { c: 'joinery', text: 'joints that need no screws, only slots', agree: 6, aside: '6 of 10 samples' },
+  { c: 'joinery', text: 'could glue be the only new material?', agree: 5, aside: '5 of 10 samples' },
+  { c: 'misc', text: 'a 1974 stacking chair did this with offcuts', agree: 3, noisy: ['1974', [['1974', 3], ['1959', 3], ['1968', 2], ['1981', 2]]], aside: 'four different years in 10 samples' },
+  { c: 'misc', text: 'laser burn marks as a pattern?', agree: 1, aside: 'came up once in 10 samples' },
+  { c: 'misc', text: 'maybe start over with new sheets?', agree: 2, canary: false, late: true, aside: '2 of 10. plywood is missing here' },
+  { c: 'image', media: true, text: 'the pieces in the photo look about the same width', agree: 6, aside: 'i could not see the lower right corner' },
+  { c: 'image', media: true, text: 'is that a grain direction you want to keep?', agree: 4, aside: '4 of 10 samples' },
+  { c: 'doc', media: true, text: 'your file lists three sheet sizes. start there?', agree: 5, aside: 'i read the first page only' },
+  { c: 'link', media: true, text: 'the page you brought says raw edges need sealing', agree: 7, aside: 'from the page you opened, 7 of 10' }
+];
+POOL.forEach((p, i) => p.i = i);
+const used = new Set();
+function pickFor(c) {
+  const pick = POOL.filter(p => !used.has(p.i) && !p.late && c && p.c === c).slice(0, 2);
+  const rest = POOL.filter(p => !used.has(p.i) && !p.media && !pick.includes(p) && (!p.late || asks >= 4));
+  while (pick.length < 2 && rest.length) { const li = asks >= 4 ? rest.findIndex(p => p.late) : -1; pick.push(rest.splice(li >= 0 ? li : 0, 1)[0]); }
+  return pick;
+}
+
+/* space: world units are dot-grid cells. You are always at the centre of the local view. */
+const you = { x: 0, y: 0 };
+const cam = { x: 0, y: 0, z: 1.25 };
+const frags = [], trail = [], pockets = [], lines = [], waves = [], doors = [];
+let seedN = 1;
+function add(o) {
+  const f = Object.assign({ sx: null, sy: null, presence: 1, born: now(), sendIdx: sendCount, walk0: walked, seed: seedN++, vol: 0.3, hov: 0 }, o);
+  f.text = (f.text || '').toLowerCase();
+  if (f.img) { const k = f.img.mode === 'mono' ? 1 : 40 / 28; f.lay = { width: f.img.cols * k, height: f.img.rows * k + 14, dots: [] }; }   // + room for the caption under the block
+  else f.lay = W.layout(f.text, { style: styleOf(f), maxCols: f.kind === 'topic' ? 110 : f.kind === 'oracle' ? 104 : 96, seed: f.seed });
+  if (f.noisy) { const w = f.noisy[0], idx = f.text.indexOf(w), a = f.text.slice(0, idx).replace(/\s/g, '').length; f.nr = [a, a + w.replace(/\s/g, '').length]; }
+  if (f.aside) f.alay = W.layout(f.aside, { style: 'regular', maxCols: 120, seed: f.seed + 7 });
+  frags.push(f); return f;
+}
+function oracleFrom(p, origin, o) {
+  used.add(p.i);
+  const ang = (o && o.ang != null ? o.ang : (ANG[p.c] != null ? ANG[p.c] : Math.random() * 6.283) + (Math.random() - 0.5) * 0.4), d = 7 + Math.random() * 3;
+  return add(Object.assign({ kind: 'oracle', reg: 'whisper', text: p.text, st: p.agree / 10, unc: 0.1 + (1 - p.agree / 10) * 0.18, noisy: p.noisy, aside: p.aside, res: p.res, canary: p.canary !== false, ox: origin.x, oy: origin.y, wx: origin.x + Math.cos(ang) * d, wy: origin.y + Math.sin(ang) * d }, o, { ang }));
+}
+
+/* who thinks: the local sample, or Claude through the visitor's own API key (called from this page) */
+let LIVE = null, liveFail = null;   // { client, model } when live
+const brainEl = $('brain');
+function brainSync() { const live = document.querySelector('input[name=brain]:checked').value === 'live'; $('optLive').classList.toggle('on', live); $('optLocal').classList.toggle('on', !live); if (live) setTimeout(() => $('apiKey').focus(), 30); }
+document.querySelectorAll('input[name=brain]').forEach(r => r.addEventListener('change', brainSync));
+function setSrc() { const b = $('srcBtn'); b.textContent = LIVE ? 'live · ' + $('apiModel').selectedOptions[0].textContent.replace(/ \(.*/, '') : 'local sample'; b.classList.toggle('live', !!LIVE); }
+function openBrain() { $('brainErr').textContent = ''; brainEl.hidden = false; brainSync(); }
+$('srcBtn').addEventListener('click', openBrain);
+try { const k = sessionStorage.getItem('whisper-key'), m = sessionStorage.getItem('whisper-model'); if (k) $('apiKey').value = k; if (m) $('apiModel').value = m; } catch (e) {}
+$('brainGo').addEventListener('click', async () => {
+  const live = document.querySelector('input[name=brain]:checked').value === 'live';
+  if (!live) { LIVE = null; brainEl.hidden = true; setSrc(); return; }
+  const key = $('apiKey').value.trim();
+  if (!/^sk-ant-/.test(key)) { $('brainErr').textContent = 'That does not look like an Anthropic API key (it starts with sk-ant-).'; return; }
+  $('brainGo').disabled = true; $('brainErr').textContent = 'Loading…';
+  try {
+    const { default: Anthropic } = await import('./vendor/anthropic-sdk.js');
+    LIVE = { client: new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 }), model: $('apiModel').value };
+    try { sessionStorage.setItem('whisper-key', key); sessionStorage.setItem('whisper-model', LIVE.model); } catch (e) {}
+    brainEl.hidden = true; setSrc();
+  } catch (e) { $('brainErr').textContent = 'Could not load the Claude client: ' + (e.message || e); }
+  $('brainGo').disabled = false;
+});
+document.addEventListener('keydown', e => { if (!brainEl.hidden && e.key === 'Enter' && document.activeElement && document.activeElement.id === 'apiKey') $('brainGo').click(); });
+
+const STOP = new Set('a an the and or but of to in on at for with is are be it this that these those you your i we they what how could would should if as by from into maybe just not no yes do does can'.split(' '));
+const toks = t => new Set(t.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)));
+function jac(a, b) { let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.max(1, a.size + b.size - n); }
+function cleanFrag(t) { t = String(t || '').replace(/\s+/g, ' ').replace(/^["'“”\-\s]+|["'“”\s]+$/g, '').toLowerCase(); const w = t.split(' '); return w.length > 16 ? w.slice(0, 16).join(' ') + '…' : t; }
+let liveN = 0;
+async function oneSample(q) {
+  const mine = frags.filter(f => f.kind === 'user' && f.text && !f.img).slice(-8).map(f => '- ' + f.text).join('\n') || '(nothing yet)';
+  const req = {
+    model: LIVE.model, max_tokens: 2000,
+    output_config: { effort: 'low' },
+    system: 'You are the oracle in Whisper, a brainstorming room where a person thinks out loud and you answer in whispers: partial cues, not answers. ' +
+      'Reply with ONE fragment of at most 14 words, lowercase, no quotation marks, no preamble: a half-idea, a nudge, or a short question that opens a direction. ' +
+      'Do not resolve the question or list options. Always use the word "' + canaryWord + '" somewhere in the fragment.',
+    messages: [{ role: 'user', content: 'Topic: ' + ($('topicBar').textContent.replace(/^room \d+ · /, '') || 'open') + '\nWhat they have said so far:\n' + mine + '\nThey now ask: ' + q }]
+  };
+  let r;
+  if (/opus|sonnet/.test(LIVE.model)) r = await LIVE.client.beta.messages.create(Object.assign({ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }, req));
+  else r = await LIVE.client.messages.create(req);
+  if (r.stop_reason === 'refusal') return null;
+  return cleanFrag(r.content.filter(b => b.type === 'text').map(b => b.text).join(' '));
+}
+async function livePick(q, c) {
+  setAsst('the oracle is listening. ten samples…');
+  const res = await Promise.allSettled(Array.from({ length: 10 }, () => oneSample(q)));
+  const got = res.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value);
+  if (!got.length) { const e = res.find(x => x.status === 'rejected'); throw (e ? e.reason : new Error('no samples came back')); }
+  const T = got.map(toks), groups = [];
+  got.forEach((t, i) => { const g = groups.find(g => jac(T[g[0]], T[i]) >= 0.3); if (g) g.push(i); else groups.push([i]); });
+  groups.sort((a, b) => b.length - a.length);
+  const take = groups.filter((g, k) => k < 2 || (k === 2 && g.length >= 2));
+  const others = got.length - take.reduce((n, g) => n + g.length, 0);
+  return take.map(g => {
+    const rep = g.slice().sort((a, b) => g.reduce((s, j) => s + jac(T[b], T[j]), 0) - g.reduce((s, j) => s + jac(T[a], T[j]), 0))[0];
+    const text = got[rep], cc = clusterOf(text) || c || 'misc';
+    return { i: 10000 + liveN++, c: cc, text, agree: g.length, canary: new RegExp(canaryWord.replace(/[^a-z0-9]/gi, ''), 'i').test(text),
+      aside: g.length + ' of ' + got.length + ' samples' + (others ? ', the rest went elsewhere' : '') + (got.length < 10 ? '. ' + (10 - got.length) + ' did not come back' : '') };
+  });
+}
+function freeSpot(x, y, r) { const a = Math.random() * 6.283; return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }; }
+
+/* grain: how far you have walked, in sends, steps and minutes, since the oracle prompted this */
+function grainOf(f, t) {
+  if (f.kind !== 'oracle' || f.adoptT) return 0;
+  const steps = Math.max(0, sendCount - f.sendIdx), dist = Math.max(0, walked - f.walk0), mins = (t - f.born) / 60;
+  return Math.min(0.82, (steps * 0.1 + dist * 0.025 + mins * 0.05) * (f.confirmed ? 0.5 : 1));
+}
+function pocketGrain(p) { return Math.min(0.9, (sendCount - p.send) * 0.1 + (walked - p.walk) * 0.025 + (p.lost ? 0.35 : 0)); }
+
+/* regions (v2): each question opens one, where you stood when you asked. A region keeps its own share of voice:
+   what you said there (or took as yours) against what the oracle said there. Whispers you have not said count for nothing yet.
+   Presence of each voice is 0..1; the pair is a point on the overlap index (x = you, y = the AI). */
+const REG_R = 9;
+function regionOf(f) {
+  if (f.kind === 'topic' || f.kind === 'creature' || !pockets.length) return null;
+  const x = f.ox != null ? f.ox : f.wx, y = f.ox != null ? f.oy : f.wy;
+  let best = null, bd = f.ox != null ? 1.5 : REG_R;
+  for (const p of pockets) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function shareOf(p, t) {
+  let you = 0, ai = 0;
+  for (const f of frags) {
+    if (f.hidden || f._reg !== p) continue;
+    const pr = f.presence;
+    if (f.kind === 'user') { if (f.reg === 'whisper') continue; you += (f.img || f.media ? 0.6 : 0.4 + 0.6 * f.vol) * pr; }
+    else if (f.kind === 'oracle') {
+      if (f.adoptT) you += (0.4 + 0.6 * f.vol) * pr;
+      else ai += (f.reg === 'full' ? 1 : 0.5) * (0.4 + 0.6 * f.st) * (1 - grainOf(f, t)) * (f.quiet ? 0.7 : 1) * pr;
+    }
+  }
+  you *= 1 - pocketGrain(p) * 0.5;
+  const Py = 1 - Math.exp(-you / 1.0), Pa = 1 - Math.exp(-ai / 1.0), tot = Py + Pa;
+  const share = tot > 0.02 ? Py / tot : 0.5, together = tot / 2;
+  let state;
+  if (Py < 0.06 && Pa < 0.06) state = 'nobody yet';
+  else if (Math.abs(share - 0.5) < 0.1) state = together > 0.55 ? 'clash: both loud' : together < 0.25 ? 'taken in: both quiet' : 'even';
+  else state = share > 0.5 ? 'you lead' : 'the oracle leads';
+  return { you: Py, ai: Pa, share, together, state };
+}
+/* tug of war: where both voices are in one region and their shares are close, each pulls the other a little */
+function tugOf(f) {
+  const p = f._reg; if (!p || !p._s) return 0;
+  const s = p._s; if (s.you < 0.06 || s.ai < 0.06) return 0;
+  return Math.max(0, 1 - Math.abs(s.share - 0.5) / 0.3) * Math.min(1, Math.min(s.you, s.ai) * 2.2);
+}
+
+/* hearing: what reaches you is loudness times distance falloff; the threshold cuts the rest.
+   Whispering-gallery angle: stand on the line a whisper travelled and you hear it from far away. */
+let threshold = 0.3, mode = 'local', galT = 0, globT = 0;
+function loudOf(f) { return f.kind === 'oracle' ? (f.reg === 'full' ? 0.95 : f.st) : f.kind === 'topic' ? 1 : f.kind === 'creature' ? 0.8 : 0.55 + 0.45 * f.vol; }
+function level(f) {
+  if (mode !== 'local') { f.viaGallery = false; return f.kind === 'oracle' && f.reg !== 'full' ? f.st : 1; }
+  const dx = you.x - f.wx, dy = you.y - f.wy, d = Math.hypot(dx, dy);
+  let att = Math.exp(-d / D0);
+  f.viaGallery = false;
+  const bl0 = f.ox != null ? Math.hypot(f.ox - f.wx, f.oy - f.wy) : 0;
+  if (f.kind === 'oracle' && f.ox != null && d > bl0 + 3) {
+    const bx = f.ox - f.wx, by = f.oy - f.wy, bl = bl0 || 1, cos = (dx * bx + dy * by) / (d * bl);
+    if (cos > 0.996 && att < 0.8) { att = 0.8; f.viaGallery = true; }
+  }
+  return loudOf(f) * att;
+}
+function heard(f) { return f._lvl == null ? true : f._lvl >= threshold - 1e-6; }
+
+function paramsOf(f, t, forceAI) {
+  if (f.kind === 'creature') return { role: 'creature', age: t - f.born, seed: f.seed, distance: f._dist || 0 };
+  const tug = tugOf(f);
+  if (f.kind !== 'oracle') {
+    const u = { role: 'user', register: f.reg === 'whisper' ? 'whisper' : 'full', volume: f.kind === 'topic' ? 0.42 : f.vol, distance: f._dist || 0 };
+    if (tug > 0.01) { u.displacement = (f.reg === 'whisper' ? 0.15 : 0) + 0.28 * tug; u.speed = 0.42; }
+    return u;
+  }
+  const p = { role: 'oracle', register: f.reg, stability: f.st, uncertainty: f.unc, grain: grainOf(f, t), age: t - f.born, seed: f.seed, distance: f._dist || 0 };
+  if (tug > 0.01 && !f.adoptT) { p.displacement = W.ROLES.oracle.displacement + 0.28 * tug; p.speed = 0.58; }
+  if (f.adoptT && !forceAI) {
+    let m = Math.min(1, (t - f.adoptT) / 1.6); m = m * m * (3 - 2 * m);
+    Object.assign(p, { adopt: m, volume: W.AI_SIZE + (f.vol - W.AI_SIZE) * m, grille: W.ROLES.oracle.grille * (1 - m), uncertainty: f.unc * (1 - m), displacement: W.ROLES.oracle.displacement * (1 - m) });
+    if (m >= 1) { p.shape = 'round'; p.adopt = 0; }
+  }
+  return p;
+}
+/* a word the samples disagree on keeps its own high uncertainty, even after you confirm or adopt */
+function fragFrame(f, lay, p, t, lens) {
+  const fr = W.frame(lay, p, t, lens);
+  if (!f.nr) return fr;
+  const fr2 = W.frame(lay, Object.assign({}, p, { uncertainty: 0.85 }), t, lens);
+  const d = lay.dots, a = f.nr[0], b = f.nr[1];
+  const inN = id => id != null && d[id] && d[id].gi >= a && d[id].gi < b;
+  fr.prims = fr.prims.filter(q => !inN(q.id)).concat(fr2.prims.filter(q => inN(q.id)));
+  return fr;
+}
+
+/* geometry */
+let Wd = 0, Ht = 0, DPR = 1;
+function fitCanvas(id) { const c = $(id), b = c.getBoundingClientRect(); if (b.width && (c.width !== Math.round(b.width * DPR) || c.height !== Math.round(b.height * DPR))) { c.width = Math.round(b.width * DPR); c.height = Math.round(b.height * DPR); } }
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  const r = cv.getBoundingClientRect(); Wd = r.width; Ht = r.height;
+  cv.width = Wd * DPR; cv.height = Ht * DPR;
+  for (const id of ['lc', 'la', 'ac', 'ec']) fitCanvas(id);
+}
+new ResizeObserver(resize).observe(cv);
+function S() { return PX * cam.z; }
+function toScreen(x, y) { return { x: Wd / 2 + (x - cam.x) * S(), y: Ht / 2 + (y - cam.y) * S() }; }
+function galR() { return Math.max(80, Math.min(Wd / 2 - 18, Ht / 2 - 22)); }
+function galPos(f) {
+  if (f.kind === 'topic') return { x: Wd / 2, y: Ht / 2 };
+  const top = frags.find(q => q.kind === 'topic') || { wx: 0, wy: 0 };
+  const a = f.ang != null ? f.ang : Math.atan2(f.wy - top.wy, f.wx - top.wx);
+  const r = f.kind === 'oracle' ? (f.adoptT ? 0.36 : f.reg === 'full' ? 0.54 : 0.84) : f.kind === 'creature' ? 0.95 : f.set ? 0.6 : 0.32;
+  return { x: Wd / 2 + Math.cos(a) * galR() * r, y: Ht / 2 + Math.sin(a) * galR() * r };
+}
+function baseCell(f) {
+  if (f.kind === 'topic') return 3.1;
+  if (f.kind === 'user') return f.img ? 2.4 : f.set ? 2.3 : 2.6;
+  if (f.kind === 'creature') return 2.4;
+  if (f.adoptT) return 2.5;
+  return f.reg === 'full' ? 2.2 : 1.85;
+}
+function boxOf(f) { return { w: f.lay.width * f.cell, h: f.lay.height * f.cell }; }
+
+let pointer = null, hovered = null, selected = null, drag = null, suppressClick = false;
+function step(t, dt) {
+  const k = Math.min(1, dt * 7);
+  for (const f of frags) f._reg = regionOf(f);
+  for (const p of pockets) p._s = shareOf(p, t);
+  const zk = mode === 'local' ? Math.max(0.6, Math.min(1.4, cam.z / 1.25)) : Math.max(0.35, cam.z / 1.25);
+  const kk = Math.max(0.55, Math.min(1.3, galR() / 330));
+  for (const f of frags) {
+    f.hov += ((f === hovered || f === selected ? 1 : 0) - f.hov) * Math.min(1, dt * 8);
+    f.hovT = f === hovered ? (f.hovT || 0) + dt : Math.max(0, (f.hovT || 0) - dt * 3);
+    f._lvl = level(f);
+    f._dist = heard(f) ? Math.max(0, Math.min(0.75, (threshold + 0.4 - f._lvl) / 0.4 * 0.75)) : 1;
+    f.cell = baseCell(f) * (1 + (f.kind === 'oracle' && f.reg === 'whisper' ? 0.55 : 0.18) * f.hov) * (zk + (kk - zk) * galT);
+    const a = toScreen(f.wx, f.wy), g = galPos(f);
+    const tx = a.x + (g.x - a.x) * galT, ty = a.y + (g.y - a.y) * galT;
+    if (f.sx == null) { f.sx = tx; f.sy = ty; }
+    f.sx += (tx - f.sx) * k; f.sy += (ty - f.sy) * k;
+    if (f.fading) f.presence = Math.max(0, 1 - (t - f.fading) / 2.5);
+  }
+  // keep fragments readable: nudge overlapping ones apart on screen
+  const vis = frags.filter(f => !f.hidden && (f._lvl > threshold * 0.5 || mode !== 'local'));
+  for (let it = 0; it < 3; it++) for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+    const A = vis[i], B = vis[j], a = boxOf(A), b = boxOf(B);
+    const ox = (a.w + b.w) / 2 + 12 - Math.abs(A.sx - B.sx), oy = (a.h + b.h) / 2 + 10 - Math.abs(A.sy - B.sy);
+    if (ox > 0 && oy > 0) {
+      const wA = A.kind === 'topic' ? 0 : B.kind === 'topic' ? 1 : 0.5, wB = 1 - wA;
+      if (ox < oy * 1.6) { const s = Math.sign(A.sx - B.sx) || 1; A.sx += s * ox * wA * 0.4; B.sx -= s * ox * wB * 0.4; }
+      else { const s = Math.sign(A.sy - B.sy) || 1; A.sy += s * oy * wA * 0.4; B.sy -= s * oy * wB * 0.4; }
+    }
+  }
+  for (let i = frags.length - 1; i >= 0; i--) if (frags[i].fading && frags[i].presence <= 0) { if (selected === frags[i]) closeLean(); frags.splice(i, 1); }
+}
+
+/* your walk: a point every 0.9 s, circling slowly where you stand.
+   Standing and thinking packs the dots into a tight curl; walking stretches them into a long curve. */
+let lastTrail = 0;
+function emitTrail(t) {
+  if (!entered || timeUp || away || t - lastTrail < 0.9) return;
+  lastTrail = t;
+  const a = t * 2 * Math.PI / 9;
+  trail.push({ x: you.x + Math.cos(a) * 0.55, y: you.y + Math.sin(a) * 0.55, t });
+  if (trail.length > 1400) trail.shift();
+}
+
+function hash(i) { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+function drawField(t, fa) {
+  const g = cx2, s = S(), ys = toScreen(you.x, you.y);
+  const x0 = Math.floor(cam.x - Wd / 2 / s) - 1, x1 = Math.ceil(cam.x + Wd / 2 / s) + 1, y0 = Math.floor(cam.y - Ht / 2 / s) - 1, y1 = Math.ceil(cam.y + Ht / 2 / s) + 1;
+  const st = s < 9 ? Math.ceil(9 / s) : 1;
+  g.fillStyle = C.dot;
+  for (let gy = y0; gy <= y1; gy += st) for (let gx = x0; gx <= x1; gx += st) {
+    // how much of the paper you can hear here: near you, and inside the pockets your questions opened
+    const d = Math.hypot(gx - you.x, gy - you.y);
+    let lit = mode === 'local' ? Math.max(0, Math.min(1, (Math.exp(-d / D0) - threshold * 0.55) * 1.7)) : 0.5;
+    let gr = 0;
+    for (const p of pockets) {
+      const dp = Math.hypot(gx - p.x, gy - p.y);
+      if (dp < 9) { const pg = pocketGrain(p), v = (1 - dp / 9) * 0.6 * (1 - pg * 0.5); if (v > lit) lit = v; gr = Math.max(gr, pg * (1 - dp / 9)); }
+    }
+    if (!entered) lit = Math.max(0.3, lit);
+    if (lit < 0.04) continue;
+    let sx = Wd / 2 + (gx - cam.x) * s, sy = Ht / 2 + (gy - cam.y) * s;
+    // sound waves push the dots: compression and rarefaction
+    for (const w of waves) {
+      const wp = toScreen(w.x, w.y), dx = sx - wp.x, dy = sy - wp.y, dd = Math.hypot(dx, dy) || 1;
+      const front = (t - w.t0) * 300, u = dd - front, env = Math.exp(-(u * u) / (2 * 60 * 60)) * Math.max(0, 1 - front / 900);
+      const push = 6 * env * Math.sin((u / 48) * 6.283); sx += dx / dd * push; sy += dy / dd * push;
+    }
+    // the dots of old pockets loosen into grain
+    if (gr > 0.05) { sx += (hash(gx * 31 + gy) - 0.5) * gr * s * 0.7; sy += (hash(gx + gy * 57) - 0.5) * gr * s * 0.7; }
+    const r = Math.max(0.6, 1.25 * Math.min(1.4, s / 22) * (1 - gr * 0.5));
+    g.globalAlpha = Math.min(1, lit) * fa; g.beginPath(); g.arc(sx, sy, r, 0, 6.2832); g.fill();
+  }
+  // sound lines: every whisper travelled from where you asked to where it landed. The lines are the room.
+  for (const l of lines) {
+    const f = l.f; if (f.hidden || !frags.includes(f)) continue;
+    const a = toScreen(l.x, l.y), b = toScreen(f.wx, f.wy), len = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(2, Math.floor(len / 9));
+    const age = t - f.born, gr = grainOf(f, t);
+    g.fillStyle = f.viaGallery ? C.red : C.ink;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      if (age < 1.6 && u > age / 1.6) break;
+      // a longitudinal wave runs along the line: dots bunch and spread as it passes
+      const uu = Math.max(0, Math.min(1, u + 0.35 * Math.sin(6.283 * (u * len / 40 - t * 0.6)) / n));
+      g.globalAlpha = (f.viaGallery ? 0.65 : 0.25) * (1 - gr * 0.8) * fa;
+      g.fillRect(a.x + (b.x - a.x) * uu - 1, a.y + (b.y - a.y) * uu - 1, 2, 2);
+    }
+    if (age >= 0 && age < 1.6) { const u = age / 1.6; g.globalAlpha = fa; g.fillStyle = C.ink; for (let k = 0; k < 5; k++) { const uu = Math.max(0, u - k * 0.025), z = 4 - k * 0.5; g.fillRect(a.x + (b.x - a.x) * uu - z / 2, a.y + (b.y - a.y) * uu - z / 2, z, z); } }
+  }
+  // your walk
+  g.fillStyle = C.ink;
+  for (let i = 0; i < trail.length; i++) {
+    const p = trail[i], q = toScreen(p.x, p.y);
+    if (q.x < -5 || q.y < -5 || q.x > Wd + 5 || q.y > Ht + 5) continue;
+    g.globalAlpha = (mode === 'local' ? 0.5 : 0.8) * Math.max(0.3, 1 - (t - p.t) / 600) * fa;
+    g.beginPath(); g.arc(q.x, q.y, Math.max(mode === 'local' ? 1 : 1.5, 1.5 * Math.min(1.3, s / 22)), 0, 6.2832); g.fill();
+  }
+  // doors: where you stepped out to look something up
+  for (const d of doors) {
+    const q = toScreen(d.x, d.y), w = Math.max(8, 0.9 * s), h = Math.max(14, 1.6 * s);
+    g.strokeStyle = C.ink; g.setLineDash([2, 3]); g.lineWidth = 1.2; g.globalAlpha = 0.8 * fa;
+    g.strokeRect(q.x - w / 2, q.y - h, w, h); g.setLineDash([]);
+    g.font = '12px "IBM Plex Sans", sans-serif'; g.fillStyle = C.mute; g.textAlign = 'left';
+    g.fillText('out to ' + d.host + ', ' + fmtDur(d.dur), q.x + w / 2 + 6, q.y - h / 2);
+  }
+  g.globalAlpha = 1;
+  // you, and the edge of what you can hear
+  if (entered && mode === 'local') {
+    g.fillStyle = C.ink; g.beginPath(); g.arc(ys.x, ys.y, 5, 0, 6.2832); g.fill();
+    g.strokeStyle = C.mute; g.lineWidth = 1; g.setLineDash([1, 6]);
+    const hr = -D0 * Math.log(Math.max(0.06, threshold / 0.75)) * s;
+    if (hr > 10) { g.beginPath(); g.arc(ys.x, ys.y, hr, 0, 6.2832); g.stroke(); }
+    g.setLineDash([]);
+    g.font = '12px "IBM Plex Sans", sans-serif'; g.fillStyle = C.mute; g.textAlign = 'center'; g.fillText('you', ys.x, ys.y + 18);
+  }
+}
+
+/* region markers (v2): the overlap index's two shapes, sized by each voice's presence.
+   The voice that leads is drawn large behind; the other sits inside it. You lead: a big dot with the oracle's small square cut out.
+   The oracle leads: a big square with your small dot inside. */
+function drawElements(g, x, y, R, s, a) {
+  const rc = R * Math.sqrt(s.you), hs = R * Math.sqrt(s.ai) * 0.886, youFirst = s.share >= 0.5;
+  const dot = () => { if (rc < 0.6) return; g.globalAlpha = a; g.fillStyle = C.ink; g.beginPath(); g.arc(x, y, rc, 0, 6.2832); g.fill(); };
+  const sq = cut => {
+    if (hs < 0.6) return;
+    g.globalAlpha = a; g.fillStyle = cut ? C.bg : C.sample; if (!cut) g.globalAlpha = a * 0.35; g.fillRect(x - hs, y - hs, hs * 2, hs * 2);
+    g.globalAlpha = a; g.strokeStyle = C.ink; g.lineWidth = 1.2; g.strokeRect(x - hs, y - hs, hs * 2, hs * 2);
+  };
+  if (youFirst) { dot(); sq(rc > hs); } else { sq(false); dot(); }
+  g.globalAlpha = 1;
+}
+function markerR() { return Math.max(10, Math.min(22, 0.8 * S())); }
+function markerAt(p) { return toScreen(p.x - 2.8, p.y); }   // a little to the left of where you asked, so it does not sit on you
+function drawRegions(t, fa) {
+  if (!pockets.length) return;
+  const g = cx2, s = S();
+  for (const p of pockets) {
+    const q = markerAt(p), sh = p._s; if (!sh) continue;
+    if (q.x < -60 || q.y < -60 || q.x > Wd + 60 || q.y > Ht + 60) continue;
+    const d = Math.hypot(p.x - you.x, p.y - you.y), near = mode !== 'local' || d < REG_R + 3;
+    const a = fa * (mode === 'local' ? Math.max(0.35, Math.min(1, Math.exp(-d / D0) * 1.6)) : 1);
+    if (p.lost) {
+      g.strokeStyle = C.red; g.globalAlpha = a * (0.45 + 0.2 * Math.sin(t * 3)); g.setLineDash([3, 5]); g.lineWidth = 1.2;
+      g.beginPath(); g.arc(q.x, q.y, REG_R * s * 0.55, 0, 6.2832); g.stroke(); g.setLineDash([]);
+    }
+    const R = markerR(), tg = tugOf({ _reg: p });
+    // markers sit on top of the words, on a small patch of paper
+    g.fillStyle = C.bg; g.globalAlpha = a * 0.85; g.beginPath(); g.arc(q.x, q.y, R + 5, 0, 6.2832); g.fill();
+    if (sh.you < 0.06 && sh.ai < 0.06) { g.strokeStyle = C.mute; g.globalAlpha = a * 0.7; g.setLineDash([1, 4]); g.beginPath(); g.arc(q.x, q.y, R * 0.6, 0, 6.2832); g.stroke(); g.setLineDash([]); }
+    drawElements(g, q.x + Math.sin(t * 2.6) * tg * 1.5, q.y, R, sh, a);
+    if (near) {
+      g.globalAlpha = a; g.font = '12px "IBM Plex Sans", sans-serif'; g.textAlign = 'center'; g.fillStyle = p.lost ? C.red : C.mute;
+      const lab = sh.state + (p.lost ? ' · canary lost' : ''), lw = g.measureText(lab).width;
+      g.fillStyle = C.bg; g.globalAlpha = a * 0.85; g.fillRect(q.x - lw / 2 - 4, q.y + R + 3, lw + 8, 16);
+      g.globalAlpha = a; g.fillStyle = p.lost ? C.red : C.mute; g.fillText(lab, q.x, q.y + R + 15);
+    }
+  }
+  g.globalAlpha = 1;
+}
+/* share of voice (v2 global view): the overlap index, every region placed on it with the path it took */
+let hovRegion = null;
+function shareBox() { const side = Math.max(160, Math.min(Wd - 220, Ht - 150)); return { x: (Wd - side) / 2, y: (Ht - side) / 2 - 18, side }; }
+function regionPt(p) { const b = shareBox(); return { x: b.x + p._s.you * b.side, y: b.y + (1 - p._s.ai) * b.side }; }
+function regionHit(x, y) { for (const p of pockets) { if (!p._s) continue; const q = regionPt(p); if (Math.hypot(x - q.x, y - q.y) < 26) return p; } return null; }
+function recordShares(t) {
+  for (const p of pockets) {
+    if (!p._s) continue; const h = p.hist, l = h[h.length - 1];
+    if (!l || Math.hypot(l.x - p._s.you, l.y - p._s.ai) > 0.02) h.push({ x: p._s.you, y: p._s.ai });
+    if (h.length > 300) h.shift();
+  }
+}
+function drawShare(t, a) {
+  if (a < 0.02) return;
+  const g = cx2, b = shareBox(), X = v => b.x + v * b.side, Y = v => b.y + (1 - v) * b.side;
+  g.globalAlpha = a;
+  // the oracle's half and yours, lightly shaded
+  g.fillStyle = C.sample; g.globalAlpha = a * 0.05; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(1)); g.lineTo(X(1), Y(1)); g.closePath(); g.fill();
+  g.globalAlpha = a; g.fillStyle = C.ink;
+  const n = Math.round(b.side / 9);
+  for (let i = 0; i <= n; i++) { const u = i / n; for (const [x, y] of [[X(u), Y(0)], [X(u), Y(1)], [X(0), Y(u)], [X(1), Y(u)]]) { g.globalAlpha = a * 0.5; g.fillRect(x - 1, y - 1, 2, 2); } }
+  g.strokeStyle = C.mute; g.setLineDash([2, 6]); g.globalAlpha = a * 0.8; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(1), Y(1)); g.stroke(); g.setLineDash([]);
+  g.font = '12px "IBM Plex Sans", sans-serif'; g.fillStyle = C.mute; g.globalAlpha = a;
+  g.textAlign = 'left'; g.fillText('the oracle alone', X(0) + 6, Y(1) - 8); g.fillText('both quiet · taken in', X(0) + 8, Y(0) - 10);
+  g.textAlign = 'right'; g.fillText('both loud · clash', X(1) - 6, Y(1) - 8); g.fillText('you alone', X(1) - 8, Y(0) - 10);
+  g.textAlign = 'center'; g.fillText('you →', X(0.5), Y(0) + 20);
+  g.save(); g.translate(X(0) - 16, Y(0.5)); g.rotate(-Math.PI / 2); g.fillText('the oracle →', 0, 0); g.restore();
+  g.save(); g.translate(X(0.62), Y(0.62)); g.rotate(-Math.PI / 4); g.fillText('even', 0, -6); g.restore();
+  pockets.forEach((p, i) => {
+    if (!p._s) return;
+    const hl = hovRegion === p;
+    // the path this region took, from its first question to now
+    g.fillStyle = C.ink;
+    for (let k = 0; k < p.hist.length; k++) { const h = p.hist[k]; g.globalAlpha = a * (0.15 + 0.45 * k / p.hist.length) * (hl ? 1.6 : 1); g.fillRect(X(h.x) - 1, Y(h.y) - 1, 2, 2); }
+    const q = regionPt(p), R = hl ? 22 : 18;
+    if (p.lost) { g.strokeStyle = C.red; g.globalAlpha = a; g.setLineDash([3, 4]); g.beginPath(); g.arc(q.x, q.y, R + 7, 0, 6.2832); g.stroke(); g.setLineDash([]); }
+    drawElements(g, q.x, q.y, R, p._s, a);
+    g.globalAlpha = a; g.font = (hl ? '600 ' : '') + '12px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink; g.textAlign = q.x > X(0.7) ? 'right' : 'left';
+    const lx = q.x + (g.textAlign === 'right' ? -R - 8 : R + 8), qtxt = (i + 1) + '. ' + (p.q.length > 30 ? p.q.slice(0, 29) + '…' : p.q);
+    g.fillText(qtxt, lx, q.y - 2);
+    g.fillStyle = p.lost ? C.red : C.mute; g.font = '12px "IBM Plex Sans", sans-serif'; g.fillText(p._s.state + ' · ' + Math.round(p._s.share * 100) + '% yours' + (p.lost ? ' · canary lost' : ''), lx, q.y + 13);
+  });
+  if (!pockets.length) { g.textAlign = 'center'; g.fillStyle = C.mute; g.fillText('no regions yet: ask the oracle to open one', Wd / 2, Ht / 2); }
+  g.globalAlpha = 1;
+}
+
+/* gallery: the whole session folded onto one wall, ideas placed by meaning; reunions run along the wall */
+function drawGallery(t) {
+  if (galT < 0.02) return;
+  const g = cx2, R = galR(), cxm = Wd / 2, cym = Ht / 2, n = Math.round(2 * Math.PI * R / 9);
+  g.fillStyle = C.ink;
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832; g.globalAlpha = 0.55 * galT; g.beginPath(); g.arc(cxm + Math.cos(a) * R, cym + Math.sin(a) * R, 1.6, 0, 6.2832); g.fill(); }
+  for (const f of frags) {
+    if (!f.res || f.hidden || f.fading) continue;
+    const o = frags.find(q => q.id === f.res); if (!o) continue;
+    const a1 = Math.atan2(f.sy - cym, f.sx - cxm), a2 = Math.atan2(o.sy - cym, o.sx - cxm);
+    let d = a2 - a1; d = Math.atan2(Math.sin(d), Math.cos(d));
+    g.fillStyle = C.red; g.globalAlpha = galT * (0.75 + 0.25 * Math.sin(t * 2));
+    const steps = Math.max(6, Math.abs(d) * R / 7);
+    for (let i = 0; i <= steps; i++) { const a = a1 + d * i / steps; g.fillRect(cxm + Math.cos(a) * (R + 8) - 2, cym + Math.sin(a) * (R + 8) - 2, 4, 4); }
+    const ex = cxm + Math.cos(a2) * (R + 8), ey = cym + Math.sin(a2) * (R + 8);
+    for (let i = 1; i < 12; i++) { const u = i / 12; g.fillRect(ex + (o.sx - ex) * u - 1, ey + (o.sy - ey) * u - 1, 2, 2); }
+  }
+  g.globalAlpha = 1;
+}
+
+/* the canary sits beside the topic and trembles when a whisper loses the keyword */
+let canaryWord = 'plywood';
+function drawCanary(t) {
+  const top = frags.find(f => f.kind === 'topic'); if (!top || top.sx == null) return;
+  const lost = frags.some(f => f.kind === 'oracle' && !f.canary && !f.fading && !f.hidden);
+  const b = boxOf(top), x = top.sx + b.w / 2 + 14, y = top.sy - b.h / 2 + 4;
+  const al = mode === 'local' ? Math.min(1, top._lvl * 2) : 1;
+  if (al < 0.05) return;
+  const jx = lost ? Math.sin(t * 31) * 2 : 0, jy = lost ? Math.cos(t * 27) * 2 : 0;
+  cx2.fillStyle = C.red; cx2.globalAlpha = al * (lost ? 0.45 + 0.3 * Math.sin(t * 6) : 1);
+  cx2.beginPath(); cx2.arc(x + jx, y + jy, 4, 0, 6.2832); cx2.fill();
+  cx2.font = '12px "IBM Plex Sans", sans-serif'; cx2.textAlign = 'left'; cx2.fillStyle = lost ? C.red : C.mute; cx2.globalAlpha = al;
+  cx2.fillText(lost ? 'canary · ' + canaryWord + ' went missing' : 'canary · ' + canaryWord, Math.min(x + 9, Wd - 170), y + 4);
+  cx2.globalAlpha = 1;
+}
+
+const PLAIN_FOR = 4;   // seconds a double-clicked text stays in plain type
+function plainLines(g, text, maxW) {
+  const words = text.split(/\s+/), out = []; let line = '';
+  for (const w of words) { const tr = line ? line + ' ' + w : w; if (g.measureText(tr).width > maxW && line) { out.push(line); line = w; } else line = tr; }
+  if (line) out.push(line); return out;
+}
+function drawPlain(f, ox, oy, b, alpha) {
+  const g = cx2, size = f.kind === 'topic' ? 20 : 15;
+  g.font = (f.kind === 'oracle' || f.kind === 'creature' ? '' : 'italic ') + size + 'px "IBM Plex Sans", sans-serif';
+  const lines = plainLines(g, f.text, Math.max(120, b.w)), lh = size * 1.35, top = oy + b.h / 2 - lines.length * lh / 2 + size;
+  g.fillStyle = C.ink; g.globalAlpha = Math.min(1, alpha); g.textAlign = 'left';
+  lines.forEach((l, i) => g.fillText(l, ox, top + i * lh)); g.globalAlpha = 1;
+}
+function showPlain(el, holder) {
+  // one typeface at a time: plain type for a moment, then back to Whisper
+  clearTimeout(el._pt); holder.classList.add('plain'); el._pt = setTimeout(() => holder.classList.remove('plain'), PLAIN_FOR * 1000);
+}
+$('lc').addEventListener('dblclick', () => { if (!$('lc').classList.contains('dup')) return; showPlain($('lc'), $('lean')); });
+function drawFrag(f, t) {
+  const c = f.cell, b = boxOf(f), ox = f.sx - b.w / 2, oy = f.sy - b.h / 2;
+  if (ox > Wd + 40 || oy > Ht + 40 || ox + b.w < -40 || oy + b.h < -40) return;
+  let alpha = f.presence * (f.set ? 0.8 : 1) * fragFA;
+  if (!heard(f)) alpha *= (f.kind === 'creature' && !f.met ? 0 : 0.1) + 0.5 * f.hov;
+  if (f.quiet) alpha *= 0.55;
+  if (alpha < 0.01) return;
+  let jx = 0, jy = 0;
+  if (f.kind === 'oracle' && !f.adoptT) { const u = f.unc + (f.nr ? 0.2 : 0); jx = Math.sin(t * 1.3 + f.seed) * u * 4; jy = Math.cos(t * 1.1 + f.seed * 2) * u * 3; }
+  if (f.img && f.img.mode === 'mono') {
+    // an image the oracle brought: black and white, dithered, one square per pixel, like a low-power website.
+    // It loosens into grain like any whisper. Hold the pointer on it and the colour version comes through.
+    const px = c, m = colourMix(f), dist = f._dist || 0;
+    const drop = Math.min(0.85, grainOf(f, t) * 0.9 + dist * 0.5) * (1 - m) * (1 - 0.8 * f.hov), ih = f.img.rows * px;
+    if (m < 1) drawMono(cx2, f.img, ox + jx * 0.3, oy + jy * 0.3, px, C.inkHex, alpha * (1 - m), drop, f.seed);
+    if (m > 0) { cx2.globalAlpha = alpha * m; cx2.imageSmoothingEnabled = true; cx2.drawImage(f.img.full, ox, oy, b.w, ih); cx2.globalAlpha = 1; }
+    if (f === hovered && m < 1) {
+      // how long until the colour comes: a row of small squares filling under the image
+      const n = 12, k = Math.min(n, Math.floor((f.hovT || 0) / COLOUR_WAIT * n));
+      cx2.fillStyle = C.ink; for (let i = 0; i < n; i++) { cx2.globalAlpha = i < k ? 0.9 : 0.2; cx2.fillRect(ox + i * 7, oy - 10, 4, 4); }
+      cx2.globalAlpha = 1;
+    }
+    blockCaption(f, ox, oy + ih, b, alpha, f.text, 'from ' + f.src);
+  } else if (f.img) {
+    // your image: lofi, its own colours in big square pixels, set like a block on a board, no frame. Hover shows the original.
+    const px = c * 40 / 28, a2 = alpha * (1 - (f._dist || 0) * 0.6);
+    const u = Math.max(0, Math.min(1, ((f.hovT || 0) - 0.25) / 0.3)), m = u * u * (3 - 2 * u);
+    if (f.echo) drawImgDots(cx2, f.img, ox + c * 1.4, oy - c * 1.4, px, C.inkHex, alpha * 0.22);
+    if (m < 1) drawImgDots(cx2, f.img, ox, oy, px, C.inkHex, a2 * (1 - m));
+    if (m > 0) { cx2.globalAlpha = a2 * m; cx2.imageSmoothingEnabled = true; cx2.drawImage(f.img.full, ox, oy, f.img.cols * px, f.img.rows * px); cx2.globalAlpha = 1; }
+    blockCaption(f, ox, oy + f.img.rows * px, b, alpha, f.text, f.src ? 'from ' + f.src : 'your image');
+  } else if (f.plainUntil && now() < f.plainUntil) {
+    // double-clicked: the same words in plain system type for a moment, then back to Whisper
+    drawPlain(f, ox, oy, b, alpha);
+  } else {
+    const lens = pointer && f.hov > 0.05 ? { x: (pointer.x - ox) / c, y: (pointer.y - oy) / c, radius: 18 } : null;
+    let p = paramsOf(f, t); const compare = f.adoptT && f === hovered && t - f.adoptT > 1.6;
+    // pointing at an AI voice gathers it: scatter, grain and slats settle, and the squares pull into a more opaque layer
+    const ai = (f.kind === 'oracle' && !f.adoptT) || f.kind === 'creature', h = ai ? f.hov : 0;
+    if (h > 0.01) {
+      const R0 = W.resolve(p), k = 1 - h;
+      p = Object.assign({}, p, { uncertainty: R0.uncertainty * k, grain: R0.grain * k, grille: R0.grille * k, displacement: R0.displacement * k, collapse: R0.collapse * k, distance: (p.distance || 0) * k });
+      jx *= k; jy *= k;
+    }
+    const fr = fragFrame(f, f.lay, p, t, lens);
+    if (f.echo) W.drawCanvas(cx2, fr, { x: ox + jx + c * 1.4, y: oy + jy - c * 1.4, cell: c, ink: C.inkHex, paper: C.bgHex, alpha: alpha * 0.25 });
+    const uw = f.kind === 'user' && f.reg === 'whisper';   // your whisper: thin hollow dots, quieter on the page
+    if (uw) cx2.globalAlpha = Math.min(1, alpha) * 0.45;   // the hollow outline ignores frame alpha, so dim the whole pass
+    W.drawCanvas(cx2, fr, { x: ox + jx, y: oy + jy, cell: c, ink: C.inkHex, paper: C.bgHex, sampleInk: C.sampleHex, alpha: compare ? 0.3 : alpha * (1 - 0.45 * h) });
+    cx2.globalAlpha = 1;
+    if (h > 0.05) {
+      // the gathered layer: full register, settled samples. A word the samples disagree on still does not settle.
+      const clear = Object.assign({}, p, { register: 'full', stability: 1, uncertainty: 0, grain: 0, grille: 0, displacement: 0, collapse: 0, distance: 0, age: 999 });
+      W.drawCanvas(cx2, fragFrame(f, f.lay, clear, t, null), { x: ox, y: oy, cell: c, ink: C.inkHex, paper: C.bgHex, alpha: Math.max(alpha, 0.5) * h * 0.95 });
+    }
+    if (compare) W.drawCanvas(cx2, fragFrame(f, f.lay, paramsOf(f, t, true), t, null), { x: ox, y: oy, cell: c, ink: C.redHex, paper: C.bgHex, alpha: 0.85 });
+    if (f.alay && f.hov > 0.3 && heard(f) && f !== selected) {
+      const ac = c * 0.72, fa = W.frame(f.alay, { role: 'oracle', register: 'aside', stability: f.st, grain: grainOf(f, t) * 0.6, age: t - f.born, seed: f.seed + 7 }, t);
+      W.drawCanvas(cx2, fa, { x: f.sx - f.alay.width * ac / 2 + c, y: oy + b.h + 4, cell: ac, ink: C.inkHex, paper: C.bgHex, alpha: (f.hov - 0.3) * 1.4 });
+    }
+  }
+  if (f.media === 'doc') { cx2.strokeStyle = C.ink; cx2.globalAlpha = alpha * 0.7; cx2.setLineDash([2, 3]); cx2.strokeRect(ox - 8, oy - 8, b.w + 16, b.h + 16); cx2.setLineDash([]); cx2.globalAlpha = 1; }
+  if (f.src && !f.img && f.hov < 0.3) { cx2.font = '12px "IBM Plex Sans", sans-serif'; cx2.fillStyle = C.mute; cx2.textAlign = 'left'; cx2.globalAlpha = alpha; cx2.fillText('from ' + f.src, ox, oy + b.h + 14); cx2.globalAlpha = 1; }
+  if (f === hovered || f === selected) frameOf(f, ox, oy, b);
+}
+function label(f) {
+  if (f.kind === 'topic') return 'topic · the sound source';
+  if (f.kind === 'creature') return 'creature · met, not summoned';
+  if (f.kind === 'user') return (f.media ? f.media + ' · ' : 'you · ') + (f.reg === 'whisper' ? 'whisper · not sure yet' : f.set ? 'said · set down' : 'full voice');
+  if (f.adoptT) return 'yours · from the oracle';
+  if (f.img) return 'oracle · image · ' + Math.round(f.st * 10) + '/10 · from ' + f.src;
+  return 'oracle · ' + (f.reg === 'full' ? 'confirmed' : 'whisper') + ' · ' + Math.round(f.st * 10) + '/10' + (f.viaGallery ? ' · heard along its line' : '');
+}
+function frameOf(f, x, y, b) {
+  const g = cx2, p = 6, L = 8; x -= p; y -= p; const w = b.w + p * 2, h = b.h + p * 2;
+  g.strokeStyle = f === selected ? C.red : C.ink; g.lineWidth = 1; g.beginPath();
+  [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([a, c, sx, sy]) => { g.moveTo(a + sx * L, c); g.lineTo(a, c); g.lineTo(a, c + sy * L); });
+  g.stroke();
+  g.font = '12px "IBM Plex Sans", sans-serif'; g.fillStyle = C.mute; g.textAlign = 'left';
+  g.fillText(label(f), Math.max(4, Math.min(x, Wd - 220)), y - 5);
+}
+
+/* ---------- materials: images, docs and links ---------- */
+const tray = [];
+let slot = null, away = null, nextSrc = null;
+/* lofi images (v2). The AI's images: 1-bit black and white, Floyd-Steinberg dithered, like Low-tech Magazine's
+   solar-powered site, which shrinks every picture this way to save energy. Your images: the same idea with a few
+   colours (4 levels a channel), drawn as round dots. */
+const COLOUR_WAIT = 1.2;
+function colourMix(f) { const u = Math.max(0, Math.min(1, ((f.hovT || 0) - COLOUR_WAIT) / 0.6)); return u * u * (3 - 2 * u); }
+function lofi(src, maxDim, mode) {
+  const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, k = maxDim / Math.max(sw, sh);
+  const cols = Math.max(8, Math.round(sw * k)), rows = Math.max(6, Math.round(sh * k));
+  const oc = document.createElement('canvas'); oc.width = cols; oc.height = rows;
+  const g = oc.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cols, rows); g.drawImage(src, 0, 0, cols, rows);
+  const d = g.getImageData(0, 0, cols, rows).data, n = cols * rows, im = { cols, rows, mode };
+  const fk = Math.min(1, 640 / Math.max(sw, sh)), full = document.createElement('canvas');
+  full.width = Math.max(1, Math.round(sw * fk)); full.height = Math.max(1, Math.round(sh * fk)); full.getContext('2d').drawImage(src, 0, 0, full.width, full.height); im.full = full;
+  if (mode === 'mono') {
+    const v = new Float32Array(n); let lo = 1, hi = 0;
+    for (let i = 0; i < n; i++) { v[i] = (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255; lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
+    const bits = new Uint8Array(n);
+    for (let i = 0; i < n; i++) v[i] = hi > lo ? (v[i] - lo) / (hi - lo) : v[i];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const i = y * cols + x, o = v[i], q = o < 0.5 ? 0 : 1, e = o - q; bits[i] = q ? 0 : 1;
+      if (x + 1 < cols) v[i + 1] += e * 7 / 16;
+      if (y + 1 < rows) { if (x > 0) v[i + cols - 1] += e * 3 / 16; v[i + cols] += e * 5 / 16; if (x + 1 < cols) v[i + cols + 1] += e / 16; }
+    }
+    im.bits = bits;
+  } else {
+    // your image, lofi: fewer, bigger pixels, each keeping the image's own colour (no palette, no dithering)
+    const rgb = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2];
+      rgb[i] = (0.3 * R + 0.59 * G + 0.11 * B) > 238 ? null : 'rgb(' + R + ',' + G + ',' + B + ')';   // near-white stays paper
+    }
+    im.rgb = rgb;
+  }
+  return im;
+}
+function drawMono(g, im, x, y, px, ink, alpha, drop, seed) {
+  g.fillStyle = ink; g.globalAlpha = Math.max(0, Math.min(1, alpha)); g.beginPath();
+  const s = Math.max(0.8, px * 0.94);
+  for (let r = 0; r < im.rows; r++) for (let c = 0; c < im.cols; c++) {
+    const i = r * im.cols + c; if (!im.bits[i]) continue;
+    if (drop > 0 && hash(i * 1.37 + seed * 11) < drop) continue;
+    g.rect(x + c * px, y + r * px, s, s);
+  }
+  g.fill(); g.globalAlpha = 1;
+}
+function blockCaption(f, ox, oy, b, alpha, title, sub) {
+  // a block on a board: no frame, the title under it, the source quieter beneath
+  const g = cx2; g.textAlign = 'left'; g.globalAlpha = Math.min(1, alpha);
+  g.font = '12px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink; g.fillText(title.length > 44 ? title.slice(0, 43) + '…' : title, ox, oy + 14);
+  if (sub) { g.fillStyle = C.mute; g.fillText(sub, ox, oy + 28); }
+  g.globalAlpha = 1;
+}
+/* the AI's own materials. In the real thing it would bring a picture from a page; here the pictures are drawn in the page
+   (an artifact cannot load images from other sites) and link to real pages. */
+function picture(kind) {
+  const c = document.createElement('canvas'); c.width = 200; c.height = 150; const g = c.getContext('2d');
+  const lin = (y0, y1, a, b) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+  if (kind === 'ply') {
+    g.fillStyle = lin(0, 150, '#ece7df', '#bdb5a8'); g.fillRect(0, 0, 200, 150);
+    for (let i = 0; i < 9; i++) { const y = 34 + i * 10; g.fillStyle = i % 2 ? '#8a6236' : '#dcbc8c'; g.beginPath(); g.moveTo(28, y); g.lineTo(176, y - 14); g.lineTo(176, y - 6); g.lineTo(28, y + 8); g.fill(); }
+    g.fillStyle = '#e8cfa6'; g.beginPath(); g.moveTo(28, 34); g.lineTo(96, 10); g.lineTo(196, 10); g.lineTo(176, 20); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(28, 128, 150, 8);
+  } else if (kind === 'stool') {
+    g.fillStyle = lin(0, 95, '#f1ede6', '#d8d2c8'); g.fillRect(0, 0, 200, 95); g.fillStyle = lin(95, 150, '#a8a094', '#7d766c'); g.fillRect(0, 95, 200, 55);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(102, 132, 58, 9, 0, 0, 6.283); g.fill();
+    g.strokeStyle = '#6e4c27'; g.lineWidth = 9; g.lineCap = 'round';
+    for (const [a, b] of [[70, 56], [134, 146], [104, 104]]) { g.beginPath(); g.moveTo(a, 50); g.lineTo(b, 128); g.stroke(); }
+    g.fillStyle = '#c99c62'; g.fillRect(52, 38, 100, 14); g.fillStyle = '#e3bf8a'; g.fillRect(52, 34, 100, 6);
+  } else if (kind === 'felt') {
+    g.fillStyle = '#e9e5dd'; g.fillRect(0, 0, 200, 150);
+    const P = ['#5f7a6b', '#9aa79b', '#3f4f48', '#b9a98f', '#6d6a7a', '#c4c9be'];
+    for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) { g.fillStyle = P[(r * 4 + q * 3) % P.length]; g.beginPath(); g.roundRect(16 + q * 44, 14 + r * 40, 38, 34, 6); g.fill(); }
+    g.fillStyle = lin(132, 150, '#8f877b', '#6f685e'); g.fillRect(0, 134, 200, 16);
+  } else {
+    g.fillStyle = lin(0, 150, '#8fc3e8', '#eef3f2'); g.fillRect(0, 0, 200, 150);
+    g.fillStyle = '#ffd24a'; g.beginPath(); g.arc(156, 34, 18, 0, 6.283); g.fill();
+    g.fillStyle = '#23356b'; g.beginPath(); g.moveTo(30, 120); g.lineTo(60, 64); g.lineTo(138, 64); g.lineTo(112, 120); g.fill();
+    g.strokeStyle = '#7d93c9'; g.lineWidth = 1.2;
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(30 + i * 20.5, 120); g.lineTo(60 + i * 19.5, 64); g.stroke(); }
+    for (let i = 1; i < 3; i++) { const yy = 64 + i * 18.7, xa = 60 - i * 10, xb = 138 - i * 8.7; g.beginPath(); g.moveTo(xa, yy); g.lineTo(xb, yy); g.stroke(); }
+    g.fillStyle = '#5a5248'; g.fillRect(0, 120, 200, 30);
+  }
+  return c;
+}
+const MATS = [
+  { c: 'material', pic: 'ply', text: 'plywood edges, layer by layer', url: 'https://en.wikipedia.org/wiki/Plywood', agree: 6 },
+  { c: 'furniture', pic: 'stool', text: 'a stool from short pieces', url: 'https://en.wikipedia.org/wiki/Stool_(seat)', agree: 5 },
+  { c: 'sound', pic: 'felt', text: 'soft panels that quiet a corner', url: 'https://en.wikipedia.org/wiki/Soundproofing', agree: 4 },
+  { c: 'misc', pic: 'solar', text: 'a website that dithers its images to save energy', url: 'https://solar.lowtechmagazine.com/', agree: 7 }
+];
+function pickMat(c) {
+  let m = MATS.find(q => !q.used && c && q.c === c);
+  if (!m && asks % 2 === 1) m = MATS.find(q => !q.used);
+  if (m) m.used = true;
+  return m || null;
+}
+/* the oracle goes out (v2): when it brings a reference, it searches the web through the viewer's Parallel Search
+   connector and brings back a real page: its title, a line from it and its link. The picture is still drawn here
+   (an artifact cannot load images from other sites). Without the connector it falls back to the prepared references. */
+const SEARCH_SERVER = 'Parallel Search';
+const searchSid = 'whisper-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+let mcpP = null, searchNote = '';
+function mcpNs() {
+  if (!mcpP) mcpP = (window.claude && typeof claude.use === 'function') ? Promise.resolve(claude.use('mcp')).catch(() => null) : Promise.resolve(null);
+  return mcpP;
+}
+const words = (s, n) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(w => w.length > 1).slice(0, n).join(' ');
+function cleanTitle(t, host) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  const cut = t.replace(/\s+[|\-–—·:]\s+[^|\-–—·:]{2,40}$/, '');   // drop a trailing " | Site name"
+  if (cut.length >= 4) t = cut;
+  if (t.length > 64) t = t.slice(0, 62).replace(/\s+\S*$/, '') + '…';
+  return t.toLowerCase() || host;
+}
+function cleanLine(ex) {
+  const txt = (Array.isArray(ex) ? ex.join('\n') : String(ex || '')).split('\n')
+    .filter(l => !/^\s*(#|\*|-|\||\d+\.)/.test(l) && l.trim().length > 30).join(' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*|>`_]+/g, ' ').replace(/\s+/g, ' ');
+  const s = txt.split(/(?<=[.!?])\s+/).map(x => x.trim()).find(x => x.length > 40 && x.length < 260 && !/cookie|subscribe|sign up|menu/i.test(x));
+  return s || '';
+}
+function picFor(t, fallback) {
+  if (/ply|layer|veneer|sheet|offcut|timber|wood/.test(t)) return 'ply';
+  if (/stool|chair|seat|bench|furniture|table/.test(t)) return 'stool';
+  if (/felt|acoustic|sound|noise|panel|quiet/.test(t)) return 'felt';
+  return fallback || 'solar';
+}
+async function searchRef(q) {
+  const mcp = await mcpNs(); if (!mcp) { searchNote = 'off'; return null; }
+  const topic = ($('topicBar').querySelector('b') || {}).textContent || '';
+  const qs = [words(q, 6), words(topic, 6), words(q + ' ' + topic, 5)].filter((x, i, a) => x && a.indexOf(x) === i);
+  if (!qs.length) return null;
+  try {
+    const r = await mcp.callTool(SEARCH_SERVER, 'web_search', {
+      objective: 'One concrete reference page (a made project, a material, a precedent) for a brainstorm on "' + topic + '": ' + q,
+      search_queries: qs, session_id: searchSid });
+    const res = (r && r.payload && Array.isArray(r.payload.results)) ? r.payload.results : [];
+    const seen = new Set(frags.filter(f => f.url).map(f => f.url));
+    const hit = res.find(x => x && typeof x.url === 'string' && /^https:\/\//.test(x.url) && !/\.pdf($|\?)/i.test(x.url) && !seen.has(x.url));
+    if (!hit) { searchNote = 'empty'; return null; }
+    const host = hostOf(hit.url), title = cleanTitle(hit.title, host);
+    searchNote = '';
+    return { text: title, url: hit.url, line: cleanLine(hit.excerpts), found: true, pic: picFor(title + ' ' + q, null) };
+  } catch (e) {
+    const c = e && e.code;
+    searchNote = c === 'server_not_connected' || c === 'not_in_manifest' || c === 'not_granted' || c === 'capability_disabled' ? 'off'
+      : c === 'needs_reauth' ? 'reauth' : 'failed';
+    return null;
+  }
+}
+const PICS = {};
+function aiMaterial(m, origin, o) {
+  if (m.found) m.im = PICS[m.pic] || (PICS[m.pic] = lofi(picture(m.pic), 84, 'mono'));
+  if (!m.im) m.im = lofi(picture(m.pic), 84, 'mono');
+  const ang = (ANG[m.c] != null ? ANG[m.c] : 0) + 0.55 + (Math.random() - 0.5) * 0.3, d = 9 + Math.random() * 2, host = hostOf(m.url);
+  return add(Object.assign({ kind: 'oracle', reg: 'whisper', media: 'image', text: m.text, img: m.im, url: m.url, src: host, st: m.agree / 10, unc: 0.06, canary: true, line: m.line || '', found: !!m.found,
+    aside: (m.found ? 'found on ' + host + ' just now' : 'brought from ' + host) + '. kept to black and white pixels to save computing',
+    ox: origin.x, oy: origin.y, wx: origin.x + Math.cos(ang) * d, wy: origin.y + Math.sin(ang) * d }, o || {}));
+}
+/* going out: clicking an image the oracle brought asks whether to leave for its page */
+let goFor = null;
+function openGoOut(f) {
+  closeLean(); goFor = f;
+  const el = $('goout'), b = boxOf(f);
+  $('gotext').textContent = 'Go out to ' + f.src + ' to see where this came from? The room keeps a door here and notes how long you are away.';
+  $('golink').href = f.url; $('golink').textContent = 'Go out to ' + f.src;
+  el.hidden = false;
+  const x = Math.max(12, Math.min(Wd - el.offsetWidth - 12, f.sx + b.w / 2 + 14)), y = Math.max(12, Math.min(Ht - el.offsetHeight - 12, f.sy - b.h / 2));
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  $('golink').focus({ preventScroll: true });
+}
+function closeGoOut() { $('goout').hidden = true; goFor = null; }
+$('golink').addEventListener('click', () => { if (goFor) { startAway(goFor.src); setAsst('out at ' + goFor.src + '. the room waits.'); } closeGoOut(); });
+$('gostay').addEventListener('click', () => { closeGoOut(); focusSay(); });
+$('golean').addEventListener('click', () => { const f = goFor; closeGoOut(); if (f) openLean(f); });
+
+function imgDots(src, cols) {
+  const rows = Math.max(6, Math.min(30, Math.round(cols * src.height / src.width * 0.92)));
+  const oc = document.createElement('canvas'); oc.width = cols; oc.height = rows;
+  const g = oc.getContext('2d'); g.drawImage(src, 0, 0, cols, rows);
+  const d = g.getImageData(0, 0, cols, rows).data, v = new Float32Array(cols * rows);
+  let lo = 1, hi = 0;
+  for (let i = 0; i < v.length; i++) { const a = d[i * 4 + 3] / 255, l = (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255; v[i] = (1 - l) * a; lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
+  for (let i = 0; i < v.length; i++) v[i] = hi > lo ? (v[i] - lo) / (hi - lo) : v[i];
+  return { cols, rows, v };
+}
+function drawImgDots(g, im, x, y, px, ink, alpha) {
+  if (im.mode === 'mono') { drawMono(g, im, x, y, px, ink, alpha, 0, 0); return; }
+  if (im.rgb) {
+    // lofi colour: one square per pixel, touching, in the image's own colours
+    g.globalAlpha = Math.max(0, Math.min(1, alpha));
+    for (let i = 0; i < im.rgb.length; i++) {
+      const col = im.rgb[i]; if (!col) continue;
+      g.fillStyle = col; g.fillRect(x + (i % im.cols) * px, y + Math.floor(i / im.cols) * px, px + 0.4, px + 0.4);
+    }
+    g.globalAlpha = 1; return;
+  }
+  if (im.idx) {
+    g.globalAlpha = Math.max(0, Math.min(1, alpha));
+    const rad = px * 0.5 * 0.92, groups = {};
+    for (let i = 0; i < im.idx.length; i++) { const k = im.idx[i]; if (k === 255) continue; (groups[k] = groups[k] || []).push(i); }
+    for (const k in groups) {
+      g.fillStyle = im.pal[k]; g.beginPath();
+      for (const i of groups[k]) { const cx = x + (i % im.cols + 0.5) * px, cy = y + (Math.floor(i / im.cols) + 0.5) * px; g.moveTo(cx + rad, cy); g.arc(cx, cy, rad, 0, 6.2832); }
+      g.fill();
+    }
+    g.globalAlpha = 1; return;
+  }
+  g.fillStyle = ink; g.globalAlpha = alpha; g.beginPath();
+  for (let r = 0; r < im.rows; r++) for (let c = 0; c < im.cols; c++) {
+    const v = im.v[r * im.cols + c]; if (v < 0.08) continue;
+    const rad = px * 0.5 * Math.sqrt(v) * 0.95, cx = x + (c + 0.5) * px, cy = y + (r + 0.5) * px;
+    g.moveTo(cx + rad, cy); g.arc(cx, cy, rad, 0, 6.2832);
+  }
+  g.fill(); g.globalAlpha = 1;
+}
+function sampleImage() {
+  const c = document.createElement('canvas'); c.width = 160; c.height = 110; const g = c.getContext('2d');
+  g.fillStyle = '#f2f2ef'; g.fillRect(0, 0, 160, 110);
+  const P = [[20, 18, 70, 14, -0.08], [28, 38, 96, 12, 0.03], [14, 56, 54, 16, 0.1], [76, 60, 66, 13, -0.05], [22, 80, 88, 12, 0.02], [104, 20, 40, 30, 0.2], [96, 84, 52, 14, -0.12]];
+  for (const [x, y, w, h, a] of P) { g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(a); g.fillStyle = '#b08a55'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#5c4426'; g.fillRect(-w / 2, h / 2 - 3, w, 3); g.restore(); }
+  return c;
+}
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'a page'; } }
+function addTray(it) { tray.push(it); renderTray(); }
+function renderTray() {
+  const box = $('items'); box.innerHTML = '';
+  if (!tray.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Nothing waiting yet.'; box.appendChild(p); return; }
+  for (const it of tray) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'item' + (slot === it ? ' on' : '');
+    const c3 = document.createElement('canvas'); c3.width = 104; c3.height = 80;
+    const g = c3.getContext('2d');
+    if (it.img) { const px = Math.min(104 / it.img.cols, 80 / it.img.rows); drawImgDots(g, it.img, (104 - it.img.cols * px) / 2, (80 - it.img.rows * px) / 2, px, C.inkHex, 1); }
+    else { g.strokeStyle = C.inkHex; g.setLineDash([3, 4]); g.lineWidth = 2; g.strokeRect(30, 8, 44, 64); g.setLineDash([]); g.fillStyle = C.inkHex; g.font = '600 20px "IBM Plex Sans", sans-serif'; g.textAlign = 'center'; g.fillText(it.kind === 'link' ? '↗' : 'doc', 52, 48); }
+    const s = document.createElement('span'); s.textContent = it.name;
+    const sm = document.createElement('small'); sm.textContent = it.used ? 'in the room' : it.kind === 'image' ? 'image' : it.kind === 'link' ? 'link from outside' : (it.note || 'document'); s.appendChild(sm);
+    b.append(c3, s); b.onclick = () => loadSlot(slot === it ? null : it);
+    b.draggable = !it.used; b.ondragstart = e => { e.dataTransfer.setData('text/x-whisper-item', String(tray.indexOf(it))); e.dataTransfer.effectAllowed = 'move'; };
+    b.onmouseenter = () => asstHover('drag it to where you stand.');
+    b.onmouseleave = () => asstHover(null);
+    box.appendChild(b);
+  }
+}
+function loadSlot(it) {
+  slot = it; renderTray();
+  $('slot').hidden = !it;
+  if (it) $('slott').textContent = (it.kind === 'image' ? 'Image: ' : it.kind === 'link' ? 'Link: ' : 'Document: ') + it.name;
+  setAsst(it ? it.kind + ' ready. tap send to set it down; hold to ask.' : baseAsst());
+}
+function readFiles(files) {
+  for (const file of files) {
+    const name = file.name, low = name.toLowerCase();
+    if (file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { addTray({ kind: 'image', name, img: lofi(im, 56, 'color') }); URL.revokeObjectURL(url); };
+      im.onerror = () => addTray({ kind: 'doc', name, note: 'could not open this image' });
+      im.src = url;
+    } else if (/\.(txt|md|csv)$/.test(low) || file.type.startsWith('text/')) {
+      file.text().then(tx => addTray({ kind: 'doc', name, excerpt: tx.replace(/\s+/g, ' ').trim().slice(0, 220) }));
+    } else addTray({ kind: 'doc', name, note: 'not read in this prototype' });
+  }
+  setAsst('materials wait on the right.');
+}
+$('files').addEventListener('change', e => { readFiles(e.target.files); e.target.value = ''; });
+$('slotx').addEventListener('click', () => loadSlot(null));
+document.body.addEventListener('dragover', e => { e.preventDefault(); $('side').classList.add('drop'); });
+document.body.addEventListener('dragleave', e => { if (!e.relatedTarget) $('side').classList.remove('drop'); });
+document.body.addEventListener('drop', e => {
+  e.preventDefault(); $('side').classList.remove('drop');
+  const ti = e.dataTransfer.getData('text/x-whisper-item');
+  if (ti !== '') {
+    const it = tray[+ti], r = cv.getBoundingClientRect();
+    if (it && entered && !timeUp && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { loadSlot(it); send('set', '', 'full'); setAsst(it.name + ' is in. the oracle has not read it.'); }
+    return;
+  }
+  if (e.dataTransfer.files && e.dataTransfer.files.length) { readFiles(e.dataTransfer.files); return; }
+  const u = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').trim();
+  if (/^https?:\/\//i.test(u)) addTray({ kind: 'link', name: hostOf(u), url: u });
+});
+
+/* stepping out: following a source leaves the room. Coming back leaves a door in the dots, and your next line carries the source */
+function startAway(host) { away = { t0: real(), host }; }
+function fmtDur(s) { return s < 60 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min'; }
+function endAway() {
+  if (!away) return;
+  const dur = real() - away.t0, host = away.host; away = null;
+  if (dur < 1.5) return;
+  doors.push({ x: you.x + 1.2, y: you.y - 0.5, host, dur });
+  nextSrc = host;
+  setAsst('away ' + fmtDur(dur) + ' at ' + host + '. your next words carry its echo.');
+}
+window.addEventListener('focus', endAway);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) endAway(); });
+
+/* the assistant: an aside beside the panels. It only explains the interface. */
+let asstText = '', asstLay = null, asstOver = null;
+function baseAsst() {
+  if (!entered) return 'what are we thinking about?';
+  if (mode === 'share') return 'share of voice: right is you, up is the oracle.';
+  if (mode === 'map') return 'your walk. curls are where you stopped to think.';
+  if (!userSent) return 'just type. hold enter to carry your words.';
+  return 'drag or use arrow keys to walk.';
+}
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+/* the assistant is a small local model that only knows this room: mostly steady.
+   Each answer carries its own uncertainty, and only that sets how much it flickers. */
+let asstU = 0.04, asstT0 = 0;
+function asstUncertainty(tx) {
+  if (/^(added|took|lowered|raised|opened|back where|the canary is parked)/.test(tx)) return 0.03; // it did something it can check
+  if (/^i can only explain/.test(tx)) return 0.32;                                                   // it did not understand the question
+  if (/^i run on this computer only/.test(tx)) return 0.06;
+  return 0.12;                                                                                        // explaining: fairly sure, not certain
+}
+/* each message stays long enough to read: a newer one waits its turn, and hover hints only appear once the pointer rests */
+let asstHold = 0, asstQueued = null, hovTimer = null;
+const holdFor = tx => Math.min(7, 2.6 + 0.045 * String(tx || '').length);
+function showAsst(tx, u) { if (tx !== asstText) asstT0 = real(); asstU = u == null ? asstUncertainty(tx) : u; asstText = tx; asstOver = null; asstLay = null; $('at').textContent = cap(tx); asstHold = real() + holdFor(tx); asstQueued = null; }
+function setAsst(tx, u) { if (tx === asstText && !asstOver) return; if (real() < asstHold) { asstQueued = [tx, u]; return; } showAsst(tx, u); }
+function asstHover(tx) {
+  clearTimeout(hovTimer);
+  if (!tx) { if (asstOver) { asstOver = null; asstLay = null; $('at').textContent = cap(asstText); } return; }
+  const show = () => { const wait = asstHold - real(); if (wait > 0) { hovTimer = setTimeout(show, wait * 1000); return; } asstOver = tx; asstLay = null; $('at').textContent = cap(tx); };
+  hovTimer = setTimeout(show, 450);
+}
+function drawAsst(t) {
+  if (asstQueued && real() >= asstHold) showAsst(asstQueued[0], asstQueued[1]);
+  const c = $('ac'), g = c.getContext('2d'), w = c.width / DPR, h = c.height / DPR;
+  if (w < 30) return;
+  const tx = asstOver || asstText;
+  if (!asstLay) {
+    // lines run the full width of the panel; only wrap when the words no longer fit
+    const full = Math.max(40, Math.floor((w - 4) / 1.9));
+    asstLay = W.layout(tx, { maxCols: full, seed: 5 });
+    if ((h - 2) / asstLay.height < 1.9) {   // too tall at full size: widest layout that still keeps the type big
+      let best = asstLay, bc = 0;
+      for (let cols = full; cols <= full * 2; cols += 4) {
+        const L = W.layout(tx, { maxCols: cols, seed: 5 }), c = Math.min(1.9, (w - 4) / L.width, (h - 2) / L.height);
+        if (c > bc + 0.01) { bc = c; best = L; }
+      }
+      asstLay = best;
+    }
+  }
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  const cell = Math.min(1.9, (w - 4) / asstLay.width, (h - 2) / asstLay.height);
+  const u = asstOver ? 0.03 : asstU;
+  // solid Whisper squares: every square fully inked, no sample layers. Only its own uncertainty still moves it a little.
+  const afr = W.frame(asstLay, { role: 'assistant', age: t - asstT0, seed: 5, stability: 1, uncertainty: u * 0.45, displacement: 0.01, layers: false }, t);
+  afr.register = 'full';   // same Whisper squares, filled instead of hollow
+  for (const q of afr.prims) if (q.k === 'dot') { q.a = 1; q.r = 0.53; }   // squares touch, so strokes read solid
+  W.drawCanvas(g, afr, { x: 2, y: 1, cell, ink: C.inkHex, paper: C.panelHex });
+}
+
+/* the creature: it turns up in a loosened pocket when the room starts to forget. You meet it by walking there. */
+function spawnCreature(src) {
+  const p = src ? regionOf(src) : null;
+  if (!p) return;
+  p.lost = true;
+  if (frags.some(f => f.kind === 'creature' && f.home === p)) return;
+  const s = freeSpot(p.x, p.y, 4);
+  add({ kind: 'creature', text: canaryWord.slice(0, 3) + '... what was the word', wx: s.x, wy: s.y, ang: 2.25, met: false, home: p });
+  setAsst('a whisper lost the canary word. its region starts to forget.');
+}
+
+/* the oracle wants to speak: square grains gather on the oracle's line beside you; untouched, they scatter */
+let pending = [], gather = 0, gatherT = 0;
+const GR = Array.from({ length: 46 }, (_, i) => ({ a: hash(i + 1) * 6.283, r: 0.3 + hash(i + 50) * 0.7, w: 0.4 + hash(i + 90), s: 1.5 + hash(i + 130) * 2 }));
+function grainAnchor() { return toScreen(you.x + Math.cos(-0.7) * ORACLE_R * 0.8, you.y + Math.sin(-0.7) * ORACLE_R * 0.8); }
+function drawGrains(t, dt) {
+  const want = pending.length ? 1 : 0;
+  gather += (want - gather) * Math.min(1, dt * (want ? 1.2 : 0.8));
+  if (pending.length && t - gatherT > 8) { for (const f of pending) { f.hidden = false; f.quiet = true; f.born = now() - 3; if (!f.canary) spawnCreature(f); } pending = []; setGrainsReady(false); }
+  if (gather < 0.02 || mode !== 'local') return;
+  const g = cx2, A = grainAnchor(), n = Math.round(4 + 42 * gather);
+  g.fillStyle = C.ink;
+  for (let i = 0; i < n; i++) {
+    const q = GR[i], spread = (1.3 - gather * 0.75) * 30, a = q.a + t * q.w * (0.4 + gather), rr = q.r * spread;
+    g.globalAlpha = (0.2 + 0.65 * gather * (i % 3 ? 1 : 0.5)) * gather;
+    g.fillRect(A.x + Math.cos(a) * rr * 1.3 - q.s / 2, A.y + Math.sin(a) * rr - q.s / 2, q.s, q.s);
+  }
+  g.globalAlpha = 1;
+}
+function setGrainsReady(on) { $('hearOracle').disabled = !on; if (on) setAsst('the oracle has a whisper. touch the squares beside you.'); }
+function release() {
+  if (!pending.length) return;
+  const t = now();
+  pending.forEach((f, i) => { f.born = t + i * 0.4; f.hidden = false; if (!f.canary) spawnCreature(f); });
+  pending = []; setGrainsReady(false); if (snd && soundOn) snd.tick(true); setAsst(baseAsst());
+}
+
+/* carrying instead of sending: hold, and a ring spreads from your words.
+   Let go inside your own circle and only you hear it: it is set down. Let it pass the oracle's line and the oracle hears: you asked. */
+const SELF_R = 2.6, ORACLE_R = 7.5, GROW = 7;
+let carry = null;
+function carryStart(px, py) {
+  if (carry || !entered || timeUp || mode !== 'local') return;
+  carry = { t0: performance.now(), px, py, r: 0.6, pr: 0 };
+  gest.holdStart();
+}
+function carryRadius() {
+  if (!carry) return 0;
+  const el = (performance.now() - carry.t0) / 1000;
+  return Math.min(ORACLE_R * 1.3, Math.max(0.6 + GROW * el * el * 0.9 + GROW * 0.35 * el, carry.pr));
+}
+function carryEnd(cancel) {
+  if (!carry) return;
+  const r = carryRadius(); carry = null; gest.holdEnd();
+  if (cancel) { setAsst('kept as a draft.'); return; }
+  // barely let out: a whisper, a thought you are not sure of. Past your own circle: said. Past the oracle's line: asked.
+  send(r >= ORACLE_R ? 'ask' : 'set', $('say').value.trim(), r < SELF_R ? 'whisper' : 'full');
+}
+function drawCarry(t) {
+  if (!carry) return;
+  const r = carry.r = carryRadius(), s = S(), ys = toScreen(you.x, you.y), g = cx2, past = r >= ORACLE_R;
+  g.font = '12px "IBM Plex Sans", sans-serif'; g.textAlign = 'center';
+  // the two thresholds: your own circle and the oracle's line
+  for (const [R, lab, col] of [[SELF_R, r < SELF_R ? 'let go now: a whisper, not sure yet' : 'said: set down, only you hear it', C.mute], [ORACLE_R, 'the oracle hears from here', C.red]]) {
+    const n = Math.max(24, Math.round(2 * Math.PI * R * s / 10));
+    g.fillStyle = col; g.globalAlpha = 0.55;
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832; g.fillRect(ys.x + Math.cos(a) * R * s - 1, ys.y + Math.sin(a) * R * s - 1, 2, 2); }
+    g.globalAlpha = 0.9; g.fillText(lab, ys.x, ys.y + R * s + 16);
+  }
+  // the ring of your voice: dots pushed outward, bunching at the front like a compression
+  const n = Math.max(30, Math.round(2 * Math.PI * r * s / 7));
+  g.fillStyle = past ? C.red : C.ink;
+  for (let k = 0; k < 3; k++) {
+    g.globalAlpha = 0.9 - k * 0.28;
+    const rr = (r - k * 0.18) * s;
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + k * 0.05; g.beginPath(); g.arc(ys.x + Math.cos(a) * rr, ys.y + Math.sin(a) * rr, 1.8 - k * 0.4, 0, 6.2832); g.fill(); }
+  }
+  g.globalAlpha = 1;
+}
+
+/* the draft: what you are writing sits where you stand, small and hollow. It is your whisper until you let it carry.
+   Deleted letters do not vanish: they fall as grain, what you almost said. */
+const residue = [];
+let draftLay = null, draftText = null, prevVal = '';
+function draftBox() {
+  if (!draftLay) return null;
+  const ys = toScreen(you.x, you.y), c = draftCell(), w = draftLay.width * c, h = draftLay.height * c;
+  return { x: ys.x - w / 2, y: ys.y - 18 - h, w, h, c };
+}
+function draftCell() { return 3.4 * Math.max(0.7, Math.min(1.3, cam.z / 1.25)); }
+$('say').addEventListener('input', () => {
+  const v = $('say').value.toLowerCase(), b = draftBox();
+  if (v.length < prevVal.length && b && draftLay) {
+    // find where the letters were removed and drop them as grain there
+    let i = 0; while (i < v.length && v[i] === prevVal[i]) i++;
+    const lost = prevVal.length - v.length, frac = prevVal.length ? (i + lost / 2) / prevVal.length : 0.5, s = S();
+    for (let k = 0; k < Math.min(lost, 20); k++) residue.push({ wx: you.x + ((b.x + b.w * frac - Wd / 2) / s) + (Math.random() - 0.5) * 0.6, wy: you.y + ((b.y + b.h * 0.7 - Ht / 2) / s) + (Math.random() - 0.5) * 0.4, t: now(), seed: Math.random() * 1000 });
+    if (residue.length > 600) residue.splice(0, residue.length - 600);
+  }
+  prevVal = v;
+});
+function drawDraft(t) {
+  if (!entered || mode !== 'local') return;
+  const g = cx2, s = S();
+  // grain of what you almost said
+  g.fillStyle = C.ink;
+  for (const q of residue) {
+    const p = toScreen(q.wx, q.wy), age = t - q.t;
+    if (p.x < -10 || p.y < -10 || p.x > Wd + 10 || p.y > Ht + 10) continue;
+    const fall = Math.min(1, age / 1.5);
+    for (let j = 0; j < 4; j++) {
+      const a = q.seed + j * 1.7, rr = (0.15 + j * 0.12) * s * (0.4 + fall);
+      g.globalAlpha = Math.max(0.14, 0.65 * Math.exp(-age / 14)) * (1 - j * 0.15);
+      g.beginPath(); g.arc(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr + fall * 4, Math.max(0.6, 1.1 - j * 0.15), 0, 6.2832); g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+  const v = $('say').value.toLowerCase();
+  if (v !== draftText) { draftText = v; draftLay = v.trim() ? W.layout(v, { style: 'italic', seed: 9, maxCols: 120 }) : null; }
+  const ys = toScreen(you.x, you.y), u = carry ? Math.min(1, carry.r / ORACLE_R) : 0;
+  if (slot && slot.img) { const px = 2.2 * Math.max(0.7, cam.z / 1.25); drawImgDots(g, slot.img, ys.x - slot.img.cols * px / 2, ys.y - 22 - slot.img.rows * px, px, C.inkHex, 0.45 + 0.5 * u); }
+  else if (slot) { g.font = '13px "IBM Plex Sans", sans-serif'; g.textAlign = 'center'; g.fillStyle = C.mute; g.fillText((slot.kind === 'link' ? 'link · ' : 'document · ') + slot.name, ys.x, ys.y - 24); }
+  const b = draftBox();
+  if (b) {
+    g.fillStyle = C.bg; g.globalAlpha = 0.82; g.fillRect(b.x - 6, b.y - 4, b.w + 12, b.h + 8); g.globalAlpha = 1;
+    // a draft is hollow and small; as it carries it fills and grows into your full voice
+    const p = { role: 'user', register: u > SELF_R / ORACLE_R ? 'full' : 'whisper', volume: 0.16 + 0.24 * u };
+    W.drawCanvas(g, W.frame(draftLay, p, t), { x: b.x, y: b.y, cell: b.c, ink: C.inkHex, paper: C.bgHex, alpha: 0.6 + 0.4 * u, outline: p.register === 'whisper' ? 0.9 : 0 });
+  }
+  // the caret: one blinking dot after your words
+  if (document.activeElement === $('say') && !carry && Math.floor(t * 1.8) % 2 === 0) {
+    const x = b ? b.x + b.w + 6 : ys.x + 10, y = b ? b.y + b.h - b.c * 4 : ys.y - 22;
+    g.fillStyle = C.ink; g.beginPath(); g.arc(x, y, 2.4, 0, 6.2832); g.fill();
+  }
+}
+function onDraft(x, y) {
+  const b = draftBox(), ys = toScreen(you.x, you.y);
+  if (Math.hypot(x - ys.x, y - ys.y) < 26) return true;
+  return b && x > b.x - 10 && x < b.x + b.w + 10 && y > b.y - 10 && y < b.y + b.h + 10;
+}
+
+/* keys: arrows walk, Enter carries, Escape cancels */
+const say = $('say');
+say.addEventListener('keydown', e => {
+  if (/^Arrow/.test(e.key)) { keys.add(e.key); e.preventDefault(); return; }
+  if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) carryStart(); return; }
+  if (e.key === 'Escape') { if (carry) carryEnd(true); else closeLean(); }
+});
+say.addEventListener('keyup', e => { keys.delete(e.key); if (e.key === 'Enter') carryEnd(false); });
+say.addEventListener('blur', () => keys.clear());
+function focusSay() { if (entered && !say.disabled) say.focus({ preventScroll: true }); }
+const pill = $('carry');
+pill.addEventListener('pointerdown', e => { e.preventDefault(); pill.setPointerCapture(e.pointerId); focusSay(); carryStart(); });
+pill.addEventListener('pointerup', () => { if (carry && performance.now() - carry.t0 < 180 && !say.value.trim() && !slot) { carry = null; gest.holdEnd(); focusSay(); return; } carryEnd(false); focusSay(); });
+pill.addEventListener('pointercancel', () => carryEnd(true));
+$('hearOracle').addEventListener('click', release);
+
+function send(kind, txt, reg) {
+  const item = slot, isUrl = /^https?:\/\/\S+$/i.test(txt);
+  if (!item && !txt && kind === 'set') return;
+  if (mode !== 'local') setMode('local');
+  const t = now(); let c = null, made = null;
+  const spot = item ? { x: you.x, y: you.y - 4 } : kind === 'set' ? freeSpot(you.x, you.y, 2.4) : freeSpot(you.x, you.y, 0.8);
+  const base = { set: kind === 'set', wx: spot.x, wy: spot.y, reg: kind === 'set' && reg === 'whisper' && !item && !isUrl ? 'whisper' : 'full' };
+  if (item) {
+    c = item.kind;
+    made = add(Object.assign(base, { kind: 'user', media: item.kind, text: item.kind === 'image' ? item.name : item.name.replace(/\.[a-z0-9]+$/i, ''), img: item.img, excerpt: item.excerpt, note: item.note, url: item.url, echo: item.kind === 'link', src: item.kind === 'link' ? item.name : null }));
+    item.used = true; loadSlot(null);
+  } else if (isUrl) {
+    c = 'link'; const h = hostOf(txt);
+    made = add(Object.assign(base, { kind: 'user', media: 'link', text: h, url: txt, echo: true, src: h }));
+  } else if (txt) {
+    c = clusterOf(txt);
+    made = add(Object.assign(base, { kind: 'user', text: txt, cluster: c }));
+  }
+  if (made && nextSrc && !made.src) { made.echo = true; made.src = nextSrc; c = c || 'link'; }
+  nextSrc = null;
+  sendCount++; userSent = true; $('say').value = ''; prevVal = ''; $('fieldHint').hidden = true;
+  if (kind === 'set') { if (made) gest.drop(made.reg === 'whisper'); setAsst(made && made.reg === 'whisper' ? 'set down as a whisper: not sure yet.' : baseAsst()); return; }
+  asks++; updateWhole();
+  waves.push({ x: you.x, y: you.y, t0: t }); if (waves.length > 4) waves.shift();
+  pockets.push({ x: you.x, y: you.y, send: sendCount, walk: walked, q: txt || (item ? item.name : 'a question'), hist: [], born: t });
+  const origin = { x: you.x, y: you.y }, mat = LIVE ? null : pickMat(c);
+  setAsst(baseAsst());
+  const qLive = txt || (item ? item.name : 'a question');
+  const pickP = LIVE ? livePick(qLive, c).catch(e => { liveFail = (e && e.status === 401 ? 'the key was not accepted' : 'claude did not answer' + (e && e.status ? ' (' + e.status + ')' : '')) + '. this time the sample answers.'; return pickFor(c); }) : Promise.resolve(pickFor(c));
+  // when a reference is due, the oracle goes out to search first (same rule as before for when it brings one)
+  const q = txt || (item ? item.name : '');
+  const found = mat ? Promise.race([searchRef(q), new Promise(r => setTimeout(() => r(null), 15000))]) : Promise.resolve(null);
+  if (mat) setAsst('the oracle is looking outside…');
+  const t0 = real();
+  Promise.all([pickP, found]).then(([pick, ref]) => {
+    if (!pick.length && !mat) return;
+    const m = ref ? Object.assign({ c: mat.c, agree: Math.max(4, mat.agree - 1) }, ref, { pic: ref.pic || mat.pic }) : mat;
+    if (mat) setAsst(ref ? 'it found something on ' + hostOf(ref.url) + '.' : searchNote === 'off' ? 'no search connected. it brought one it kept.' : searchNote === 'reauth' ? 'search needs signing in again. it brought one it kept.' : 'search found nothing new. it brought one it kept.');
+    setTimeout(() => {
+      pending = pick.map(p => { const f = oracleFrom(p, origin, { hidden: true, born: now() }); lines.push({ x: origin.x, y: origin.y, f }); return f; });
+      if (m) { const f = aiMaterial(m, origin, { hidden: true, born: now() }); lines.push({ x: origin.x, y: origin.y, f }); pending.push(f); }
+      gatherT = now(); setGrainsReady(true);
+      if (liveFail) { setAsst(liveFail); liveFail = null; }
+    }, Math.max(0, 1200 - (real() - t0) * 1000));
+  });
+}
+
+/* walking */
+function walk(dx, dy) {
+  if (!entered || mode !== 'local') return;
+  you.x += dx; you.y += dy; walked += Math.hypot(dx, dy);
+}
+function hit(x, y) {
+  if (mode === 'share') return null;
+  for (let i = frags.length - 1; i >= 0; i--) {
+    const f = frags[i]; if (f.hidden || f.fading) continue;
+    if (mode === 'local' && f._lvl < threshold * 0.5 && !(f.kind === 'creature' && f.met)) continue;
+    const b = boxOf(f); if (Math.abs(x - f.sx) < b.w / 2 + 8 && Math.abs(y - f.sy) < b.h / 2 + 8) return f;
+  }
+  return null;
+}
+let zTarget = 1.25, camFree = false;
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (pending.length && mode === 'local') { const A = grainAnchor(); if (Math.hypot(x - A.x, y - A.y) < 44) { release(); suppressClick = true; return; } }
+  if (entered && mode === 'local' && onDraft(x, y)) { e.preventDefault(); cv.setPointerCapture(e.pointerId); carryStart(x, y); suppressClick = true; return; }
+  if (!hit(x, y)) { drag = { x: e.clientX, y: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener('pointerup', () => { if (carry) { carryEnd(false); focusSay(); return; } if (drag && drag.moved) suppressClick = true; drag = null; cv.style.cursor = 'grab'; focusSay(); });
+cv.addEventListener('pointermove', e => {
+  const r = cv.getBoundingClientRect(); pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
+  if (carry && carry.px != null) { const ys = toScreen(you.x, you.y); carry.pr = Math.hypot(pointer.x - ys.x, pointer.y - ys.y) / S(); return; }
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (mode === 'local') walk(-dx / S(), -dy / S()); else if (mode === 'map') { cam.x -= dx / S(); cam.y -= dy / S(); camFree = true; }
+    drag.x = e.clientX; drag.y = e.clientY; cv.style.cursor = 'grabbing'; return;
+  }
+  if (mode === 'share') { const p = regionHit(pointer.x, pointer.y); hovRegion = p; cv.style.cursor = p ? 'pointer' : 'default'; return; }
+  const h = hit(pointer.x, pointer.y);
+  if (h !== hovered) { hovered = h; asstHover(h ? (h.kind === 'oracle' && h.img ? 'hold still for colour. click to visit its source.' : h.kind === 'oracle' && h.reg === 'whisper' ? 'a whisper. click to lean in.' : h.kind === 'creature' ? 'the creature. it cannot be called.' : 'click to lean in.') : null); }
+  cv.style.cursor = hovered ? 'pointer' : entered && mode === 'local' && onDraft(pointer.x, pointer.y) ? 'grab' : 'grab';
+  if (pending.length && mode === 'local') { const A = grainAnchor(); if (Math.hypot(pointer.x - A.x, pointer.y - A.y) < 44) cv.style.cursor = 'pointer'; }
+});
+cv.addEventListener('pointerleave', () => { pointer = null; if (hovered) { hovered = null; asstHover(null); } });
+let clickTimer = null;
+cv.addEventListener('dblclick', e => {
+  clearTimeout(clickTimer); clickTimer = null;
+  const r = cv.getBoundingClientRect(), f = hit(e.clientX - r.left, e.clientY - r.top);
+  if (f && !f.img) { f.plainUntil = now() + PLAIN_FOR; setAsst('plain type, for a moment.'); }
+});
+cv.addEventListener('click', e => { if (suppressClick) { suppressClick = false; return; } if (e.detail > 1) return; clearTimeout(clickTimer); const ev = { clientX: e.clientX, clientY: e.clientY }; clickTimer = setTimeout(() => onClick(ev), 240); });
+function onClick(e) { const r = cv.getBoundingClientRect();
+  if (mode === 'share') { const p = regionHit(e.clientX - r.left, e.clientY - r.top); if (p) { walked += Math.hypot(p.x - you.x, p.y + 2 - you.y); you.x = p.x; you.y = p.y + 2; setMode('local'); setAsst('back at “' + p.q + '”. ' + p._s.state + '.'); } return; }
+  const f = hit(e.clientX - r.left, e.clientY - r.top); if (f && f.kind === 'oracle' && f.url) openGoOut(f); else if (f) { closeGoOut(); openLean(f); } else { closeLean(); closeGoOut(); } }
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (hovered && hovered.kind === 'user' && !hovered.img) { const up = e.deltaY < 0; hovered.vol = Math.max(0.05, Math.min(1, hovered.vol + (up ? 0.05 : -0.05))); if (selected === hovered) fillLean(); return; }
+  if (mode === 'share') return;
+  const lim = mode === 'local' ? [0.8, 1.9] : [0.12, 1.9];
+  zTarget = Math.max(lim[0], Math.min(lim[1], zTarget * Math.exp(-e.deltaY * 0.0012))); if (mode === 'map') camFree = true;
+}, { passive: false });
+const keys = new Set();
+cv.addEventListener('focus', focusSay);
+$('th').addEventListener('input', e => { threshold = +e.target.value / 10; $('thv').textContent = e.target.value + '/10'; if (selected) fillLean(); });
+$('lx').addEventListener('click', closeLean);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLean(); closeGoOut(); } });
+
+/* views: local by default; the whole space opens after three rounds of asking */
+function updateWhole() {
+  const b = $('whole'), left = 3 - asks;
+  b.disabled = left > 0 && !timeUp;
+  b.textContent = left > 0 && !timeUp ? 'Whole space after ' + left + (left === 1 ? ' more round' : ' more rounds') : 'See the whole space';
+}
+function setMode(m) {
+  mode = m; camFree = false;
+  $('views').hidden = m === 'local';
+  $('steps').hidden = stepsOff || m !== 'local' || !entered || stepAt >= 4;
+  $('vMap').setAttribute('aria-pressed', String(m === 'map')); $('vGal').setAttribute('aria-pressed', String(m === 'share'));
+  if (m === 'local') zTarget = 1.25;
+  setAsst(baseAsst());
+}
+$('whole').addEventListener('click', () => setMode('map'));
+$('vMap').addEventListener('click', () => setMode('map'));
+$('vGal').addEventListener('click', () => setMode('share'));
+$('vBack').addEventListener('click', () => setMode('local'));
+function fitAll() {
+  let x0 = you.x, x1 = you.x, y0 = you.y, y1 = you.y;
+  for (const f of frags) if (!f.hidden) { x0 = Math.min(x0, f.wx); x1 = Math.max(x1, f.wx); y0 = Math.min(y0, f.wy); y1 = Math.max(y1, f.wy); }
+  for (const p of trail) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const z = Math.min((Wd - 160) / ((x1 - x0 + 10) * PX), (Ht - 100) / ((y1 - y0 + 8) * PX));
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.max(0.12, Math.min(1.4, z)) };
+}
+
+/* first steps: four things to try, ticked off as you do them */
+let leanedEver = false, decidedEver = false, stepAt = -1, stepsOff = false;
+$('stepsX').addEventListener('click', () => { stepsOff = true; $('steps').hidden = true; focusSay(); });
+function updSteps() {
+  if (!entered || stepsOff || guided) return;
+  const done = [userSent, asks > 0, leanedEver, decidedEver];
+  let k = done.indexOf(false); if (k < 0) k = 4;
+  if (k === stepAt) return; stepAt = k;
+  document.querySelectorAll('#steps li').forEach((li, i) => { li.className = done[i] ? 'done' : i === k ? 'now' : ''; li.querySelector('i').textContent = done[i] ? '✓' : String(i + 1); });
+  $('stepsN').textContent = k >= 4 ? 'all done' : 'first steps · ' + (k + 1) + ' of 4';
+  if (k >= 4) setTimeout(() => { $('steps').hidden = true; }, 2500);
+}
+/* lean in */
+function openLean(f) { selected = f; if (f.kind === 'oracle') leanedEver = true; $('lean').classList.add('on'); fillLean(); fitCanvas('lc'); fitCanvas('la'); }
+function closeLean() { selected = null; $('lean').classList.remove('on'); }
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function ago(f) {
+  const t = now(), steps = Math.max(0, sendCount - f.sendIdx), m = Math.round((t - f.born) / 60), d = Math.round(walked - f.walk0);
+  return (steps === 0 ? 'your latest exchange' : steps + (steps === 1 ? ' send' : ' sends') + ' ago') + ', ' + d + ' steps walked since, ' + (m < 1 ? 'under a minute' : m + ' min');
+}
+function fillLean() {
+  const f = selected; if (!f) return;
+  $('lt').textContent = label(f);
+  let reads = esc(f.text);
+  if (f.nr) reads = reads.replace(esc(f.noisy[0]), '<em id="nw">' + esc(f.noisy[0]) + '</em>');
+  $('lr').classList.toggle('dup', !f.img); $('lc').classList.toggle('dup', !f.img);
+  $('lr').innerHTML = (f.img ? 'Image: ' : f.media === 'doc' ? 'Document: ' : f.media === 'link' ? 'Link: ' : 'Reads: ') + reads;
+  let m = '';
+  if (f.kind === 'oracle') {
+    const k = Math.round(f.st * 10);
+    m += `<div class="row"><span class="sq">${Array.from({ length: 10 }, (_, i) => `<i class="${i < k ? 'f' : ''}"></i>`).join('')}</span> said this in ${k} of 10 samples${heard(f) ? '' : ', under your hearing threshold from here'}</div>`;
+    if (f.nr) {
+      const q = encodeURIComponent(f.text);
+      m += `<div class="row">The samples disagree on one word. It stays noisy, and confirming does not smooth it.</div><div class="spread">${f.noisy[1].map(([v, n]) => `<span>${esc(v)}</span><span>${'<i></i>'.repeat(n)} ${n}</span>`).join('')}</div><div class="row"><a href="https://duckduckgo.com/?q=${q}" target="_blank" rel="noopener" id="goOut">Check it outside the room</a> The room notes how long you are away.</div>`;
+    }
+    if (f.line) m += `<div class="row">From the page: “${esc(f.line)}”</div>`;
+    if (f.found) m += `<div class="row">Found on the web just now, through your search connector. The picture is drawn here; click the image to go out to the page.</div>`;
+    if (!f.adoptT) m += `<div class="row">Prompted ${ago(f)}. Grain ${Math.round(grainOf(f, now()) * 100)}%: the further you walk, the more it dissolves.</div>`;
+    if (f.viaGallery) m += `<div class="row">You are far away but standing on the line it travelled, so it still reaches you.</div>`;
+    if (!f.canary) m += `<div class="row" style="color:var(--red)">This line lost the canary word ${esc(canaryWord)}: the oracle may be forgetting the room.</div>`;
+  } else if (f.kind === 'creature') {
+    m += `<div class="row">It appears where the room has started to forget, after a whisper lost the canary word. You met it by walking here. It cannot be called.</div>`;
+  } else if (f.kind === 'user') {
+    if (f.reg === 'whisper') m += `<div class="row">A whisper: a thought you are not sure of yet. Nothing is committed until you say it.</div>`;
+    if (f.excerpt) m += `<div class="row">Starts: “${esc(f.excerpt)}”</div>`;
+    if (f.note) m += `<div class="row">${esc(cap(f.note))}.</div>`;
+    if (f.url) m += `<div class="row"><a href="${esc(f.url)}" target="_blank" rel="noopener" id="goOut">Go to the source</a> The room notes how long you are away.</div>`;
+    if (f.src) m += `<div class="row">Carries its source as an echo: from ${esc(f.src)}.</div>`;
+    if (!f.img) m += `<div class="row">Your volume ${Math.round(f.vol * 100)}%. Scroll over it in the room, or use the buttons.</div>`;
+  } else m += `<div class="row">Everything in this room spreads out from the topic.</div>`;
+  if (f._reg && f._reg._s && f.kind !== 'topic') m += `<div class="row">In the region of “${esc(f._reg.q)}”: ${esc(f._reg._s.state)}, ${Math.round(f._reg._s.share * 100)}% yours.</div>`;
+  $('lm').innerHTML = m;
+  const go = $('goOut'); if (go) go.addEventListener('click', () => startAway(f.url ? hostOf(f.url) : 'a web search'));
+  const B = $('lb'); B.innerHTML = '';
+  const btn = (txt, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.disabled = !!dis; b.onclick = fn; B.appendChild(b); };
+  if (f.kind === 'oracle' && f.img) {
+    btn('Go out to ' + f.src, () => openGoOut(f));
+    btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
+  } else if (f.kind === 'oracle' && !f.adoptT) {
+    btn(f.reg === 'full' ? 'Confirmed' : 'Confirm into full voice', () => { f.reg = 'full'; f.confirmed = true; f.quiet = false; gest.confirm(); decidedEver = true; fillLean(); }, f.reg === 'full');
+    btn('Make it mine', () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); decidedEver = true; fillLean(); }, f.reg !== 'full');
+    btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
+  } else if ((f.kind === 'user' && !f.img) || f.adoptT) {
+    if (f.kind === 'user' && !f.media) btn(f.reg === 'whisper' ? 'Say it' : 'Whisper it', () => { if (f.reg === 'whisper') { f.reg = 'full'; gest.confirm(); decidedEver = true; } else { f.reg = 'whisper'; gest.drop(true); } fillLean(); });
+    btn('Quieter', () => { f.vol = Math.max(0.05, f.vol - 0.1); fillLean(); });
+    btn('Louder', () => { f.vol = Math.min(1, f.vol + 0.1); fillLean(); });
+  }
+  $('ln').textContent = f.adoptT ? 'Hover it in the room to see the oracle’s squares over your version. The italic stays as a trace of where it came from.' : f.kind === 'oracle' && f.reg !== 'full' ? 'Not accepted yet. Walk on without it and it dissolves into grain.' : '';
+}
+let cycle = 0, leanHov = false;
+$('lc').addEventListener('pointerenter', () => { leanHov = true; });
+$('lc').addEventListener('pointerleave', () => { leanHov = false; });
+function drawLean(t) {
+  const f = selected; if (!f) return;
+  const c1 = $('lc'), g = c1.getContext('2d'), w = c1.width / DPR, h = c1.height / DPR;
+  if (w < 20) { fitCanvas('lc'); fitCanvas('la'); return; }
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  if (f.img) {
+    const px = Math.min((w - 8) / f.img.cols, (h - 8) / f.img.rows), X = (w - f.img.cols * px) / 2, Y = (h - f.img.rows * px) / 2;
+    if (leanHov) { g.imageSmoothingEnabled = true; g.drawImage(f.img.full, X, Y, f.img.cols * px, f.img.rows * px); }
+    else drawImgDots(g, f.img, X, Y, px, C.inkHex, 1);
+  }
+  else {
+    if (!f._ll || f._lw !== w) { f._lw = w; f._ll = W.layout(f.text, { style: styleOf(f), maxCols: Math.max(60, (w - 8) / 3.2), seed: f.seed }); }
+    const L = f._ll, cell = Math.min(4.2, (w - 8) / L.width, (h - 8) / L.height);
+    const fr = fragFrame(f, L, Object.assign(paramsOf(f, t), { distance: 0 }), t, null);
+    W.drawCanvas(g, fr, { x: (w - L.width * cell) / 2, y: (h - L.height * cell) / 2, cell, ink: C.inkHex, paper: C.bgHex, sampleInk: C.sampleHex });
+  }
+  const c2 = $('la'), g2 = c2.getContext('2d'), w2 = c2.width / DPR, h2 = c2.height / DPR;
+  c2.style.display = f.alay && f.kind === 'oracle' ? 'block' : 'none';
+  if (f.alay && f.kind === 'oracle' && w2 > 20) {
+    g2.setTransform(DPR, 0, 0, DPR, 0, 0); g2.clearRect(0, 0, w2, h2);
+    const ac = Math.min(2.2, (w2 - 8) / f.alay.width, (h2 - 4) / f.alay.height);
+    W.drawCanvas(g2, W.frame(f.alay, { role: 'oracle', register: 'aside', stability: f.st, grain: grainOf(f, t) * 0.6, age: t - f.born, seed: f.seed + 7 }, t), { x: 4, y: (h2 - f.alay.height * ac) / 2, cell: ac, ink: C.inkHex, paper: C.bgHex });
+  }
+  const nw = $('nw'); if (nw && f.nr) { const vals = f.noisy[1].flatMap(([v, n]) => Array(n).fill(v)); const k = Math.floor(t * 1.2) % vals.length; if (k !== cycle) { cycle = k; nw.textContent = vals[k]; } }
+}
+
+/* entry: a blank sheet and one question */
+const entryLay = W.layout('what are we thinking about?', { seed: 4 });
+function drawEntry(t) {
+  if (entered) return;
+  const c = $('ec'), g = c.getContext('2d'), w = c.width / DPR, h = c.height / DPR; if (w < 20) { fitCanvas('ec'); return; }
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  const cell = Math.min(2.4, (w - 4) / entryLay.width, (h - 4) / entryLay.height);
+  W.drawCanvas(g, W.frame(entryLay, { role: 'assistant', age: t, seed: 4 }, t), { x: 0, y: (h - entryLay.height * cell) / 2, cell, ink: C.inkHex, paper: C.bgHex });
+}
+function startRoom(topic, minutes) {
+  entered = true; T0 = now(); SESSION = minutes * 60;
+  $('entry').hidden = true; document.body.classList.remove('pre'); $('say').disabled = false; setTimeout(focusSay, 50); $('carry').hidden = false; if (!stepsOff) $('steps').hidden = false;
+  const tb = $('topicBar'); tb.textContent = 'room 1 · '; const b = document.createElement('b'); b.textContent = topic; tb.appendChild(b);
+  const cw = topic.split(/\s+/).filter(w => w.length > 3).sort((a, b) => b.length - a.length)[0];
+  canaryWord = /studio|material/.test(topic) ? 'plywood' : (cw || 'topic');
+  add({ id: 'topic', kind: 'topic', text: topic, wx: 0, wy: 0 });
+  waves.push({ x: 0, y: 0, t0: now() });
+  you.x = 0; you.y = 3; cam.x = 0; cam.y = 3;
+  setAsst(baseAsst()); updateWhole();
+}
+$('enter').addEventListener('click', () => {
+  const tp = ($('topicIn').value.trim() || $('topicIn').placeholder).toLowerCase();
+  startRoom(tp, +document.querySelector('input[name=len]:checked').value);
+  $('say').focus();
+});
+$('topicIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('enter').click(); });
+
+
+/* a guided first round: one bubble at a time, pointing at where to act, until one whisper has been decided */
+let guided = false, gStep = -1, gSend0 = 0, gTarget = null;
+const G = [
+  { n: '1/5', t: 'Type a thought.', b: [['Type one for me', () => { say.value = 'offcuts as a lamp shade?'; say.dispatchEvent(new Event('input')); focusSay(); }]] },
+  { n: '2/5', t: 'Hold Enter. Let go past the red line.' },
+  { n: '3/5', t: 'Click the dots.' },
+  { n: '4/5', t: 'Click a whisper.' },
+  { n: '5/5', t: 'Keep it, or let it fade.' },
+  { n: '', t: 'Done. Keep going.', b: [['Got it', () => endGuide()]] }
+];
+function endGuide() { guided = false; $('coach').hidden = true; $('coachDot').hidden = true; if (!stepsOff) { stepsOff = true; } $('steps').hidden = true; focusSay(); }
+function gShow(k) {
+  gStep = k; const g = G[k];
+  $('coachN').textContent = g.n; $('coachT').textContent = g.t;
+  const cb = $('coachB'); cb.innerHTML = '';
+  (g.b || []).concat(k < G.length - 1 ? [['Skip', endGuide]] : []).forEach(([l, fn], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; if (i === 0 && g.b) b.className = 'red'; b.onclick = fn; cb.appendChild(b); });
+  $('coach').hidden = false;
+}
+function gWhisper() {
+  const p = pockets[pockets.length - 1]; if (!p) return null;
+  const vis = frags.filter(f => f.kind === 'oracle' && !f.hidden && !f.fading && f.sx != null && f.born >= p.born - 0.01);
+  return vis.sort((a, b) => (b._lvl || 0) - (a._lvl || 0))[0] || null;
+}
+function updGuide() {
+  if (!guided) return;
+  let k = gStep;
+  if (k === 0 && say.value.trim()) k = 1;
+  if (k === 1 && asks > 0) k = 2;
+  if (k === 1 && sendCount > gSend0 && asks === 0) { $('coachT').textContent = 'Hold longer.'; gSend0 = sendCount; }
+  if (k === 2 && !pending.length && gWhisper()) k = 3;
+  if (k === 3 && leanedEver) k = 4;
+  if (k === 4 && decidedEver) k = 5;
+  if (k !== gStep) gShow(k);
+  // where to point
+  const m = $('space').getBoundingClientRect(); let pt = null;
+  if (k <= 1) pt = toScreen(you.x, you.y);
+  else if (k === 2) pt = pending.length ? grainAnchor() : toScreen(you.x, you.y);
+  else if (k === 3) { const f = gWhisper(); if (f) pt = { x: f.sx, y: f.sy }; }
+  else if (k === 4) { const r = $('lb').getBoundingClientRect(); if (r.width) pt = { x: r.left - m.left + 10, y: r.top - m.top + r.height / 2 }; }
+  const dot = $('coachDot'), c = $('coach');
+  if (pt) { dot.hidden = false; dot.style.left = pt.x + 'px'; dot.style.top = pt.y + 'px'; } else dot.hidden = true;
+  const W2 = c.offsetWidth, H2 = c.offsetHeight;
+  let x, y;
+  if (!pt || k === 5) { x = 16; y = m.height - H2 - 70; }
+  else if (k === 4) { x = Math.max(16, pt.x - W2 - 30); y = pt.y - H2 / 2; }
+  else { x = pt.x + 34; y = pt.y - H2 - 34; if (x + W2 > m.width - 16) x = pt.x - W2 - 34; if (y < 16) y = pt.y + 34; }
+  c.style.left = Math.max(16, Math.min(m.width - W2 - 16, x)) + 'px'; c.style.top = Math.max(16, Math.min(m.height - H2 - 16, y)) + 'px';
+}
+$('guided').addEventListener('click', () => {
+  $('topicIn').value = $('topicIn').value.trim() || 'reuse leftover studio materials';
+  $('enter').click();
+  guided = true; gSend0 = sendCount; $('steps').hidden = true; gShow(0);
+});
+/* sample room: the same blank start, with three rounds already walked */
+$('sample').addEventListener('click', () => {
+  startRoom('reuse leftover studio materials', 10);
+  const t = now(); T0 = t - 200;
+  const at = s => t - 200 + s;
+  const walkTo = (x, y, dur, t1) => { const n = Math.round(dur / 0.9), sx = you.x, sy = you.y; for (let i = 0; i < n; i++) { const u = i / n, px = sx + (x - sx) * u, py = sy + (y - sy) * u, a = (t1 + i * 0.9) * 2 * Math.PI / 9; trail.push({ x: px + Math.cos(a) * 0.55, y: py + Math.sin(a) * 0.55, t: t1 + i * 0.9 }); } walked += Math.hypot(x - sx, y - sy); you.x = x; you.y = y; };
+  const ask = (x, y, q) => { sendCount++; asks++; pockets.push({ x, y, send: sendCount, walk: walked, q, hist: [], born: t }); return { x, y }; };
+  walkTo(0, 3, 18, at(0));
+  add({ id: 'f01', kind: 'user', set: true, text: 'a box of plywood offcuts', wx: -2.4, wy: 4.6, born: at(18) }); sendCount++;
+  walkTo(-4, 8, 40, at(20));
+  add({ id: 'f02', kind: 'user', text: 'something people can sit on', wx: -4.2, wy: 8.6, vol: 0.5, born: at(60) });
+  const o1 = ask(-4, 8, 'something people can sit on');
+  [oracleFrom({ i: 100, c: 'count', text: 'sort the pieces by length before deciding', agree: 8, aside: '8 of 10 samples' }, o1, { reg: 'full', confirmed: true, born: at(64), ang: -1.3 }),
+   oracleFrom({ i: 101, c: 'count', text: 'how many pieces are there, roughly?', agree: 9, aside: '9 of 10 samples' }, o1, { born: at(65), ang: -0.6 }),
+   oracleFrom({ i: 102, c: 'misc', text: 'a tool wall for the shop?', agree: 2, aside: '2 of 10 samples' }, o1, { born: at(66), ang: 2.4 })].forEach(f => lines.push({ x: o1.x, y: o1.y, f }));
+  walkTo(4, 10, 24, at(70));
+  add({ id: 'f03', kind: 'user', set: true, text: 'not buying anything new', wx: 6, wy: 11.6, born: at(96) }); sendCount++;
+  walkTo(10, 14, 30, at(100));
+  add({ id: 'f04', kind: 'user', text: 'what are the sheets', wx: 10.4, wy: 14.6, born: at(132) });
+  const o2 = ask(10, 14, 'what are the sheets');
+  [oracleFrom(POOL[2], o2, { born: at(134) }), oracleFrom(POOL[3], o2, { born: at(135), ang: -0.9 })].forEach(f => lines.push({ x: o2.x, y: o2.y, f }));
+  { const m = MATS[0]; m.used = true; lines.push({ x: o2.x, y: o2.y, f: aiMaterial(m, o2, { born: at(136) }) }); }
+  walkTo(12, 18, 54, at(136));
+  add({ id: 'f05', kind: 'user', set: true, text: 'lengths 30 to 60 cm', wx: 14.4, wy: 19.4, born: at(186) }); sendCount++;
+  add({ id: 'f06', kind: 'user', text: 'a stool from scraps', wx: 12.2, wy: 18.6, born: at(196) });
+  const o3 = ask(12, 18, 'a stool from scraps');
+  [oracleFrom(POOL[0], o3, { born: at(198) }), oracleFrom(POOL[1], o3, { born: at(199), ang: -2.7 })].forEach(f => lines.push({ x: o3.x, y: o3.y, f }));
+  userSent = true; cam.x = you.x; cam.y = you.y; lastTrail = t;
+  for (const f of frags) { f.walk0 = f.walk0 || 0; }
+  addTray({ kind: 'image', name: 'offcuts photo (sample)', img: lofi(sampleImage(), 56, 'color') });
+  addTray({ kind: 'doc', name: 'sheet sizes.pdf (sample)', note: 'not read in this prototype' });
+  updateWhole(); setAsst(baseAsst());
+});
+
+/* sound */
+let snd = null, soundOn = true, VOL = 0.6, tickOut = null;
+/* sound is on from the start; the browser only lets it play after your first click or key, so it wakes then */
+function ensureSnd() {
+  if (!soundOn) return;
+  if (!snd) { snd = window.WhisperSound && WhisperSound.create({ master: VOL }); if (!snd) { soundOn = false; $('snd').textContent = 'No audio here'; return; } }
+  if (snd.context.state !== 'running') snd.context.resume();
+}
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, ensureSnd, { capture: true }));
+const SND_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>', SND_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+function sndLabel() { const on = soundOn && VOL > 0, b = $('snd'); b.innerHTML = on ? SND_ON : SND_OFF; b.setAttribute('aria-label', on ? 'Sound on' : 'Muted'); b.title = on ? 'Sound on' : 'Muted'; b.setAttribute('aria-pressed', String(soundOn)); b.parentNode.toggleAttribute('data-muted', !on); }
+$('snd').addEventListener('click', () => {
+  soundOn = !soundOn;
+  if (soundOn) { if (VOL === 0) { VOL = 0.6; $('vol').value = 60; if (snd) snd.setMaster(VOL); } ensureSnd(); if (snd) snd.context.resume().then(soundHello); setAsst('sound on. only the oracle makes sound: move over a whisper to hear it.'); }
+  else if (snd) snd.mute(true);
+  sndLabel();
+});
+$('vol').addEventListener('input', e => {
+  VOL = +e.target.value / 100;
+  if (VOL > 0 && !soundOn) { soundOn = true; ensureSnd(); }
+  if (snd) snd.setMaster(VOL);
+  if (tickOut) tickOut.gain.value = 0.7 * VOL / 0.6;
+  if (VOL === 0 && snd) snd.mute(true);
+  sndLabel();
+});
+/* a short soft chime when sound turns on, so you know it works before you find a whisper */
+function soundHello() {
+  const ac = snd && snd.context; if (!ac) return; const t0 = ac.currentTime + 0.02;
+  [660, 880].forEach((hz, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, t0 + i * 0.12); g.gain.linearRampToValueAtTime(0.12, t0 + i * 0.12 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.12 + 0.35);
+    o.connect(g); g.connect(ac.destination); o.start(t0 + i * 0.12); o.stop(t0 + i * 0.12 + 0.4); });
+}
+function updateSound(t) {
+  if (!snd || !soundOn) return;
+  const f = hovered || selected;
+  // only the AI's voices sound. Your own words, materials and the topic are silent; adopted lines become yours and fall silent too.
+  if (!f || !heard(f) || f.kind === 'user' || f.kind === 'topic' || f.adoptT) { snd.mute(true); return; }
+  snd.update(W.resolve(paramsOf(f, t)), { lean: f.hov });
+  if (snd.setPan) snd.setPan((f.sx - Wd / 2) / (Wd / 2));
+}
+
+/* asking the assistant: a local model in the real thing. It explains the interface and changes the session within what the room can do.
+   In this prototype the answers come from a small set of rules. */
+function minsIn(q, d) { const m = q.match(/(\d+)\s*(min|minute|分钟)?/); return m ? Math.max(1, Math.min(30, +m[1])) : d; }
+const HELP = [
+  [/grain|颗粒|dissolv|loosen/, 'grain is how far you have gone since the oracle spoke.'],
+  [/canary|金丝雀|暗号/, 'the canary is your keyword. whispers must carry it.'],
+  [/threshold|hear|听|阈/, 'lower the threshold to hear fainter, farther voices.'],
+  [/creature/, 'the creature lives where the room forgets. walk there to meet it.'],
+  [/oracle|whisper|耳语/, 'hold send and the oracle whispers. click one to lean in.'],
+  [/hold|tap|send|press|carry|write|type|按|写/, 'hold enter: short is a whisper, your circle says it, past the line asks.'],
+  [/material|image|file|doc|图片|文件|素材/, 'drop files anywhere. they wait in materials.'],
+  [/link|source|echo|来源|链接/, 'paste a link. it carries an echo of its source.'],
+  [/share|lead|region|index|map|whole|overview|全局|主导/, 'each question opens a region. circle is you, square the oracle.'],
+  [/walk|move|走|drag|arrow/, 'drag or use arrow keys. you hear only what is near.']
+];
+function answer(q) {
+  q = q.toLowerCase();
+  if (/search|google|look ?up|internet|web|online|搜索|上网|查/.test(q)) return 'i run on this computer only. i cannot search.';
+  if (/(extend|more|longer|add|another \d|延长|加|再)/.test(q) && /(time|min|session|时间|分钟|longer|extend|延长)/.test(q)) {
+    if (!entered) return 'enter the room first.';
+    const m = minsIn(q, 5); SESSION += m * 60;
+    if (timeUp) { timeUp = false; $('again').hidden = true; setMode('local'); }
+    lastClock = 0; return 'added ' + m + ' minutes.';
+  }
+  if (/(shorter|less time|shorten|cut|缩短|减少)/.test(q)) {
+    if (!entered) return 'enter the room first.';
+    const m = minsIn(q, 2), left = SESSION - (now() - T0); SESSION -= Math.min(m * 60, Math.max(0, left - 30)); lastClock = 0; return 'took ' + m + ' minutes off.';
+  }
+  if (/(hear more|lower|quieter ideas|fringe|more ideas|听得更多)/.test(q)) { const v = Math.max(0, Math.round(threshold * 10) - 2); $('th').value = v; $('th').dispatchEvent(new Event('input')); return 'lowered hearing to ' + v + '/10.'; }
+  if (/(hear less|raise|only steady|too noisy|less noise|听得少)/.test(q)) { const v = Math.min(8, Math.round(threshold * 10) + 2); $('th').value = v; $('th').dispatchEvent(new Event('input')); return 'raised hearing to ' + v + '/10.'; }
+  if (/(park).*(canary)|canary.*(corner|park)/.test(q)) { $('park').click(); return 'the canary is parked.'; }
+  if (/(show|open|see).*(whole|map|overview|share|index)/.test(q)) { if (asks < 3 && !timeUp) return 'the whole space opens after 3 asks. ' + (3 - asks) + ' to go.'; setMode(/share|lead|index/.test(q) ? 'share' : 'map'); return 'opened the whole space.'; }
+  if (/(back|return).*(where|me|local)/.test(q)) { setMode('local'); return 'back where you are standing.'; }
+  if (/(another|new|next) round/.test(q)) return timeUp ? 'use set another round, at the top.' : 'ask me for more time, or wait for this round to end.';
+  for (const [re, a] of HELP) if (re.test(q)) return a;
+  return 'i can only explain this room, or change time, hearing, views, the canary.';
+}
+$('aform').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('aq').value.trim(); if (!q) return;
+  $('aqlast').textContent = 'You asked: ' + q;
+  $('aq').value = '';
+  showAsst(answer(q)); asstHold = Math.max(asstHold, real() + 9);   // you asked it directly: answer at once, and keep it up
+});
+
+/* the canary: not part of the map. It hangs beside your cursor, or parks in the corner where you can change the word, once a round. */
+let canaryParked = false, canaryEdits = 1, round = 1;
+const cEl = $('canary');
+function canaryLost() { return frags.some(f => f.kind === 'oracle' && !f.canary && !f.fading && !f.hidden); }
+function renderCanary() {
+  if (!entered) { cEl.hidden = true; $('park').hidden = true; return; }
+  const lost = canaryLost();
+  cEl.classList.toggle('lost', lost); cEl.classList.toggle('parked', canaryParked);
+  $('cwText').textContent = 'canary · ' + canaryWord + (lost ? ' went missing' : '');
+  $('park').hidden = canaryParked;
+  if (canaryParked) { cEl.hidden = false; cEl.style.left = ''; cEl.style.top = ''; }
+  else if (pointer && !drag && !hovered) { cEl.hidden = false; cEl.style.left = Math.min(Wd - 150, pointer.x + 16) + 'px'; cEl.style.top = Math.min(Ht - 20, pointer.y + 14) + 'px'; }
+  else cEl.hidden = true;
+}
+function canaryNote() {
+  $('cnote').textContent = canaryEdits > 0 ? 'One word, letters only, up to 14. You can change it once this round; whispers already said keep the old check.' : 'Changed this round already. You can change it again next round.';
+  $('cin').disabled = $('csave').disabled = canaryEdits <= 0;
+}
+$('park').addEventListener('click', () => { canaryParked = true; $('cin').value = canaryWord; canaryNote(); setAsst('the canary is parked. change its word once a round.'); });
+$('cfollow').addEventListener('click', () => { canaryParked = false; setAsst(baseAsst()); });
+$('cform').addEventListener('submit', e => {
+  e.preventDefault();
+  const w = $('cin').value.trim().toLowerCase();
+  if (canaryEdits <= 0) return;
+  if (!/^[a-z]{2,14}$/.test(w)) { $('cnote').textContent = 'One word, letters only, 2 to 14 of them.'; return; }
+  if (w === canaryWord) return;
+  canaryWord = w; canaryEdits--; canaryNote();
+  setAsst('canary word: ' + w + '.');
+});
+
+/* after the time is up: set another round in the same room */
+$('againGo').addEventListener('click', () => {
+  round++; timeUp = false; T0 = now(); SESSION = +document.querySelector('input[name=len2]:checked').value * 60;
+  canaryEdits = 1; if (canaryParked) canaryNote();
+  $('again').hidden = true;
+  const tb = $('topicBar'), top = frags.find(f => f.kind === 'topic');
+  tb.textContent = 'room 1 · round ' + round + ' · '; const b = document.createElement('b'); b.textContent = top ? top.text : ''; tb.appendChild(b);
+  waves.push({ x: you.x, y: you.y, t0: now() });
+  setMode('local'); updateWhole(); lastClock = 0;
+  setAsst('round ' + round + '. the room keeps your words and walk.');
+});
+$('againStay').addEventListener('click', () => { $('again').hidden = true; });
+
+/* your whisper is in what you do, not in your words: sounds of pressing, setting down and deciding */
+const gest = (() => {
+  let ac = null, out = null, hold = null;
+  function ctx() {
+    if (!soundOn) return null;
+    if (!ac) { ac = snd ? snd.context : new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.7 * VOL / 0.6; out.connect(ac.destination); tickOut = out; }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  let nb = null;
+  function noise(a) { if (!nb) { nb = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = a.createBufferSource(); n.buffer = nb; n.loop = true; return n; }
+  function env(a, g, peak, att, rel) { const T = a.currentTime; g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(peak, T + att); g.gain.exponentialRampToValueAtTime(0.0001, T + att + rel); return T + att + rel + 0.05; }
+  return {
+    // pressing send: a breath that swells; past the ask threshold it gains a pitch and becomes a voice
+    holdStart() {
+      const a = ctx(); if (!a) return;
+      const n = noise(a), bp = a.createBiquadFilter(), gb = a.createGain(), o = a.createOscillator(), go = a.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = 0.9; gb.gain.value = 0.0001;
+      o.type = 'triangle'; o.frequency.value = 196; go.gain.value = 0.0001;
+      n.connect(bp); bp.connect(gb); gb.connect(out); o.connect(go); go.connect(out); n.start(); o.start();
+      hold = { n, o, gb, go, bp, voiced: false };
+    },
+    holdUpdate(u) {
+      if (!hold || !ac) return;
+      const T = ac.currentTime;
+      hold.gb.gain.setTargetAtTime(0.03 + 0.16 * Math.min(1, u), T, 0.05);
+      hold.bp.frequency.setTargetAtTime(1200 + 900 * Math.min(1, u), T, 0.08);
+      if (u >= 1 && !hold.voiced) { hold.voiced = true; hold.go.gain.setTargetAtTime(0.09, T, 0.04); hold.o.frequency.setTargetAtTime(220, T, 0.1); }
+    },
+    holdEnd() {
+      if (!hold || !ac) return;
+      const T = ac.currentTime, h = hold; hold = null;
+      h.gb.gain.setTargetAtTime(0.0001, T, 0.06); h.go.gain.setTargetAtTime(0.0001, T, 0.08);
+      h.n.stop(T + 0.5); h.o.stop(T + 0.5);
+    },
+    // setting something down: a soft landing
+    drop(soft) {
+      const a = ctx(); if (!a) return;
+      const n = noise(a), lp = a.createBiquadFilter(), g = a.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = soft ? 380 : 520; n.connect(lp); lp.connect(g); g.connect(out);
+      n.start(); n.stop(env(a, g, soft ? 0.07 : 0.22, soft ? 0.03 : 0.006, soft ? 0.3 : 0.12));
+    },
+    // confirming into full voice: one short pitched note
+    confirm() {
+      const a = ctx(); if (!a) return;
+      const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 523; o.connect(g); g.connect(out);
+      o.start(); o.stop(env(a, g, 0.14, 0.01, 0.22));
+    },
+    // making it yours: a glide from a hard square tone to a round one
+    mine() {
+      const a = ctx(); if (!a) return;
+      const o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain(), T = a.currentTime;
+      o.type = 'square'; o.frequency.setValueAtTime(330, T); o.frequency.exponentialRampToValueAtTime(220, T + 1.4);
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, T); lp.frequency.exponentialRampToValueAtTime(380, T + 1.4);
+      o.connect(lp); lp.connect(g); g.connect(out); o.start(); o.stop(env(a, g, 0.1, 0.05, 1.5));
+    },
+    // letting it fade: a breath that thins away
+    fade() {
+      const a = ctx(); if (!a) return;
+      const n = noise(a), bp = a.createBiquadFilter(), g = a.createGain(), T = a.currentTime;
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(2200, T); bp.frequency.exponentialRampToValueAtTime(700, T + 1.6); bp.Q.value = 1.4;
+      n.connect(bp); bp.connect(g); g.connect(out); n.start(); n.stop(env(a, g, 0.12, 0.08, 1.6));
+    }
+  };
+})();
+
+/* clock and the end of the session */
+function tickClock(t) {
+  if (!entered) return;
+  const left = Math.max(0, SESSION - (t - T0)), m = Math.floor(left / 60), s = Math.floor(left % 60);
+  $('clock').textContent = left > 0 ? m + ':' + String(s).padStart(2, '0') : 'time is up';
+  $('clockL').textContent = left > 0 ? 'left of ' + SESSION / 60 + ' min' : '';
+  if (left <= 0 && !timeUp) {
+    timeUp = true;
+    frags.filter(f => f.kind === 'oracle' && f.reg !== 'full').forEach((f, i) => setTimeout(() => { f.fading = now(); }, 400 * i));
+    pending = []; setGrainsReady(false); updateWhole();
+    setTimeout(() => { setMode('share'); $('again').hidden = false; }, 2500);
+    setAsst('time is up. whispers fade; your words and walk stay.');
+  }
+}
+
+let last = now(), lastClock = 0, fragFA = 1, shT = 0, lastRec = 0;
+function pauseRoom() {
+  if (pausedAt != null || !entered || timeUp) return;
+  pausedAt = real(); $('paused').hidden = false; keys.clear(); if (carry) carryEnd(true);
+  if (snd && soundOn) snd.mute(true);
+}
+function resumeRoom() {
+  if (pausedAt == null) return;
+  pausedTotal += real() - pausedAt; pausedAt = null; $('paused').hidden = true; last = now();
+}
+const spaceEl = $('space');
+// only the side panel (materials and assistant) freezes the room; the header and the rest of the page do not
+const sideEl = $('side');
+sideEl.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') pauseRoom(); });
+sideEl.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && document.activeElement !== $('aq')) resumeRoom(); });
+spaceEl.addEventListener('pointerenter', resumeRoom);
+spaceEl.addEventListener('pointerdown', resumeRoom);
+$('say').addEventListener('keydown', resumeRoom);   // typing where you stand counts as being in the room
+$('aq').addEventListener('focus', pauseRoom);        // talking to the assistant stops the room
+function loop() {
+  if (pausedAt != null) {
+    // frozen: the field keeps its last frame; only the side panel stays alive
+    drawAsst(real()); requestAnimationFrame(loop); return;
+  }
+  const t = now(), dt = Math.min(0.05, t - last); last = t;
+  if (carry) gest.holdUpdate(carryRadius() / ORACLE_R);
+  if (keys.size && mode === 'local') { const v = 6 * dt; walk((keys.has('ArrowRight') ? v : 0) - (keys.has('ArrowLeft') ? v : 0), (keys.has('ArrowDown') ? v : 0) - (keys.has('ArrowUp') ? v : 0)); }
+  emitTrail(t);
+  const kz = Math.min(1, dt * 3);
+  if (mode === 'local') { cam.x += (you.x - cam.x) * Math.min(1, dt * 6); cam.y += (you.y - cam.y) * Math.min(1, dt * 6); cam.z += (zTarget - cam.z) * kz; }
+  else if (!camFree) { const fa = fitAll(); cam.x += (fa.x - cam.x) * kz; cam.y += (fa.y - cam.y) * kz; cam.z += (fa.z - cam.z) * kz; zTarget = cam.z; }
+  else cam.z += (zTarget - cam.z) * kz;
+  shT += ((mode === 'share' ? 1 : 0) - shT) * Math.min(1, dt * 2.5); fragFA = 1 - shT;
+  globT += ((mode === 'local' ? 0 : 1) - globT) * Math.min(1, dt * 2.5);
+  step(t, dt);
+  for (const f of frags) if (f.kind === 'creature' && !f.met && mode === 'local' && heard(f)) { f.met = true; setAsst('you met the creature. it lives where the room forgets.'); }
+  cx2.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx2.fillStyle = C.bg; cx2.fillRect(0, 0, Wd, Ht);
+  if (shT < 0.98) drawField(t, 1 - shT);
+  if (t - lastRec > 1) { lastRec = t; recordShares(t); }
+  for (const f of frags) if (!f.hidden && f !== hovered && f !== selected) drawFrag(f, t);
+  for (const f of [selected, hovered]) if (f && !f.hidden) drawFrag(f, t);
+  for (let i = waves.length - 1; i >= 0; i--) if (t - waves[i].t0 > 3.5) waves.splice(i, 1);
+  if (shT < 0.98) drawRegions(t, 1 - shT);
+  drawShare(t, shT);
+  drawDraft(t); drawGrains(t, dt); drawCarry(t);
+  renderCanary();
+  drawLean(t); drawAsst(real()); updSteps(); updGuide(); drawEntry(t); updateSound(t);
+  if (t - lastClock > 0.5) { lastClock = t; tickClock(t); }
+  requestAnimationFrame(loop);
+}
+ready = true;
+resize(); renderTray(); setAsst(baseAsst()); requestAnimationFrame(loop);
+if (location.hash === "#test") window.__w = { now, get paused() { return pausedAt != null; }, pockets, frags, C, get mode() { return mode; }, get residue() { return residue; }, get sendCount() { return sendCount; }, get pending() { return pending; }, get carry() { return carry; }, release, you, toScreen, cv };
+}
+</script>
+</body>
+</html>
