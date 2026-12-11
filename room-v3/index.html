@@ -43,6 +43,9 @@ body.pre #side{display:none}
 main{position:relative;min-height:0}
 #room{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #side{border-left:1px solid var(--dot);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.tray[hidden]{display:none}
+.mini{padding:16px 14px;min-height:0;display:flex;align-items:flex-start;justify-content:center}
+#mm{width:100%;aspect-ratio:1;max-height:100%;display:block}
 #side.drop{outline:2px dashed var(--red);outline-offset:-6px}
 .tray{padding:12px 14px;overflow:auto;min-height:0}
 .tray h2,.asst h2{font-size:14px;margin:0 0 6px;font-weight:600}
@@ -299,7 +302,11 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   </aside>
 </main>
 <aside id="side">
-  <section class="tray" aria-label="Materials">
+  <section class="mini" aria-label="Map">
+    <canvas id="mm" aria-hidden="true"></canvas>
+  </section>
+  <!-- materials: kept in the code, not shown in this version -->
+  <section class="tray" aria-label="Materials" hidden>
     <h2>Materials</h2>
     <p class="hint">Images, files and links wait here, unread by the AI. Drag one onto the room to bring it in where you stand. Drop new ones anywhere, or</p>
     <label class="add" style="margin-top:8px">Add from computer<input type="file" id="files" multiple accept="image/*,.pdf,.txt,.md,.csv,.doc,.docx"></label>
@@ -572,7 +579,7 @@ function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
   const r = cv.getBoundingClientRect(); Wd = r.width; Ht = r.height;
   cv.width = Wd * DPR; cv.height = Ht * DPR;
-  for (const id of ['lc', 'la', 'ac', 'ec']) fitCanvas(id);
+  for (const id of ['lc', 'la', 'ac', 'ec', 'mm']) fitCanvas(id);
 }
 new ResizeObserver(resize).observe(cv);
 function S() { return PX * cam.z; }
@@ -1576,6 +1583,7 @@ function send(kind, txt, reg) {
 function walk(dx, dy) {
   if (!entered || mode !== 'local') return;
   you.x += dx; you.y += dy; walked += Math.hypot(dx, dy);
+  if (Math.hypot(dx, dy) > 1e-4) you.hd = Math.atan2(dy, dx);   // the way you last walked: the map's arrow points there
 }
 function hit(x, y) {
   if (mode === 'share') return null;
@@ -1743,7 +1751,7 @@ function fillLean() {
     }
     B.appendChild(volWedge(f));
   }
-  $('ln').textContent = f.adoptT ? 'Hover it in the room to see the oracle’s squares over your version. The italic stays as a trace of where it came from.' : f.kind === 'oracle' && f.reg !== 'full' ? 'Not accepted yet. Walk on without it and it dissolves into grain.' : '';
+  $('ln').textContent = f.adoptT ? 'Hover it in the room to see the oracle’s squares over your version. The italic stays as a trace of where it came from.' : '';
 }
 /* your volume as a wedge: ten bars rising from a soft speaker to a loud one */
 const SPK_LO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M5.5 9.5h3l4-3.5v12l-4-3.5h-3z"/><path d="M16 10.5a2.2 2.2 0 0 1 0 3"/></svg>';
@@ -1782,6 +1790,40 @@ function tipFor(btnEl, html, next, onNext, count) {
   if (next) t.querySelector('button').onclick = onNext;
   $('lb').after(t);
   requestAnimationFrame(() => { const b = btnEl.getBoundingClientRect(), r = t.getBoundingClientRect(); t.style.setProperty('--ax', Math.max(16, Math.min(r.width - 16, b.left + b.width / 2 - r.left)) + 'px'); });
+}
+/* the small map: a plain top view of where things are around you. Round dots are your lines, squares the oracle's,
+   bright ones you can hear from here, dim ones you cannot. The dashed circle is how far you hear. The arrow is the way you last walked. */
+function drawMini() {
+  const c = $('mm'); if (!c || !c.width) return;
+  fitCanvas('mm');
+  const g = c.getContext('2d'), w = c.width / DPR, h = c.height / DPR; if (w < 40) return;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  g.strokeStyle = C.dot; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+  const hr = Math.max(2, -D0 * Math.log(Math.max(0.06, threshold / 0.75)));   // hearing radius, world units
+  const sc = (Math.min(w, h) / 2 - 8) / (hr * 1.9), cx = w / 2, cy = h / 2;
+  const mp = (x, y) => [cx + (x - you.x) * sc, cy + (y - you.y) * sc];
+  g.save(); g.beginPath(); g.rect(1, 1, w - 2, h - 2); g.clip();
+  // faint grid, fixed to the room so it slides as you walk
+  g.fillStyle = C.dot; const step = 4 * sc, ox = ((cx - you.x * sc) % step + step) % step, oy = ((cy - you.y * sc) % step + step) % step;
+  for (let x = ox; x < w; x += step) for (let y = oy; y < h; y += step) g.fillRect(x - 0.5, y - 0.5, 1, 1);
+  g.strokeStyle = C.mute; g.setLineDash([3, 3]); g.beginPath(); g.arc(cx, cy, hr * sc, 0, 6.2832); g.stroke(); g.setLineDash([]);
+  for (const f of frags) {
+    if (f.hidden || (f.fading && f.presence <= 0.05)) continue;
+    const [x, y] = mp(f.wx, f.wy); if (x < -8 || y < -8 || x > w + 8 || y > h + 8) continue;
+    const on = f._lvl == null || heard(f);
+    g.fillStyle = on ? C.ink : C.mute; g.strokeStyle = g.fillStyle; g.globalAlpha = on ? 0.95 : 0.45;
+    if (f.kind === 'topic') { g.beginPath(); g.arc(x, y, 5, 0, 6.2832); g.fill(); }
+    else if (f.kind === 'user' || f.adoptT) { g.beginPath(); g.arc(x, y, 3, 0, 6.2832); g.fill(); }
+    else if (f.kind === 'creature') { g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
+    else if (f.reg === 'full') g.fillRect(x - 3, y - 3, 6, 6);
+    else { g.lineWidth = 1; g.strokeRect(x - 2.5, y - 2.5, 5, 5); }   // an oracle whisper: an open square
+  }
+  g.globalAlpha = 1;
+  // you: a small triangle pointing the way you walked, with a thin view cone
+  g.save(); g.translate(cx, cy); g.rotate((you.hd == null ? -Math.PI / 2 : you.hd) + Math.PI / 2);
+  g.strokeStyle = C.mute; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(-hr * sc * 0.55, -hr * sc * 0.95); g.moveTo(0, 0); g.lineTo(hr * sc * 0.55, -hr * sc * 0.95); g.stroke();
+  g.fillStyle = C.ink; g.beginPath(); g.moveTo(0, -7); g.lineTo(-5, 5); g.lineTo(5, 5); g.closePath(); g.fill();
+  g.restore(); g.restore();
 }
 let cycle = 0, leanHov = false;
 $('lc').addEventListener('pointerenter', () => { leanHov = true; });
@@ -2221,7 +2263,7 @@ function loop() {
   drawShare(t, shT);
   drawAura(t, dt); drawDraft(t); drawGrains(t, dt); drawCarry(t);
   renderCanary();
-  drawLean(t); drawAsst(real()); updSteps(); updGuide(); drawEntry(t); updateSound(t);
+  drawLean(t); drawMini(); drawAsst(real()); updSteps(); updGuide(); drawEntry(t); updateSound(t);
   if (t - lastClock > 0.5) { lastClock = t; tickClock(t); }
   requestAnimationFrame(loop);
 }
