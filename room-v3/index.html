@@ -162,8 +162,11 @@ main{position:relative;min-height:0}
 .lvl .wedge i.f{background:var(--ink);border-color:var(--ink)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 /* first-time hints beside a decision: a small floating card with an arrow up to its button */
-.tip{position:relative;margin:12px 0 0;padding:12px 14px;border:1px solid var(--ink);border-radius:10px;background:var(--panel);font-size:13px;line-height:1.45;color:var(--ink);animation:tipIn .25s ease-out}
-.tip::before{content:"";position:absolute;top:-7px;left:var(--ax,28px);width:12px;height:12px;background:var(--panel);border-left:1px solid var(--ink);border-top:1px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+.tip{position:fixed;z-index:40;width:260px;padding:12px 14px;border:1px solid var(--ink);border-radius:10px;background:var(--panel);font-size:13px;line-height:1.45;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:tipIn .25s ease-out}
+/* the arrow: on the right edge pointing at the button when the card floats to its left, on the top edge when it floats below */
+.tip::before{content:"";position:absolute;width:12px;height:12px;background:var(--panel);border:1px solid var(--ink)}
+.tip.left::before{right:-7px;top:var(--ay,24px);border-left:0;border-bottom:0;transform:translateY(-50%) rotate(45deg)}
+.tip.below::before{top:-7px;left:var(--ax,28px);border-right:0;border-bottom:0;transform:translateX(-50%) rotate(45deg)}
 .tip b{font-weight:600}
 .tip .tn{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;color:var(--mute);font-size:12px}
 .tip .tn button{min-height:32px;padding:2px 14px;font-size:13px}
@@ -1720,7 +1723,7 @@ function fillLean() {
   if (f._reg && f._reg._s && f.kind !== 'topic') m += `<div class="row">In the region of “${esc(f._reg.q)}”: ${esc(f._reg._s.state)}, ${Math.round(f._reg._s.share * 100)}% yours.</div>`;
   $('lm').innerHTML = m;
   const go = $('goOut'); if (go) go.addEventListener('click', () => startAway(f.url ? hostOf(f.url) : 'a web search'));
-  const B = $('lb'); B.innerHTML = ''; B.classList.remove('vrow'); document.querySelectorAll('#lean .tip').forEach(e => e.remove());
+  const B = $('lb'); B.innerHTML = ''; B.classList.remove('vrow'); document.querySelectorAll('.tip').forEach(e => e.remove());
   const btn = (txt, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.disabled = !!dis; b.onclick = fn; B.appendChild(b); };
   if (f.kind === 'oracle' && f.img) {
     btn('Go out to ' + f.src, () => openGoOut(f));
@@ -1788,9 +1791,24 @@ function tipFor(btnEl, html, next, onNext, count) {
   const t = document.createElement('div'); t.className = 'tip'; t.setAttribute('role', 'note');
   t.innerHTML = html + (next ? `<div class="tn"><span>${count || ''}</span><button type="button">${next}</button></div>` : '');
   if (next) t.querySelector('button').onclick = onNext;
-  $('lb').after(t);
-  requestAnimationFrame(() => { const b = btnEl.getBoundingClientRect(), r = t.getBoundingClientRect(); t.style.setProperty('--ax', Math.max(16, Math.min(r.width - 16, b.left + b.width / 2 - r.left)) + 'px'); });
+  document.body.appendChild(t); t._btn = btnEl; placeTip(t);
 }
+/* the hint floats above the interface, outside the panel: to the left of the button, or below it if there is no room */
+function placeTip(t) {
+  const b = t._btn.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, P = $('lean').getBoundingClientRect();
+  if (P.left - w - 18 > 8) {
+    t.className = 'tip left';
+    const top = Math.max(8, Math.min(innerHeight - h - 8, b.top + b.height / 2 - h / 2));
+    t.style.left = (P.left - w - 16) + 'px'; t.style.top = top + 'px';
+    t.style.setProperty('--ay', (b.top + b.height / 2 - top) + 'px');
+  } else {
+    t.className = 'tip below';
+    const left = Math.max(8, Math.min(innerWidth - w - 8, b.left));
+    t.style.left = left + 'px'; t.style.top = Math.min(innerHeight - h - 8, b.bottom + 12) + 'px';
+    t.style.setProperty('--ax', Math.max(16, Math.min(w - 16, b.left + b.width / 2 - left)) + 'px');
+  }
+}
+function placeTips() { document.querySelectorAll('.tip').forEach(t => { if (t._btn && t._btn.isConnected && $('lean').classList.contains('on')) placeTip(t); else t.remove(); }); }
 /* the small map: a plain top view of where things are around you. Round dots are your lines, squares the oracle's,
    bright ones you can hear from here, dim ones you cannot. The dashed circle is how far you hear. The arrow is the way you last walked. */
 function drawMini() {
@@ -2263,7 +2281,7 @@ function loop() {
   drawShare(t, shT);
   drawAura(t, dt); drawDraft(t); drawGrains(t, dt); drawCarry(t);
   renderCanary();
-  drawLean(t); drawMini(); drawAsst(real()); updSteps(); updGuide(); drawEntry(t); updateSound(t);
+  drawLean(t); drawMini(); placeTips(); drawAsst(real()); updSteps(); updGuide(); drawEntry(t); updateSound(t);
   if (t - lastClock > 0.5) { lastClock = t; tickClock(t); }
   requestAnimationFrame(loop);
 }
