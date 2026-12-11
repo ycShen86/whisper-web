@@ -122,6 +122,16 @@ main{position:relative;min-height:0}
 .hint{font-size:13px;color:var(--mute);margin:0}
 #topicIn{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--ink);padding:6px 2px;width:100%;text-transform:lowercase}
 #topicIn::placeholder{color:var(--mute)}
+.tfield{position:relative}
+.tfield #topicIn{padding-right:44px}
+#roll{position:absolute;left:2px;right:44px;top:0;bottom:1px;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+#roll.off{display:none}
+#rollCol{will-change:transform}
+#rollCol div{height:var(--rh,36px);line-height:var(--rh,36px);font:16px/var(--rh,36px) "IBM Plex Sans",sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#shuffle{position:absolute;right:0;top:50%;transform:translateY(-50%);width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;border-radius:50%}
+#shuffle.spin svg{animation:dieSpin .9s cubic-bezier(.2,.7,.2,1)}
+@keyframes dieSpin{to{transform:rotate(720deg)}}
+#rollNote{margin-top:6px;font-size:12px}
 
 /* who thinks: your own Claude key, or the local sample */
 #brain{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
@@ -284,8 +294,8 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <div class="bx">
     <h2 id="brainH">who whispers back?</h2>
     <p>Choose what the oracle runs on before you step in.</p>
-    <div class="opt" id="optLive">
-      <label class="h"><input type="radio" name="brain" value="live"> Bring my own Claude API key</label>
+    <div class="opt on" id="optLive">
+      <label class="h"><input type="radio" name="brain" value="live" checked> Bring my own Claude API key</label>
       <p class="d">Claude brainstorms with you live. Each ask sends ten short samples to Claude, and the room shows where they agree. Calls are billed to your key.</p>
       <div class="kf">
         <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" aria-label="Anthropic API key">
@@ -293,8 +303,8 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
         <p class="d" style="margin:0">The key stays in this browser tab and goes only to api.anthropic.com. It is forgotten when you close the tab.</p>
       </div>
     </div>
-    <div class="opt on" id="optLocal">
-      <label class="h"><input type="radio" name="brain" value="local" checked> Run the local sample</label>
+    <div class="opt" id="optLocal">
+      <label class="h"><input type="radio" name="brain" value="local"> Run the local sample</label>
       <p class="d">No model is called. The oracle answers from prepared sample lines shaped like ten samples each.</p>
     </div>
     <p class="err" id="brainErr"></p>
@@ -348,7 +358,12 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
     <div class="card">
       <canvas id="ec" aria-hidden="true"></canvas>
       <label class="hint" for="topicIn">Topic</label>
-      <input id="topicIn" maxlength="60" autocomplete="off" placeholder="reuse leftover studio materials">
+      <div class="tfield">
+        <input id="topicIn" maxlength="60" autocomplete="off" placeholder="" aria-describedby="rollNote">
+        <div id="roll" aria-hidden="true"><div id="rollCol"></div></div>
+        <button type="button" id="shuffle" aria-label="pick a random topic" title="pick a random topic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+      <p class="hint" id="rollNote">topics roll by. enter takes the one in the window, the die picks one at random, or type your own.</p>
       <div class="len" role="radiogroup" aria-label="Session length" hidden>How long: <label><input type="radio" name="len" value="5"> 5 min</label><label><input type="radio" name="len" value="10" checked> 10 min</label><label><input type="radio" name="len" value="20"> 20 min</label></div>
       <button type="button" class="guided-cta" id="guided" hidden>New here? Take a guided first round</button>
     <div class="erow"><button type="button" id="enter" class="red">Enter the room</button><button type="button" class="link" id="sample">or open a sample room, mid-session</button></div>
@@ -2157,11 +2172,44 @@ function startRoom(topic, minutes) {
 }
 $('helloOk').addEventListener('click', () => { $('hello').hidden = true; focusSay(); });
 $('enter').addEventListener('click', () => {
-  const tp = ($('topicIn').value.trim() || $('topicIn').placeholder).toLowerCase();
+  const tp = ($('topicIn').value.trim() || rollTopic()).toLowerCase();
   startRoom(tp, +document.querySelector('input[name=len]:checked').value);
   $('say').focus();
 });
 $('topicIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('enter').click(); });
+/* the topic window: open, associative topics roll by; enter takes the one showing, the die lands on a random one */
+const TOPICS = ['reuse leftover studio materials', 'a museum for things that almost happened', 'what a city sounds like at half speed', 'rituals for ending a project', 'furniture for waiting', 'a holiday nobody celebrates yet', 'designing for boredom', 'a library that lends out smells', 'how to throw away a memory', 'a game with no winner', 'naming colours that do not exist', 'a quiet kind of protest', 'the second life of a broken umbrella', 'weather as a material', 'an alarm clock that does not wake you', 'a map of your own procrastination', 'teaching a plant to keep time', 'a uniform for strangers', 'what a bridge remembers', 'a recipe for an argument', 'clothes that change with your mood', 'a post office for unsent letters', 'mending as decoration', 'a language for queues', 'the loneliest object in your home', 'a school with no classrooms', 'gifts that cost nothing', 'a soundtrack for cleaning', 'what to do with an empty shop', 'a monument to a small mistake'];
+const rollCol = $('rollCol'), RH = 36;
+let rollOrder = TOPICS.slice().sort(() => Math.random() - 0.5), rollI = 0, rollTm = null, rollHold = false;
+rollCol.innerHTML = rollOrder.concat(rollOrder.slice(0, 2)).map(t => '<div>' + t + '</div>').join('');
+function rollTopic() { return rollOrder[rollI % rollOrder.length]; }
+function rollPlace(anim) {
+  const h = $('topicIn').offsetHeight || RH; $('roll').style.setProperty('--rh', h + 'px');
+  rollCol.style.transition = anim ? 'transform ' + anim + 's cubic-bezier(.3,.6,.2,1)' : 'none';
+  rollCol.style.transform = 'translateY(' + (-rollI * h) + 'px)';
+}
+function rollStep() {
+  if (rollHold || $('topicIn').value) return;
+  rollI++; rollPlace(0.6);
+  if (rollI >= rollOrder.length) setTimeout(() => { rollI = 0; rollPlace(0); }, 650);
+}
+function rollSync() { $('roll').classList.toggle('off', !!$('topicIn').value); }
+$('topicIn').addEventListener('input', rollSync);
+$('roll').parentNode.addEventListener('pointerenter', () => { rollHold = true; });
+$('roll').parentNode.addEventListener('pointerleave', () => { rollHold = false; });
+rollTm = setInterval(rollStep, 2400); setTimeout(() => rollPlace(0), 0);
+$('shuffle').addEventListener('click', () => {
+  const b = $('shuffle'); b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin');
+  let pick; do pick = Math.floor(Math.random() * rollOrder.length); while (rollOrder.length > 1 && pick === rollI % rollOrder.length);
+  $('topicIn').value = ''; rollSync(); rollHold = true;
+  let k = 0; const n = 7;
+  (function spin() {
+    if (rollI >= rollOrder.length) { rollI = 0; rollPlace(0); void rollCol.offsetWidth; }
+    rollI = k < n ? rollI + 1 : pick; rollPlace(k < n ? 0.08 + k * 0.02 : 0.35);
+    if (k++ < n) setTimeout(spin, 90 + k * 25);
+    else setTimeout(() => { $('topicIn').value = rollTopic(); rollSync(); rollHold = false; $('topicIn').focus(); }, 380);
+  })();
+});
 
 
 /* a guided first round: one bubble at a time, pointing at where to act, until one whisper has been decided */
