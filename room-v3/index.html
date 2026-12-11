@@ -146,6 +146,13 @@ main{position:relative;min-height:0}
 .spread{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:13px;margin:4px 0 2px}
 .spread i{display:inline-block;width:9px;height:9px;background:var(--red);margin-right:3px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+/* your volume on a line: a wedge of bars between a soft and a loud speaker. Drag, click or use the arrow keys. */
+.lvl{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ink);border-radius:999px;padding:0 6px;min-height:40px}
+.lvl button{border:0;background:none;min-height:36px;padding:4px 6px;border-radius:999px}
+.lvl button:hover{background:var(--panel)}
+.lvl .wedge{display:inline-flex;align-items:flex-end;gap:3px;height:24px;padding:2px 4px;cursor:ew-resize;touch-action:none;border-radius:4px}
+.lvl .wedge i{width:7px;border:1px solid var(--ink);display:block;box-sizing:border-box}
+.lvl .wedge i.f{background:var(--ink)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 #canary{position:absolute;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);pointer-events:none;white-space:nowrap;z-index:3}
 #canary i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;flex:none}
@@ -1610,7 +1617,7 @@ function fillLean() {
     if (f.note) m += `<div class="row">${esc(cap(f.note))}.</div>`;
     if (f.url) m += `<div class="row"><a href="${esc(f.url)}" target="_blank" rel="noopener" id="goOut">Go to the source</a> The room notes how long you are away.</div>`;
     if (f.src) m += `<div class="row">Carries its source as an echo: from ${esc(f.src)}.</div>`;
-    if (!f.img) m += `<div class="row">Your volume ${Math.round(f.vol * 100)}%. Scroll over it in the room, or use the buttons.</div>`;
+    if (!f.img) m += `<div class="row" id="lvv">Your volume ${Math.round(f.vol * 100)}%. Scroll over it in the room, or drag the bars.</div>`;
   } else m += `<div class="row">Everything in this room spreads out from the topic.</div>`;
   if (f._reg && f._reg._s && f.kind !== 'topic') m += `<div class="row">In the region of “${esc(f._reg.q)}”: ${esc(f._reg._s.state)}, ${Math.round(f._reg._s.share * 100)}% yours.</div>`;
   $('lm').innerHTML = m;
@@ -1626,10 +1633,38 @@ function fillLean() {
     btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
   } else if ((f.kind === 'user' && !f.img) || f.adoptT) {
     if (f.kind === 'user' && !f.media) btn(f.reg === 'whisper' ? 'Say it' : 'Whisper it', () => { if (f.reg === 'whisper') { f.reg = 'full'; gest.confirm(); decidedEver = true; } else { f.reg = 'whisper'; gest.drop(true); } fillLean(); });
-    btn('Quieter', () => { f.vol = Math.max(0.05, f.vol - 0.1); fillLean(); });
-    btn('Louder', () => { f.vol = Math.min(1, f.vol + 0.1); fillLean(); });
+    B.appendChild(volWedge(f));
   }
   $('ln').textContent = f.adoptT ? 'Hover it in the room to see the oracle’s squares over your version. The italic stays as a trace of where it came from.' : f.kind === 'oracle' && f.reg !== 'full' ? 'Not accepted yet. Walk on without it and it dissolves into grain.' : '';
+}
+/* your volume as a wedge: ten bars rising from a soft speaker to a loud one */
+const SPK_LO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M5.5 9.5h3l4-3.5v12l-4-3.5h-3z"/><path d="M16 10.5a2.2 2.2 0 0 1 0 3"/></svg>';
+const SPK_HI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
+function volWedge(f) {
+  const box = document.createElement('span'); box.className = 'lvl'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Your volume');
+  const lo = document.createElement('button'); lo.type = 'button'; lo.innerHTML = SPK_LO; lo.title = 'Quieter'; lo.setAttribute('aria-label', 'Quieter');
+  const hi = document.createElement('button'); hi.type = 'button'; hi.innerHTML = SPK_HI; hi.title = 'Louder'; hi.setAttribute('aria-label', 'Louder');
+  const wd = document.createElement('span'); wd.className = 'wedge'; wd.tabIndex = 0; wd.setAttribute('role', 'slider');
+  wd.setAttribute('aria-label', 'Your volume'); wd.setAttribute('aria-valuemin', '5'); wd.setAttribute('aria-valuemax', '100');
+  const bars = Array.from({ length: 10 }, (_, i) => { const b = document.createElement('i'); b.style.height = (6 + i * 2) + 'px'; wd.appendChild(b); return b; });
+  const paint = () => {
+    const k = Math.round(f.vol * 10);
+    bars.forEach((b, i) => b.classList.toggle('f', i < k));
+    wd.setAttribute('aria-valuenow', String(Math.round(f.vol * 100))); wd.setAttribute('aria-valuetext', Math.round(f.vol * 100) + '%');
+    const r = $('lvv'); if (r) r.textContent = 'Your volume ' + Math.round(f.vol * 100) + '%. Scroll over it in the room, or drag the bars.';
+  };
+  const setV = v => { v = Math.max(0.05, Math.min(1, Math.round(v * 20) / 20)); if (v === f.vol) return; const up = v > f.vol; f.vol = v; if (snd && soundOn) snd.tick(up); paint(); };
+  const fromX = x => { const r = wd.getBoundingClientRect(); setV((x - r.left - 4) / (r.width - 8)); };
+  wd.addEventListener('pointerdown', e => { wd.setPointerCapture(e.pointerId); fromX(e.clientX); });
+  wd.addEventListener('pointermove', e => { if (wd.hasPointerCapture(e.pointerId)) fromX(e.clientX); });
+  wd.addEventListener('keydown', e => {
+    const d = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); setV(f.vol + d); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); setV(e.key === 'Home' ? 0.05 : 1); }
+  });
+  lo.onclick = () => setV(f.vol - 0.1); hi.onclick = () => setV(f.vol + 0.1);
+  box.append(lo, wd, hi); paint();
+  return box;
 }
 let cycle = 0, leanHov = false;
 $('lc').addEventListener('pointerenter', () => { leanHov = true; });
@@ -1776,11 +1811,23 @@ $('sample').addEventListener('click', () => {
 });
 
 /* sound */
-let snd = null, soundOn = true, VOL = 0.6, tickOut = null;
+let snd = null, soundOn = true, VOL = 0.6, tickOut = null, sndBus = null;
+/* the room's sound: one clear voice for what you hover or click, and a quiet bed under it.
+   The bed is every line within your hearing threshold, each sounding by its distance to you, also while you walk. */
+const BED_N = 6, BED_GAIN = 0.32, BED_DUCK = 0.35;
+const bed = [];   // { v: voice, f: fragment or null }
+function setBus(v) { if (sndBus) sndBus.gain.setTargetAtTime(v, sndBus.context.currentTime, 0.05); }
+function muteAll() { if (snd) snd.mute(true); for (const b of bed) { b.v.mute(true); b.f = null; } }
 /* sound is on from the start; the browser only lets it play after your first click or key, so it wakes then */
 function ensureSnd() {
   if (!soundOn) return;
-  if (!snd) { snd = window.WhisperSound && WhisperSound.create({ master: VOL }); if (!snd) { soundOn = false; $('snd').textContent = 'No audio here'; return; } }
+  if (!snd) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !window.WhisperSound) { soundOn = false; $('snd').textContent = 'No audio here'; return; }
+    const ac = new AC(); sndBus = ac.createGain(); sndBus.gain.value = VOL; sndBus.connect(ac.destination);
+    snd = WhisperSound.create({ context: ac, destination: sndBus, master: 1 });
+    for (let i = 0; i < BED_N; i++) bed.push({ v: WhisperSound.create({ context: ac, destination: sndBus, master: 0 }), f: null });
+  }
   if (snd.context.state !== 'running') snd.context.resume();
 }
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, ensureSnd, { capture: true }));
@@ -1788,16 +1835,16 @@ const SND_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stro
 function sndLabel() { const on = soundOn && VOL > 0, b = $('snd'); b.innerHTML = on ? SND_ON : SND_OFF; b.setAttribute('aria-label', on ? 'Sound on' : 'Muted'); b.title = on ? 'Sound on' : 'Muted'; b.setAttribute('aria-pressed', String(soundOn)); b.parentNode.toggleAttribute('data-muted', !on); }
 $('snd').addEventListener('click', () => {
   soundOn = !soundOn;
-  if (soundOn) { if (VOL === 0) { VOL = 0.6; $('vol').value = 60; if (snd) snd.setMaster(VOL); } ensureSnd(); if (snd) snd.context.resume().then(soundHello); setAsst('sound on. only the oracle makes sound: move over a whisper to hear it.'); }
-  else if (snd) snd.mute(true);
+  if (soundOn) { if (VOL === 0) { VOL = 0.6; $('vol').value = 60; setBus(VOL); } ensureSnd(); if (snd) snd.context.resume().then(soundHello); setAsst('sound on. every line you can hear hums quietly by its distance; click one to hear it clearly.'); }
+  else muteAll();
   sndLabel();
 });
 $('vol').addEventListener('input', e => {
   VOL = +e.target.value / 100;
   if (VOL > 0 && !soundOn) { soundOn = true; ensureSnd(); }
-  if (snd) snd.setMaster(VOL);
+  setBus(VOL);
   if (tickOut) tickOut.gain.value = 0.7 * VOL / 0.6;
-  if (VOL === 0 && snd) snd.mute(true);
+  if (VOL === 0) muteAll();
   sndLabel();
 });
 /* a short soft chime when sound turns on, so you know it works before you find a whisper */
@@ -1807,13 +1854,33 @@ function soundHello() {
     g.gain.setValueAtTime(0, t0 + i * 0.12); g.gain.linearRampToValueAtTime(0.12, t0 + i * 0.12 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.12 + 0.35);
     o.connect(g); g.connect(ac.destination); o.start(t0 + i * 0.12); o.stop(t0 + i * 0.12 + 0.4); });
 }
+/* what a line sounds like: the oracle and the creature in their own voices, your lines as the even interface tick.
+   An adopted line is yours now, so it ticks like yours. Pictures, files and the topic stay silent. */
+function sounds(f) { return f && !f.hidden && !f.img && !f.media && f.kind !== 'topic' && !(f.fading && f.presence <= 0.05); }
+function soundParams(f, t) {
+  if (f.adoptT) return { role: 'user', register: 'full', volume: f.vol, distance: f._dist || 0 };
+  return paramsOf(f, t);
+}
+let bedT = 0;
 function updateSound(t) {
   if (!snd || !soundOn) return;
-  const f = hovered || selected;
-  // only the AI's voices sound. Your own words, materials and the topic are silent; adopted lines become yours and fall silent too.
-  if (!f || !heard(f) || f.kind === 'user' || f.kind === 'topic' || f.adoptT) { snd.mute(true); return; }
-  snd.update(W.resolve(paramsOf(f, t)), { lean: f.hov });
-  if (snd.setPan) snd.setPan((f.sx - Wd / 2) / (Wd / 2));
+  const focus = hovered || selected;
+  const pan = f => Math.max(-1, Math.min(1, (f.sx - Wd / 2) / (Wd / 2)));
+  // the voice in focus: full and clear, leaning in brightens it
+  if (sounds(focus) && heard(focus)) { snd.update(W.resolve(soundParams(focus, t)), { lean: focus.hov }); snd.setPan(pan(focus)); }
+  else snd.mute(true);
+  // the bed: the nearest lines you can hear, quiet, by distance. Ducked further while one is in focus.
+  if (t - bedT < 0.09) return; bedT = t;
+  const pick = mode !== 'local' ? [] : frags.filter(f => f !== focus && sounds(f) && heard(f)).sort((a, b) => b._lvl - a._lvl).slice(0, BED_N);
+  for (const b of bed) if (b.f && !pick.includes(b.f)) { b.v.mute(true); b.f = null; }
+  for (const f of pick) {
+    let b = bed.find(x => x.f === f) || bed.find(x => !x.f); if (!b) continue; b.f = f;
+    // above the threshold it rises with how much reaches you; at the edge it is barely there
+    const over = Math.max(0, Math.min(1, (f._lvl - threshold) / Math.max(0.15, 1 - threshold)));
+    const g = BED_GAIN * (0.18 + 0.82 * over) * (focus ? BED_DUCK : 1) * (f.presence == null ? 1 : f.presence);
+    b.v.update(W.resolve(soundParams(f, t)), { lean: 0 });
+    b.v.setMaster(g); b.v.setPan(pan(f) * 0.8);
+  }
 }
 
 /* asking the assistant: a local model in the real thing. It explains the interface and changes the session within what the room can do.
@@ -1989,7 +2056,7 @@ let last = now(), lastClock = 0, fragFA = 1, shT = 0, lastRec = 0;
 function pauseRoom() {
   if (pausedAt != null || !entered || timeUp) return;
   pausedAt = real(); $('paused').hidden = false; keys.clear(); if (carry) carryEnd(true);
-  if (snd && soundOn) snd.mute(true);
+  if (snd && soundOn) muteAll();
 }
 function resumeRoom() {
   if (pausedAt == null) return;
