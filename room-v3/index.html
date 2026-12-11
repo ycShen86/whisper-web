@@ -158,6 +158,15 @@ main{position:relative;min-height:0}
 .lvl .wedge i{width:8px;border:1px solid var(--mute);border-radius:1px;display:block;box-sizing:border-box}
 .lvl .wedge i.f{background:var(--ink);border-color:var(--ink)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
+/* first-time hints beside a decision: a small floating card with an arrow up to its button */
+.tip{position:relative;margin:12px 0 0;padding:12px 14px;border:1px solid var(--ink);border-radius:10px;background:var(--panel);font-size:13px;line-height:1.45;color:var(--ink);animation:tipIn .25s ease-out}
+.tip::before{content:"";position:absolute;top:-7px;left:var(--ax,28px);width:12px;height:12px;background:var(--panel);border-left:1px solid var(--ink);border-top:1px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+.tip b{font-weight:600}
+.tip .tn{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;color:var(--mute);font-size:12px}
+.tip .tn button{min-height:32px;padding:2px 14px;font-size:13px}
+.acts button.tour{animation:tipIn .3s ease-out}
+.acts button.lit{box-shadow:0 0 0 3px var(--panel),0 0 0 4px var(--red)}
+@keyframes tipIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 #canary{position:absolute;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);pointer-events:none;white-space:nowrap;z-index:3}
 #canary i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;flex:none}
 #canary.lost{color:var(--red)}
@@ -1703,15 +1712,29 @@ function fillLean() {
   if (f._reg && f._reg._s && f.kind !== 'topic') m += `<div class="row">In the region of “${esc(f._reg.q)}”: ${esc(f._reg._s.state)}, ${Math.round(f._reg._s.share * 100)}% yours.</div>`;
   $('lm').innerHTML = m;
   const go = $('goOut'); if (go) go.addEventListener('click', () => startAway(f.url ? hostOf(f.url) : 'a web search'));
-  const B = $('lb'); B.innerHTML = ''; B.classList.remove('vrow');
+  const B = $('lb'); B.innerHTML = ''; B.classList.remove('vrow'); document.querySelectorAll('#lean .tip').forEach(e => e.remove());
   const btn = (txt, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.disabled = !!dis; b.onclick = fn; B.appendChild(b); };
   if (f.kind === 'oracle' && f.img) {
     btn('Go out to ' + f.src, () => openGoOut(f));
     btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
   } else if (f.kind === 'oracle' && !f.adoptT) {
-    btn(f.reg === 'full' ? 'Confirmed' : 'Confirm into full voice', () => { f.reg = 'full'; f.confirmed = true; f.quiet = false; gest.confirm(); decidedEver = true; fillLean(); }, f.reg === 'full');
-    btn('Make it mine', () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); decidedEver = true; fillLean(); }, f.reg !== 'full');
-    btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
+    // two layers of decision. First only: confirm it into full voice. Once confirmed, that button is gone and the next choice opens:
+    // make it mine, or let it fade. Each layer explains itself the first time you meet it.
+    if (f.reg !== 'full') {
+      btn('Confirm into full voice', () => { f.reg = 'full'; f.confirmed = true; f.quiet = false; gest.confirm(); decidedEver = true; tour.confirm = 1; fillLean(); });
+      if (!tour.confirm) tipFor(B.lastChild, '<b>Confirm into full voice</b> if this whisper is worth keeping. It turns solid and stays in the room. A whisper you leave alone dissolves into grain as you walk on.', 'Got it', () => { tour.confirm = 1; fillLean(); });
+    } else {
+      const step = tour.choice;   // 0: meet "make it mine" · 1: meet "let it fade" · 2: choose · 3: done
+      const mine = () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); decidedEver = true; tour.choice = 3; fillLean(); };
+      const fade = () => { f.fading = now(); gest.fade(); decidedEver = true; tour.choice = 3; closeLean(); };
+      btn('Make it mine', mine, step < 2);
+      const bMine = B.lastChild;
+      if (step >= 1) btn('Let it fade', fade, step < 2);
+      const bFade = step >= 1 ? B.lastChild : null;
+      if (step === 0) { bMine.disabled = false; bMine.onclick = null; bMine.classList.add('tour', 'lit'); tipFor(bMine, '<b>Make it mine</b>: the line leaves the oracle and becomes your own words. Its dots turn round like yours, and you set how loud it is.', 'Next', () => { tour.choice = 1; fillLean(); }, '1 of 2'); }
+      else if (step === 1) { bFade.disabled = false; bFade.onclick = null; bFade.classList.add('tour', 'lit'); tipFor(bFade, '<b>Let it fade</b>: you heard it and let it go. It dissolves now, and the room remembers that you chose not to keep it.', 'Next', () => { tour.choice = 2; fillLean(); }, '2 of 2'); }
+      else if (step === 2) tipFor(bMine, 'Your call: keep it as yours, or let it go.', null, null);
+    }
   } else if ((f.kind === 'user' && !f.img) || f.adoptT) {
     B.classList.add('vrow');
     if (f.kind === 'user' && !f.media) {
@@ -1750,6 +1773,15 @@ function volWedge(f) {
   lo.onclick = () => setV(f.vol - 0.1); hi.onclick = () => setV(f.vol + 0.1);
   box.append(lo, wd, hi); paint();
   return box;
+}
+/* first-time hints for the oracle's decisions, once per visit */
+const tour = { confirm: 0, choice: 0 };
+function tipFor(btnEl, html, next, onNext, count) {
+  const t = document.createElement('div'); t.className = 'tip'; t.setAttribute('role', 'note');
+  t.innerHTML = html + (next ? `<div class="tn"><span>${count || ''}</span><button type="button">${next}</button></div>` : '');
+  if (next) t.querySelector('button').onclick = onNext;
+  $('lb').after(t);
+  requestAnimationFrame(() => { const b = btnEl.getBoundingClientRect(), r = t.getBoundingClientRect(); t.style.setProperty('--ax', Math.max(16, Math.min(r.width - 16, b.left + b.width / 2 - r.left)) + 'px'); });
 }
 let cycle = 0, leanHov = false;
 $('lc').addEventListener('pointerenter', () => { leanHov = true; });
