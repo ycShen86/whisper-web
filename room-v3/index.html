@@ -409,7 +409,7 @@ function add(o) {
   if (f.img) { const k = f.img.mode === 'mono' ? 1 : 40 / 28; f.lay = { width: f.img.cols * k, height: f.img.rows * k + 14, dots: [] }; }   // + room for the caption under the block
   else f.lay = W.layout(f.text, { style: styleOf(f), maxCols: f.kind === 'topic' ? 110 : f.kind === 'oracle' ? 104 : 96, seed: f.seed });
   if (f.noisy) { const w = f.noisy[0], idx = f.text.indexOf(w), a = f.text.slice(0, idx).replace(/\s/g, '').length; f.nr = [a, a + w.replace(/\s/g, '').length]; }
-  if (f.aside) f.alay = W.layout(f.aside, { style: 'regular', maxCols: 120, seed: f.seed + 7 });
+  // the oracle's aside (e.g. '9 of 10 samples') is no longer drawn in the Whisper type, in the room or in the panel: f.alay stays unset
   frags.push(f); return f;
 }
 function oracleFrom(p, origin, o) {
