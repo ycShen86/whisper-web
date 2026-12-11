@@ -226,6 +226,8 @@ body.pre #hear{display:none}
 #hello button{min-height:32px;padding:2px 12px;font-size:13px}
 #stay{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:12px;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;width:min(340px,calc(100% - 24px));z-index:5;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:tipIn .25s ease-out}
 #stay p{margin:0;font-size:15px}
+#stay{animation:tipIn .25s ease-out,blink 1.4s ease-in-out .3s infinite}
+#stay .peek{font-size:12px;color:var(--mute);margin:0}
 #goout{position:absolute;display:grid;gap:8px;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px 16px;width:min(340px,calc(100% - 24px));z-index:4}
 #goout[hidden]{display:none}
 #paused{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:13px;color:var(--mute);background:var(--bg);border:1px dashed var(--dot);border-radius:999px;padding:6px 14px;z-index:3;pointer-events:none;white-space:nowrap}
@@ -318,7 +320,8 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <div id="hello" hidden role="status"><p><b>10 minutes</b> by default. Then the room asks: stay, or leave.</p><button type="button" id="helloOk">Got it</button></div>
   <div id="stay" hidden role="dialog" aria-labelledby="stayH">
     <p id="stayH"><b>10 minutes in the room.</b> Stay, or leave?</p>
-    <div class="erow"><button type="button" class="red" id="stayGo">Stay</button><button type="button" id="stayLeave">Leave</button></div>
+    <div class="erow"><button type="button" class="red" id="stayGo">Stay</button><button type="button" id="stayLeave">Leave</button><button type="button" class="link" id="stayPeek">look at the room</button></div>
+    <p class="peek">Nothing new can start until you choose.</p>
   </div>
   <div id="again" hidden>
     <p><b>You left.</b> The whispers went quiet. Your words, your walk and what you confirmed stay in the room.</p>
@@ -391,7 +394,7 @@ const now = () => (pausedAt != null ? pausedAt : real()) - pausedTotal;
 /* Yanchen Shen's mapping: the user's words are italic (they read as handwriting); every AI voice is regular. */
 const styleOf = f => f.kind === 'oracle' || f.kind === 'creature' ? 'regular' : 'italic';
 let T0 = null, SESSION = Infinity, entered = false, timeUp = false;   // no hard limit: the clock counts up, and every 10 minutes the room asks: stay or leave?
-let awaiting = 0, nextAsk = 600, stayShown = false;
+let awaiting = 0, nextAsk = 600, stayShown = false, stayPeek = false;
 let sendCount = 0, asks = 0, userSent = false, walked = 0;
 
 /* colours */
@@ -1359,7 +1362,25 @@ function spawnCreature(src) {
 /* the oracle wants to speak: square grains gather on the oracle's line beside you; untouched, they scatter */
 let pending = [], gather = 0, gatherT = 0;
 const GR = Array.from({ length: 46 }, (_, i) => ({ a: hash(i + 1) * 6.283, r: 0.3 + hash(i + 50) * 0.7, w: 0.4 + hash(i + 90), s: 1.5 + hash(i + 130) * 2 }));
-function grainAnchor() { return toScreen(you.x + Math.cos(-0.7) * ORACLE_R * 0.8, you.y + Math.sin(-0.7) * ORACLE_R * 0.8); }
+let grainAng = -0.7;
+function grainAnchor() { return toScreen(you.x + Math.cos(grainAng) * ORACLE_R * 0.8, you.y + Math.sin(grainAng) * ORACLE_R * 0.8); }
+/* where the grains gather: of twelve spots around you, the one furthest from any line on screen, so they are easy to touch */
+function pickGrainSpot() {
+  let best = grainAng, bestD = -1;
+  for (let i = 0; i < 12; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 6, q = toScreen(you.x + Math.cos(a) * ORACLE_R * 0.8, you.y + Math.sin(a) * ORACLE_R * 0.8);
+    if (q.x < 60 || q.y < 60 || q.x > Wd - 110 || q.y > Ht - 60) continue;   // off screen, or under the hearing slider
+    let dmin = 1e9;
+    for (const f of frags) {
+      if (f.hidden || f.sx == null || (f.fading && f.presence < 0.1)) continue;
+      const b = boxOf(f), dx = Math.max(0, Math.abs(q.x - f.sx) - b.w / 2), dy = Math.max(0, Math.abs(q.y - f.sy) - b.h / 2);
+      dmin = Math.min(dmin, Math.hypot(dx, dy));
+    }
+    const ys = toScreen(you.x, you.y); dmin = Math.min(dmin, Math.hypot(q.x - ys.x, q.y - ys.y) - 30);
+    if (dmin > bestD + 1) { bestD = dmin; best = a; }
+  }
+  grainAng = best;
+}
 function drawGrains(t, dt) {
   const want = pending.length ? 1 : 0;
   gather += (want - gather) * Math.min(1, dt * (want ? 1.2 : 0.8));
@@ -1390,6 +1411,7 @@ let carry = null;
 const TUT_MS = 2400;
 let tutDone = false;
 function carryStart(px, py) {
+  if (stayShown) return;   // no new round while the room asks stay or leave
   if (carry || !entered || timeUp || mode !== 'local') return;
   carry = { t0: performance.now(), px, py, r: 0.6, pr: 0, held: 0, fz: null };
   gest.holdStart();
@@ -1659,7 +1681,7 @@ function send(kind, txt, reg) {
     setTimeout(() => {
       pending = pick.map(p => { const f = oracleFrom(p, origin, { hidden: true, born: now() }); lines.push({ x: origin.x, y: origin.y, f }); return f; });
       if (m) { const f = aiMaterial(m, origin, { hidden: true, born: now() }); lines.push({ x: origin.x, y: origin.y, f }); pending.push(f); }
-      gatherT = now(); setGrainsReady(true); awaiting = Math.max(0, awaiting - 1);
+      gatherT = now(); pickGrainSpot(); setGrainsReady(true); awaiting = Math.max(0, awaiting - 1);
       if (liveFail) { setAsst(liveFail); liveFail = null; }
     }, Math.max(0, 1200 - (real() - t0) * 1000));
   });
@@ -1683,6 +1705,8 @@ function hit(x, y) {
 let zTarget = 1.25, camFree = false;
 cv.addEventListener('pointerdown', e => {
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (stayShown && mode === 'local' && !stayPeek) { suppressClick = true; return; }   // the chart is up: choose first
+  if (stayShown && onDraft(x, y)) return;   // no new round until you choose
   if (pending.length && mode === 'local') { const A = grainAnchor(); if (Math.hypot(x - A.x, y - A.y) < 44) { release(); suppressClick = true; return; } }
   if (entered && mode === 'local' && onDraft(x, y)) { e.preventDefault(); cv.setPointerCapture(e.pointerId); carryStart(x, y); suppressClick = true; return; }
   if (!hit(x, y)) { drag = { x: e.clientX, y: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); }
@@ -1746,7 +1770,7 @@ function updateWhole() {
 function setMode(m) {
   mode = m; camFree = false;
   $('views').hidden = m === 'local';
-  $('steps').hidden = stepsOff || m !== 'local' || !entered || stepAt >= 4;
+  $('steps').hidden = stepsOff || m !== 'local' || !entered || stepAt >= 4;   // (also hidden under the stay-or-leave chart, in updSteps)
   $('vMap').setAttribute('aria-pressed', String(m === 'map')); $('vGal').setAttribute('aria-pressed', String(m === 'share'));
   if (m === 'local') zTarget = 1.25;
   setAsst(baseAsst());
@@ -1771,10 +1795,20 @@ function updSteps() {
   const done = [userSent, asks > 0, leanedEver, decidedEver];
   let k = done.indexOf(false); if (k < 0) k = 4;
   const el = $('steps');
-  if (!el.hidden && el.classList.contains('near')) {   // beside where you stand, just below and to the right of you
-    const ys = toScreen(you.x, you.y), w = el.offsetWidth, h = el.offsetHeight;
-    el.style.left = Math.max(8, Math.min(Wd - w - 8, ys.x + 26)) + 'px';
-    el.style.top = Math.max(8, Math.min(Ht - h - 8, ys.y + 22)) + 'px';
+  el.style.visibility = stayShown && !stayPeek ? 'hidden' : '';
+  if (!el.hidden && el.classList.contains('near')) {   // beside where you stand; for "click a whisper", beside the whisper
+    let ys = toScreen(you.x, you.y), dx = 26, dy = 22;
+    if (k === 2 && mode === 'local') {
+      if (pending.length) { ys = grainAnchor(); dx = 40; dy = 10; }
+      else {
+        let bf = null, bd = 1e9;
+        for (const f of frags) if (f.kind === 'oracle' && !f.hidden && !f.fading && f.lay && now() > f.born) { const q = toScreen(f.wx, f.wy), d = Math.hypot(q.x - ys.x, q.y - ys.y); if (d < bd) { bd = d; bf = f; } }
+        if (bf) { const q = toScreen(bf.wx, bf.wy), b = boxOf(bf); ys = { x: q.x + b.w / 2, y: q.y - b.h / 2 }; dx = 14; dy = 0; }
+      }
+    }
+    const w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.max(8, Math.min(Wd - w - 80, ys.x + dx)) + 'px';
+    el.style.top = Math.max(8, Math.min(Ht - h - 8, ys.y + dy)) + 'px';
   }
   if (k === stepAt) return; stepAt = k;
   document.querySelectorAll('#steps li').forEach((li, i) => { li.className = done[i] ? 'done' : i === k ? 'now' : ''; li.querySelector('i').textContent = done[i] ? '✓' : String(i + 1); });
@@ -2308,8 +2342,9 @@ $('againGo').addEventListener('click', () => {   // go back in after leaving: th
   setMode('local'); updateWhole(); lastClock = 0;
   setAsst('back in. the room kept your words and walk.');
 });
-$('stayGo').addEventListener('click', () => { $('stay').hidden = true; stayShown = false; nextAsk += 600; setAsst('staying. the room will ask again in 10 minutes.'); focusSay(); });
-$('stayLeave').addEventListener('click', () => { $('stay').hidden = true; stayShown = false; leaveRoom(); });
+$('stayPeek').addEventListener('click', () => { stayPeek = !stayPeek; $('stayPeek').textContent = stayPeek ? 'show the chart' : 'look at the room'; });
+$('stayGo').addEventListener('click', () => { $('stay').hidden = true; stayShown = false; say.disabled = false; nextAsk += 600; setAsst('staying. the room will ask again in 10 minutes.'); focusSay(); });
+$('stayLeave').addEventListener('click', () => { $('stay').hidden = true; stayShown = false; say.disabled = false; leaveRoom(); });
 $('againStay').addEventListener('click', () => { $('again').hidden = true; });
 
 /* your whisper is in what you do, not in your words: sounds of pressing, setting down and deciding */
@@ -2386,7 +2421,7 @@ function tickClock(t) {
     $('clock').textContent = m + ':' + String(s).padStart(2, '0'); $('clockL').textContent = 'in the room';
     const busy = carry || $('say').value.trim() || awaiting > 0 || pending.length;
     if (!timeUp && !stayShown && el >= nextAsk && !busy) {
-      stayShown = true; $('hello').hidden = true; $('stayH').innerHTML = '<b>' + Math.round(nextAsk / 60) + ' minutes in the room.</b> Stay, or leave?';
+      stayShown = true; stayPeek = false; $('stayPeek').textContent = 'look at the room'; say.disabled = true; say.blur(); $('hello').hidden = true; $('stayH').innerHTML = '<b>' + Math.round(nextAsk / 60) + ' minutes in the room.</b> Stay, or leave?';
       $('stay').hidden = false; setTimeout(() => $('stayGo').focus(), 50);
     }
     return;
@@ -2439,7 +2474,7 @@ function loop() {
   if (mode === 'local') { cam.x += (you.x - cam.x) * Math.min(1, dt * 6); cam.y += (you.y - cam.y) * Math.min(1, dt * 6); cam.z += (zTarget - cam.z) * kz; }
   else if (!camFree) { const fa = fitAll(); cam.x += (fa.x - cam.x) * kz; cam.y += (fa.y - cam.y) * kz; cam.z += (fa.z - cam.z) * kz; zTarget = cam.z; }
   else cam.z += (zTarget - cam.z) * kz;
-  shT += ((mode === 'share' ? 1 : stayShown ? 1 : 0) - shT) * Math.min(1, dt * 2.5); fragFA = 1 - shT;
+  shT += ((mode === 'share' ? 1 : stayShown && !stayPeek && mode === 'local' ? 1 : 0) - shT) * Math.min(1, dt * 2.5); fragFA = 1 - shT;
   globT += ((mode === 'local' ? 0 : 1) - globT) * Math.min(1, dt * 2.5);
   step(t, dt);
   for (const f of frags) if (f.kind === 'creature' && !f.met && mode === 'local' && heard(f)) { f.met = true; setAsst('you met the creature. it lives where the room forgets.'); }
