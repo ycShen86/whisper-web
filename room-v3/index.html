@@ -27,7 +27,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 
 .ctl[hidden],.len[hidden]{display:none}
 .clock{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;font-size:15px}
 input[type=range]{accent-color:var(--ink);width:100px;height:28px}
-button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;text-transform:lowercase}
+#golink,label.add{text-transform:lowercase}
 button:hover{background:var(--panel)}
 button:focus-visible,input:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 button:disabled{opacity:.35;cursor:default;background:var(--bg)}
@@ -1786,7 +1787,7 @@ function fillLean() {
       if (!tour.samples) {   // the first time: where an oracle line comes from
         const k = Math.round(f.st * 10);
         tipFor($('lsq'), `Out of the dark came <b>10 whispers</b>. <b>${k} of them</b> pointed to the same thing, and that became the oracle’s line. The more squares are filled, the more the samples agree.`, 'Got it', () => { tour.samples = 1; fillLean(); });
-      } else if (!tour.confirm) tipFor(B.lastChild, '<b>Confirm into full voice</b> if this whisper is worth keeping. It turns solid and stays in the room. A whisper you leave alone dissolves into grain as you walk on.', 'Got it', () => { tour.confirm = 1; fillLean(); });
+      } else if (!tour.confirm) tipFor(B.lastChild, '<b>confirm into full voice</b> if this whisper is worth keeping. It turns solid and stays in the room. A whisper you leave alone dissolves into grain as you walk on.', 'Got it', () => { tour.confirm = 1; fillLean(); });
     } else {
       const step = tour.choice;   // 0: meet "make it mine" · 1: meet "let it fade" · 2: choose · 3: done
       const mine = () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); decidedEver = true; tour.choice = 3; fillLean(); };
@@ -1795,8 +1796,8 @@ function fillLean() {
       const bMine = B.lastChild;
       if (step >= 1) btn('Let it fade', fade, step < 2);
       const bFade = step >= 1 ? B.lastChild : null;
-      if (step === 0) { bMine.disabled = false; bMine.onclick = null; bMine.classList.add('tour', 'lit'); tipFor(bMine, '<b>Make it mine</b>: the line leaves the oracle and becomes your own words. Its dots turn round like yours, and you set how loud it is.', 'Next', () => { tour.choice = 1; fillLean(); }, '1 of 2'); }
-      else if (step === 1) { bFade.disabled = false; bFade.onclick = null; bFade.classList.add('tour', 'lit'); tipFor(bFade, '<b>Let it fade</b>: you heard it but let it go. It dissolves now, and the room remembers that you chose not to keep it.', 'Next', () => { tour.choice = 2; fillLean(); }, '2 of 2'); }
+      if (step === 0) { bMine.disabled = false; bMine.onclick = null; bMine.classList.add('tour', 'lit'); tipFor(bMine, '<b>make it mine</b>: the line leaves the oracle and becomes your own words. Its dots turn round like yours, and you set how loud it is.', 'Next', () => { tour.choice = 1; fillLean(); }, '1 of 2'); }
+      else if (step === 1) { bFade.disabled = false; bFade.onclick = null; bFade.classList.add('tour', 'lit'); tipFor(bFade, '<b>let it fade</b>: you heard it but let it go. It dissolves now, and the room remembers that you chose not to keep it.', 'Next', () => { tour.choice = 2; fillLean(); }, '2 of 2'); }
       else if (step === 2) {   // the choice itself: no ring on either; both blink together and the card sits under both, neutral
         bMine.classList.add('blink'); bFade.classList.add('blink');
         tipFor([bMine, bFade], 'Your call: keep it as yours, or let it go.', null, null);
