@@ -207,8 +207,11 @@ main{position:relative;min-height:0}
 #park{position:absolute;left:12px;top:12px;min-height:32px;padding:2px 12px;font-size:12px;border-style:dashed;border-color:var(--red);color:var(--red)}
 #park[hidden],#canary[hidden]{display:none}
 #again{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:8px;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px 16px;width:min(420px,calc(100% - 24px));z-index:4}
-#again[hidden],#stay[hidden]{display:none}
-#stay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:12px;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;width:min(340px,calc(100% - 24px));z-index:5;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:tipIn .25s ease-out}
+#again[hidden],#stay[hidden],#hello[hidden]{display:none}
+#hello{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:12px 16px;width:max-content;max-width:calc(100% - 24px);z-index:5;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:tipIn .25s ease-out;font-size:14px}
+#hello p{margin:0}
+#hello button{min-height:32px;padding:2px 12px;font-size:13px}
+#stay{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:12px;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;width:min(340px,calc(100% - 24px));z-index:5;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:tipIn .25s ease-out}
 #stay p{margin:0;font-size:15px}
 #goout{position:absolute;display:grid;gap:8px;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px 16px;width:min(340px,calc(100% - 24px));z-index:4}
 #goout[hidden]{display:none}
@@ -299,6 +302,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
     <p id="gotext"></p>
     <div class="erow"><a id="golink" href="#" target="_blank" rel="noopener">Go out</a><button type="button" id="gostay">Stay in the room</button><button type="button" class="link" id="golean">lean in instead</button></div>
   </div>
+  <div id="hello" hidden role="status"><p><b>10 minutes</b> by default. Then the room asks: stay, or leave.</p><button type="button" id="helloOk">Got it</button></div>
   <div id="stay" hidden role="dialog" aria-labelledby="stayH">
     <p id="stayH"><b>10 minutes in the room.</b> Stay, or leave?</p>
     <div class="erow"><button type="button" class="red" id="stayGo">Stay</button><button type="button" id="stayLeave">Leave</button></div>
@@ -892,7 +896,6 @@ function showPlain(el, holder) {
   // one typeface at a time: plain type for a moment, then back to Whisper
   clearTimeout(el._pt); holder.classList.add('plain'); el._pt = setTimeout(() => holder.classList.remove('plain'), PLAIN_FOR * 1000);
 }
-$('lc').addEventListener('dblclick', () => { if (!$('lc').classList.contains('dup')) return; showPlain($('lc'), $('lean')); });
 function drawFrag(f, t) {
   const c = f.cell, b = boxOf(f), ox = f.sx - b.w / 2, oy = f.sy - b.h / 2;
   if (ox > Wd + 40 || oy > Ht + 40 || ox + b.w < -40 || oy + b.h < -40) return;
@@ -924,9 +927,6 @@ function drawFrag(f, t) {
     if (m < 1) drawImgDots(cx2, f.img, ox, oy, px, C.inkHex, a2 * (1 - m));
     if (m > 0) { cx2.globalAlpha = a2 * m; cx2.imageSmoothingEnabled = true; cx2.drawImage(f.img.full, ox, oy, f.img.cols * px, f.img.rows * px); cx2.globalAlpha = 1; }
     blockCaption(f, ox, oy + f.img.rows * px, b, alpha, f.text, f.src ? 'from ' + f.src : 'your image');
-  } else if (f.plainUntil && now() < f.plainUntil) {
-    // double-clicked: the same words in plain system type for a moment, then back to Whisper
-    drawPlain(f, ox, oy, b, alpha);
   } else {
     const lens = pointer && f.hov > 0.05 ? { x: (pointer.x - ox) / c, y: (pointer.y - oy) / c, radius: 18 } : null;
     let p = paramsOf(f, t); const compare = f.adoptT && f === hovered && t - f.adoptT > 1.6;
@@ -1430,58 +1430,86 @@ function drawCarry(t) {
 
 /* while you hold Enter: a red air closes in from the edges, and under the red, at the very rim, something with
    pencil-drawn feelers stirs. Centred on you; the feelers live only in the outer ~30% of the way to the far corners. */
-let aura = 0, auraT = 0;
-const TENT = Array.from({ length: 38 }, (_, i) => ({
-  a: (i + hash(i + 300) * 0.8) / 38 * 6.2832, len: 0.24 + hash(i + 340) * 0.14, w: 12 + hash(i + 380) * 14,
-  ph: hash(i + 420) * 6.28, sp: 0.5 + hash(i + 460) * 0.7, curl: (hash(i + 500) - 0.5) * 0.9, k: 7 + Math.floor(hash(i + 540) * 5)
+let aura = 0, auraT = 0, lostA = 0;
+const mkTent = (n, o, lenA, lenB) => Array.from({ length: n }, (_, i) => ({
+  a: (i + hash(i + o) * 0.8) / n * 6.2832, len: lenA + hash(i + o + 40) * lenB, w: 12 + hash(i + o + 80) * 14,
+  ph: hash(i + o + 120) * 6.28, sp: 0.5 + hash(i + o + 160) * 0.7, curl: (hash(i + o + 200) - 0.5) * 0.9, k: 7 + Math.floor(hash(i + o + 240) * 5),
+  dash: hash(i + o + 280) < 0.45   // some feelers are only half there: a broken, dotted pencil line
 }));
+const TENT = mkTent(38, 300, 0.24, 0.14);
+const TENT2 = mkTent(56, 900, 0.3, 0.22);   // more of them come when the canary is lost
 function rgbOf(hex) { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-function drawAura(t, dt) {
-  const want = carry ? Math.min(1, 0.45 + 0.55 * (carry.r || 0) / ORACLE_R) : 0;
-  aura += (want - aura) * Math.min(1, dt * (want > aura ? 5 : 1.6));
-  if (aura < 0.01 || mode !== 'local') return;
-  if (!(carry && carry.fz != null)) auraT += dt;   // the frozen hint freezes the feelers too
-  const g = cx2, ys = toScreen(you.x, you.y);
-  const R = Math.max(Math.hypot(ys.x, ys.y), Math.hypot(Wd - ys.x, ys.y), Math.hypot(ys.x, Ht - ys.y), Math.hypot(Wd - ys.x, Ht - ys.y));
-  const BAND = 0.3, inner = R * (1 - BAND), [rr, gg, bb] = rgbOf(C.redHex);
-  // the feelers: each a bundle of thin, jittery graphite-like strokes, tapering inward, swaying slowly
-  const boil = Math.floor(auraT * 11);   // the pencil grain re-draws ~11 times a second: it rustles
-  g.lineCap = 'round'; g.lineWidth = 1.1; g.strokeStyle = C.red;
+function drawFeelers(g, list, A, R, inner, ys, boil, reach, glitch, o0) {
   const SEG = 22;
-  for (let ti = 0; ti < TENT.length; ti++) {
-    const q = TENT[ti], L = R * q.len * (0.55 + 0.45 * aura), ca = Math.cos(q.a), sa = Math.sin(q.a);
-    const pts = [];
+  for (let ti = 0; ti < list.length; ti++) {
+    const q = list[ti], tg = glitch && hash(ti + o0 + boil * 3) < 0.35;
+    const ang = q.a + (tg ? (hash(ti + boil) - 0.5) * 0.12 : 0), L = R * q.len * reach * (0.55 + 0.45 * Math.min(1, A)), ca = Math.cos(ang), sa = Math.sin(ang);
+    const pts = [], gx = tg ? (hash(ti * 7 + boil) - 0.5) * 26 : 0;
     for (let j = 0; j <= SEG; j++) {
       const u = j / SEG, d = R * 1.04 - u * L;
       const sway = L * (0.16 * Math.sin(u * 3.2 + auraT * q.sp + q.ph) * u + q.curl * u * u);
-      pts.push([ys.x + ca * d - sa * sway, ys.y + sa * d + ca * sway, Math.pow(1 - u, 0.75) * q.w]);
+      pts.push([ys.x + ca * d - sa * sway + gx, ys.y + sa * d + ca * sway, Math.pow(1 - u, 0.75) * q.w]);
     }
     for (let k = 0; k < q.k; k++) {
       const off = q.k === 1 ? 0 : k / (q.k - 1) - 0.5, edge = Math.abs(off) > 0.4;
       for (let j = 0; j < SEG; j++) {
-        const A = pts[j], B = pts[j + 1];
-        const dA = Math.hypot(A[0] - ys.x, A[1] - ys.y);
+        if (q.dash && (j + k) % 4 > 1) continue;
+        const P = pts[j], B = pts[j + 1];
+        const dA = Math.hypot(P[0] - ys.x, P[1] - ys.y);
         const m = Math.max(0, Math.min(1, (dA - inner) / (R - inner)));
         if (m <= 0.01) continue;
-        const jit = (hash(ti * 977 + k * 131 + j * 17 + boil * 7919) - 0.5) * 1.6, jit2 = (hash(ti * 613 + k * 71 + j * 29 + boil * 104729) - 0.5) * 1.6;
-        const ox = -sa, oy = ca;
-        const a0 = off * A[2] + jit, b0 = off * B[2] + jit2;
-        g.globalAlpha = aura * Math.min(1, m * 1.4) * (edge ? 0.95 : 0.45) * (0.6 + 0.4 * hash(ti * 31 + k * 7 + j + boil * 13));
-        g.beginPath(); g.moveTo(A[0] + ox * a0, A[1] + oy * a0); g.lineTo(B[0] + ox * b0, B[1] + oy * b0); g.stroke();
-        // scale-like hatching across the feeler, every few segments, like the shading in a pencil sketch
-        if (k === 0 && j % 3 === (ti % 3) && A[2] > 3) {
-          g.globalAlpha *= 0.8; const h = A[2] * 0.5, c = 0.3 + 0.3 * hash(ti + j * 3 + boil);
-          g.beginPath(); g.moveTo(A[0] + ox * (-h), A[1] + oy * (-h)); g.quadraticCurveTo(A[0] + ox * 0 + ca * h * c * 2, A[1] + oy * 0 + sa * h * c * 2, A[0] + ox * h, A[1] + oy * h); g.stroke();
+        const jit = (hash(ti * 977 + k * 131 + j * 17 + boil * 7919 + o0) - 0.5) * 1.6, jit2 = (hash(ti * 613 + k * 71 + j * 29 + boil * 104729 + o0) - 0.5) * 1.6;
+        const ox = -sa, oy = ca, a0 = off * P[2] + jit, b0 = off * B[2] + jit2;
+        g.globalAlpha = Math.min(1, A) * Math.min(1, m * 1.4) * (edge ? 0.95 : 0.45) * (q.dash ? 0.8 : 1) * (0.6 + 0.4 * hash(ti * 31 + k * 7 + j + boil * 13));
+        g.beginPath(); g.moveTo(P[0] + ox * a0, P[1] + oy * a0); g.lineTo(B[0] + ox * b0, B[1] + oy * b0); g.stroke();
+        if (k === 0 && j % 3 === (ti % 3) && P[2] > 3) {
+          g.globalAlpha *= 0.8; const h = P[2] * 0.5, c = 0.3 + 0.3 * hash(ti + j * 3 + boil);
+          g.beginPath(); g.moveTo(P[0] - ox * h, P[1] - oy * h); g.quadraticCurveTo(P[0] + ca * h * c * 2, P[1] + sa * h * c * 2, P[0] + ox * h, P[1] + oy * h); g.stroke();
         }
       }
     }
   }
-  // the red air over them: clear around you, deepening toward the edges
-  const grd = g.createRadialGradient(ys.x, ys.y, R * 0.3, ys.x, ys.y, R);
+}
+/* while you hold Enter: a red air closes in from the edges, and under the red, at the very rim, something with
+   pencil-drawn feelers stirs, in the outer ~30% of the way to the far corners.
+   While a whisper has lost the canary: the same red air, blinking, with many more feelers, some only half drawn,
+   reaching 30 to 50% in, and now and then the picture glitches. */
+function drawAura(t, dt) {
+  const want = carry ? Math.min(1, 0.45 + 0.55 * (carry.r || 0) / ORACLE_R) : 0;
+  aura += (want - aura) * Math.min(1, dt * (want > aura ? 5 : 1.6));
+  const lw = entered && !timeUp && canaryLost() ? 1 : 0;
+  lostA += (lw - lostA) * Math.min(1, dt * (lw > lostA ? 2.5 : 1.2));
+  if ((aura < 0.01 && lostA < 0.01) || mode !== 'local' || shT > 0.97) return;
+  const room = 1 - shT;   // the stay-or-leave chart fades it out
+  if (!(carry && carry.fz != null)) auraT += dt;   // the frozen hint freezes the feelers too
+  const g = cx2, ys = toScreen(you.x, you.y);
+  const R = Math.max(Math.hypot(ys.x, ys.y), Math.hypot(Wd - ys.x, ys.y), Math.hypot(ys.x, Ht - ys.y), Math.hypot(Wd - ys.x, Ht - ys.y));
+  const blink = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t * 4.2)), L = lostA * blink * room;   // lost: it never settles, it blinks
+  const A = Math.max(aura * room, L), lostMix = lostA * (1 - aura);
+  const breathe = 0.5 + 0.5 * Math.sin(t * 0.7);
+  const BAND = 0.3 + lostMix * (0.08 + 0.12 * breathe), inner = R * (1 - BAND), reach = BAND / 0.3, [rr, gg, bb] = rgbOf(C.redHex);
+  const boil = Math.floor(auraT * 11);
+  const gs = Math.floor(t * 2.6), gf = t * 2.6 - gs, glitch = lostA > 0.3 && room > 0.9 && hash(gs + 77) > 0.62 && gf < 0.3;
+  g.lineCap = 'round'; g.lineWidth = 1.1; g.strokeStyle = C.red;
+  drawFeelers(g, TENT, A, R, inner, ys, boil, reach, glitch, 0);
+  if (lostA > 0.01) drawFeelers(g, TENT2, room * lostA * (0.55 + 0.45 * blink), R, inner, ys, boil, reach, glitch, 5000);
+  const grd = g.createRadialGradient(ys.x, ys.y, R * (0.3 - 0.1 * lostMix), ys.x, ys.y, R);
   grd.addColorStop(0, `rgba(${rr},${gg},${bb},0)`);
-  grd.addColorStop(0.45, `rgba(${rr},${gg},${bb},${0.08 * aura})`);
-  grd.addColorStop(1, `rgba(${rr},${gg},${bb},${0.34 * aura})`);
+  grd.addColorStop(0.45, `rgba(${rr},${gg},${bb},${0.08 * A})`);
+  grd.addColorStop(1, `rgba(${rr},${gg},${bb},${0.34 * A})`);
   g.globalAlpha = 1; g.fillStyle = grd; g.fillRect(0, 0, Wd, Ht);
+  if (glitch) {
+    // a few horizontal slices near the edges slip sideways for a moment, and one of them flashes red
+    const cvs = g.canvas, W2 = cvs.width, H2 = cvs.height;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < 4; i++) {
+      const y = Math.floor(hash(gs * 13 + i) * H2), h = Math.floor((4 + hash(gs * 17 + i) * 22) * DPR), dx = Math.round((hash(gs * 19 + i) - 0.5) * 60 * DPR);
+      const side = hash(gs * 23 + i) < 0.5, x0 = side ? 0 : Math.floor(W2 * 0.7), w = Math.floor(W2 * 0.3);
+      g.drawImage(cvs, x0, y, w, h, x0 + dx, y, w, h);
+      if (i === 0) { g.globalAlpha = 0.18; g.fillStyle = C.red; g.fillRect(x0, y, w, h); g.globalAlpha = 1; }
+    }
+    g.restore();
+  }
 }
 
 /* the draft: what you are writing sits where you stand, small and hollow. It is your whisper until you let it carry.
@@ -1648,12 +1676,7 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerleave', () => { pointer = null; if (hovered) { hovered = null; asstHover(null); } });
 let clickTimer = null;
-cv.addEventListener('dblclick', e => {
-  clearTimeout(clickTimer); clickTimer = null;
-  const r = cv.getBoundingClientRect(), f = hit(e.clientX - r.left, e.clientY - r.top);
-  if (f && !f.img) { f.plainUntil = now() + PLAIN_FOR; setAsst('plain type, for a moment.'); }
-});
-cv.addEventListener('click', e => { if (suppressClick) { suppressClick = false; return; } if (e.detail > 1) return; clearTimeout(clickTimer); const ev = { clientX: e.clientX, clientY: e.clientY }; clickTimer = setTimeout(() => onClick(ev), 240); });
+cv.addEventListener('click', e => { if (suppressClick) { suppressClick = false; return; } onClick({ clientX: e.clientX, clientY: e.clientY }); });
 function onClick(e) { const r = cv.getBoundingClientRect();
   if (mode === 'share') { const p = regionHit(e.clientX - r.left, e.clientY - r.top); if (p) { walked += Math.hypot(p.x - you.x, p.y + 2 - you.y); you.x = p.x; you.y = p.y + 2; setMode('local'); setAsst('back at “' + p.q + '”. ' + p._s.state + '.'); } return; }
   const f = hit(e.clientX - r.left, e.clientY - r.top); if (f && f.kind === 'oracle' && f.url) openGoOut(f); else if (f) { closeGoOut(); openLean(f); } else { closeLean(); closeGoOut(); } }
@@ -1960,7 +1983,9 @@ function startRoom(topic, minutes) {
   waves.push({ x: 0, y: 0, t0: now() });
   you.x = 0; you.y = 3; cam.x = 0; cam.y = 3;
   setAsst(baseAsst()); updateWhole();
+  $('hello').hidden = false; clearTimeout(startRoom._h); startRoom._h = setTimeout(() => { $('hello').hidden = true; }, 9000);
 }
+$('helloOk').addEventListener('click', () => { $('hello').hidden = true; focusSay(); });
 $('enter').addEventListener('click', () => {
   const tp = ($('topicIn').value.trim() || $('topicIn').placeholder).toLowerCase();
   startRoom(tp, +document.querySelector('input[name=len]:checked').value);
@@ -2295,7 +2320,7 @@ function tickClock(t) {
     $('clock').textContent = m + ':' + String(s).padStart(2, '0'); $('clockL').textContent = 'in the room';
     const busy = carry || $('say').value.trim() || awaiting > 0 || pending.length;
     if (!timeUp && !stayShown && el >= nextAsk && !busy) {
-      stayShown = true; $('stayH').innerHTML = '<b>' + Math.round(nextAsk / 60) + ' minutes in the room.</b> Stay, or leave?';
+      stayShown = true; $('hello').hidden = true; $('stayH').innerHTML = '<b>' + Math.round(nextAsk / 60) + ' minutes in the room.</b> Stay, or leave?';
       $('stay').hidden = false; setTimeout(() => $('stayGo').focus(), 50);
     }
     return;
@@ -2348,7 +2373,7 @@ function loop() {
   if (mode === 'local') { cam.x += (you.x - cam.x) * Math.min(1, dt * 6); cam.y += (you.y - cam.y) * Math.min(1, dt * 6); cam.z += (zTarget - cam.z) * kz; }
   else if (!camFree) { const fa = fitAll(); cam.x += (fa.x - cam.x) * kz; cam.y += (fa.y - cam.y) * kz; cam.z += (fa.z - cam.z) * kz; zTarget = cam.z; }
   else cam.z += (zTarget - cam.z) * kz;
-  shT += ((mode === 'share' ? 1 : 0) - shT) * Math.min(1, dt * 2.5); fragFA = 1 - shT;
+  shT += ((mode === 'share' ? 1 : stayShown ? 1 : 0) - shT) * Math.min(1, dt * 2.5); fragFA = 1 - shT;
   globT += ((mode === 'local' ? 0 : 1) - globT) * Math.min(1, dt * 2.5);
   step(t, dt);
   for (const f of frags) if (f.kind === 'creature' && !f.met && mode === 'local' && heard(f)) { f.met = true; setAsst('you met the creature. it lives where the room forgets.'); }
