@@ -274,7 +274,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
 </div>
 <div class="stage">
 <main id="space">
-  <p id="paused" hidden>Paused while you are in materials or the assistant.</p>
+  <p id="paused" hidden>Paused while you talk to the assistant.</p>
   <canvas id="room" tabindex="0" aria-label="The thinking space. Drag or use the arrow keys to walk. You only see and hear what is near you."></canvas>
   <div class="views" id="views" hidden>
     <button type="button" id="vMap" aria-pressed="true">Map of the walk</button>
@@ -1245,10 +1245,10 @@ function readFiles(files) {
 }
 $('files').addEventListener('change', e => { readFiles(e.target.files); e.target.value = ''; });
 $('slotx').addEventListener('click', () => loadSlot(null));
-document.body.addEventListener('dragover', e => { e.preventDefault(); $('side').classList.add('drop'); });
-document.body.addEventListener('dragleave', e => { if (!e.relatedTarget) $('side').classList.remove('drop'); });
+// no materials in this version: a drag over the page shows nothing, and a drop is ignored
+document.body.addEventListener('dragover', e => { e.preventDefault(); });
 document.body.addEventListener('drop', e => {
-  e.preventDefault(); $('side').classList.remove('drop');
+  e.preventDefault(); return;
   const ti = e.dataTransfer.getData('text/x-whisper-item');
   if (ti !== '') {
     const it = tray[+ti], r = cv.getBoundingClientRect();
@@ -2356,8 +2356,8 @@ function resumeRoom() {
   pausedTotal += real() - pausedAt; pausedAt = null; $('paused').hidden = true; last = now();
 }
 const spaceEl = $('space');
-// only the side panel (materials and assistant) freezes the room; the header and the rest of the page do not
-const sideEl = $('side');
+// only the assistant freezes the room; the map, the header and the rest of the page do not
+const sideEl = document.querySelector('#side .asst');
 sideEl.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') pauseRoom(); });
 sideEl.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && document.activeElement !== $('aq')) resumeRoom(); });
 spaceEl.addEventListener('pointerenter', resumeRoom);
