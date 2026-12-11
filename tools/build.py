@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded',function(){{apply(WT.mode);
 <div class="hero"><canvas id="heroCv" aria-label="whisper"></canvas><div id="heroState" class="hero-state"></div>
 <p class="def"><b>whis·per</b> (verb): to speak with the breath instead of the full voice, so that only someone close enough can hear.</p>
 <p class="meta">Yanchen Shen · Parts of Speech: Reimagining Computing Through Verbs (VIS 2489) · Harvard GSD · Fall 2026</p>
-<div><a class="btn" href="room/index.html">Enter the room</a></div></div>
+<div><a class="btn" href="room-v3/index.html">Enter the room</a></div></div>
 
 <section class="top" id="verb"><div class="label">01 · Verb</div><h2 class="sec">to whisper</h2>
 <div class="defs">
@@ -265,9 +265,9 @@ document.addEventListener('DOMContentLoaded',function(){{apply(WT.mode);
 {lsrows}
 </section>
 
-<section class="top" id="build"><div class="label">06 · Interaction build</div><div class="build-h"><h2 class="sec">whisper room</h2><a class="btn" href="room/index.html" target="_blank" rel="noopener">Open full screen</a></div>
+<section class="top" id="build"><div class="label">06 · Interaction build</div><div class="build-h"><h2 class="sec">whisper room</h2><a class="btn" href="room-v3/index.html" target="_blank" rel="noopener">Open full screen</a></div>
 <p class="build-intro">A brainstorming room you share with an AI. Name a topic and step in: your words appear where you stand, and how long you hold to send them decides how they leave you, as a whisper, said aloud, or asked of the AI. The AI answers in whispers drawn from ten samples, quieter where the samples disagree. Walk closer to hear a fragment, confirm the ones you want to keep, and let the rest fade. A canary word shows whether the AI is still following your instructions. Before you enter, choose who answers: bring your own Claude API key to brainstorm with Claude live, or run the local sample, where the AI's lines are prepared data and no model is called.</p>{ROLES_HTML}
-<div class="frame"><iframe src="room/index.html" title="Whisper Room" loading="lazy"></iframe></div>{roles.gallery(VER)}
+<div class="frame"><iframe src="room-v3/index.html" title="Whisper Room" loading="lazy"></iframe></div>{roles.gallery(VER)}
 </section>
 
 
