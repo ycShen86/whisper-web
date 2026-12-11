@@ -51,6 +51,9 @@ main{position:relative;min-height:0}
 /* the count under the map: squares are the oracle, circles are you; open = whisper, filled = full voice */
 #mmStats{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 12px;align-items:center;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 #mmStats .k{color:var(--ink)}
+.wave{display:grid;gap:4px;margin-top:4px}
+.wave span{font-size:11px;color:var(--mute)}
+#wv{width:100%;height:44px;display:block;border-top:1px solid var(--dot);border-bottom:1px solid var(--dot)}
 #mmStats span.v{display:inline-flex;align-items:center;gap:5px}
 #mmStats b{font-weight:500;color:var(--ink);min-width:1.4em;text-align:right;display:inline-block}
 #mmStats i{display:inline-block;width:8px;height:8px;box-sizing:border-box;border:1.2px solid var(--ink)}
@@ -362,6 +365,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <section class="mini" aria-label="Map">
     <canvas id="mm" aria-hidden="true"></canvas>
     <div id="mmStats" aria-label="Count of lines in the room"></div>
+    <div class="wave"><span>sound within your threshold</span><canvas id="wv" aria-hidden="true"></canvas></div>
   </section>
   <!-- materials: kept in the code, not shown in this version -->
   <section class="tray" aria-label="Materials" hidden>
@@ -2042,7 +2046,7 @@ function drawStats() {
   const el = $('mmStats'); if (el && el.innerHTML !== html) el.innerHTML = html;
 }
 function drawMini() {
-  drawStats();
+  drawStats(); drawWave();
   const c = $('mm'); if (!c || !c.width) return;
   fitCanvas('mm');
   const g = c.getContext('2d'), w = c.width / DPR, h = c.height / DPR; if (w < 40) return;
@@ -2234,7 +2238,21 @@ $('sample').addEventListener('click', () => {
 });
 
 /* sound */
-let snd = null, soundOn = true, VOL = 0.6, tickOut = null, sndBus = null;
+let snd = null, soundOn = true, VOL = 0.6, tickOut = null, sndBus = null, wvAn = null, wvBuf = null;
+/* the waveform under the map: everything that reaches you inside your hearing threshold, as one dotted line */
+function drawWave() {
+  const c = $('wv'); if (!c) return;
+  fitCanvas('wv'); const g = c.getContext('2d'), w = c.width / DPR, h = c.height / DPR; if (w < 20) return;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  if (wvAn && !wvBuf) wvBuf = new Float32Array(wvAn.fftSize);
+  if (wvAn) wvAn.getFloatTimeDomainData(wvBuf);
+  const n = Math.floor(w / 3), mid = h / 2; g.fillStyle = C.ink;
+  for (let i = 0; i < n; i++) {
+    const v = wvBuf ? wvBuf[Math.floor(i / n * wvBuf.length)] : 0, y = mid - Math.max(-1, Math.min(1, v * 6)) * (mid - 3);
+    g.globalAlpha = 0.5 + 0.5 * Math.min(1, Math.abs(v) * 20); g.fillRect(i * 3, y - 0.9, 1.8, 1.8);
+  }
+  g.globalAlpha = 1;
+}
 /* the room's sound: one clear voice for what you hover or click, and a quiet bed under it.
    The bed is every line within your hearing threshold, each sounding by its distance to you, also while you walk. */
 const BED_N = 6, BED_GAIN = 1.5, BED_DUCK = 0.3, FOCUS_GAIN = 1.6;
@@ -2248,6 +2266,7 @@ function ensureSnd() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !window.WhisperSound) { soundOn = false; $('snd').textContent = 'No audio here'; return; }
     const ac = new AC(); sndBus = ac.createGain(); sndBus.gain.value = VOL; sndBus.connect(ac.destination);
+    wvAn = ac.createAnalyser(); wvAn.fftSize = 1024; wvAn.smoothingTimeConstant = 0.6; sndBus.connect(wvAn);   // the waveform under the map listens here
     snd = WhisperSound.create({ context: ac, destination: sndBus, master: FOCUS_GAIN });
     for (let i = 0; i < BED_N; i++) bed.push({ v: WhisperSound.create({ context: ac, destination: sndBus, master: 0 }), f: null });
   }
