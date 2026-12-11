@@ -296,7 +296,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <button type="button" id="hearOracle" class="vh kb">Hear the oracle</button>
   <div class="slot" id="slot" hidden><span id="slott"></span><button id="slotx" type="button" aria-label="Put it back in materials">×</button></div>
 <div id="coachDot" hidden></div><div id="coach" hidden role="status"><div class="cn" id="coachN"></div><div id="coachT"></div><div class="cb" id="coachB"></div></div>
-<div id="steps" class="near" hidden aria-live="polite"><div class="sh"><span id="stepsN">first steps · 1 of 4</span><button type="button" id="stepsX">hide</button></div><ol>
+<div id="steps" class="near" hidden aria-live="polite"><div class="sh"><span id="stepsN">first steps · 1 of 4</span></div><ol>
 <li><i>1</i><span>Type a thought.</span></li>
 <li><i>2</i><span>Hold Enter. Let go past the red line.</span></li>
 <li><i>3</i><span>Click a whisper.</span></li>
@@ -1734,7 +1734,7 @@ function fitAll() {
 
 /* first steps: four things to try, ticked off as you do them */
 let leanedEver = false, decidedEver = false, stepAt = -1, stepsOff = false;
-$('stepsX').addEventListener('click', () => { stepsOff = true; $('steps').hidden = true; focusSay(); });
+/* no hide button: the steps leave on their own once all four are done */
 function updSteps() {
   if (!entered || stepsOff || guided) return;
   const done = [userSent, asks > 0, leanedEver, decidedEver];
