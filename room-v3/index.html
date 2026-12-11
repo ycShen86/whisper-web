@@ -220,7 +220,7 @@ body.pre #hear{display:none}
 #park[hidden],#canary[hidden]{display:none}
 #again{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:8px;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px 16px;width:min(420px,calc(100% - 24px));z-index:4}
 #again[hidden],#stay[hidden],#hello[hidden]{display:none}
-#hello{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:12px 16px;width:max-content;max-width:calc(100% - 24px);z-index:5;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:tipIn .25s ease-out;font-size:14px}
+#hello{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:12px 16px;width:max-content;max-width:calc(100% - 24px);z-index:5;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:tipIn .25s ease-out,blink .5s ease-in-out .3s 3;font-size:14px}   /* it flashes three times as it arrives */
 #hello p{margin:0}
 #hello button{min-height:32px;padding:2px 12px;font-size:13px}
 #stay{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:12px;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;width:min(340px,calc(100% - 24px));z-index:5;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:tipIn .25s ease-out}
