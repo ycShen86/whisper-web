@@ -152,6 +152,7 @@ main{position:relative;min-height:0}
 .reads{font-size:14px;margin:6px 0 10px;overflow-wrap:anywhere}
 .reads em{font-style:normal;color:var(--red);font-weight:600}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--mute);margin:6px 0}
+#lsamp{margin:2px 0 8px}#lsamp[hidden]{display:none}
 .row a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:3px}
 .sq{display:inline-flex;gap:3px}
 .sq i{width:9px;height:9px;border:1px solid var(--ink);display:inline-block}
@@ -324,6 +325,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   </div>
   <aside id="lean" aria-live="polite">
     <div class="lhead"><h2 id="lt">oracle · whisper</h2><button id="lx" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="row" id="lsamp" hidden></div>
     <canvas id="lc"></canvas>
     <canvas id="la"></canvas>
     <p class="reads" id="lr"></p>
@@ -1746,10 +1748,11 @@ function fillLean() {
   if (f.nr) reads = reads.replace(esc(f.noisy[0]), '<em id="nw">' + esc(f.noisy[0]) + '</em>');
   $('lr').classList.toggle('dup', !f.img); $('lc').classList.toggle('dup', !f.img);
   $('lr').innerHTML = (f.img ? 'Image: ' : f.media === 'doc' ? 'Document: ' : f.media === 'link' ? 'Link: ' : 'Reads: ') + reads;
-  let m = '';
+  let m = ''; $('lsamp').hidden = true;
   if (f.kind === 'oracle') {
     const k = Math.round(f.st * 10);
-    m += `<div class="row"><span class="sq" id="lsq">${Array.from({ length: 10 }, (_, i) => `<i class="${i < k ? 'f' : ''}"></i>`).join('')}</span> ${k} of 10 samples${heard(f) ? '' : ' · under your hearing threshold'}</div>`;
+    // the samples sit above the words: how many of the 10 whispers said this
+    $('lsamp').innerHTML = `<span class="sq" id="lsq">${Array.from({ length: 10 }, (_, i) => `<i class="${i < k ? 'f' : ''}"></i>`).join('')}</span> ${k} of 10 samples${heard(f) ? '' : ' · under your hearing threshold'}`; $('lsamp').hidden = false;
     if (f.nr) {
       const q = encodeURIComponent(f.text);
       m += `<div class="row">The samples disagree on one word. It stays noisy, and confirming does not smooth it.</div><div class="spread">${f.noisy[1].map(([v, n]) => `<span>${esc(v)}</span><span>${'<i></i>'.repeat(n)} ${n}</span>`).join('')}</div><div class="row"><a href="https://duckduckgo.com/?q=${q}" target="_blank" rel="noopener" id="goOut">Check it outside the room</a> The room notes how long you are away.</div>`;
