@@ -509,7 +509,7 @@ function jac(a, b) { let n = 0; for (const w of a) if (b.has(w)) n++; return n /
 function cleanFrag(t) { t = String(t || '').replace(/\s+/g, ' ').replace(/^["'“”\-\s]+|["'“”\s]+$/g, '').toLowerCase(); const w = t.split(' '); return w.length > 16 ? w.slice(0, 16).join(' ') + '…' : t; }
 let liveN = 0;
 async function oneSample(q) {
-  const mine = frags.filter(f => f.kind === 'user' && f.text && !f.img).slice(-8).map(f => '- ' + f.text).join('\n') || '(nothing yet)';
+  const mine = frags.filter(f => f.kind === 'user' && f.text && !f.img && heard(f)).slice(-8).map(f => '- ' + f.text).join('\n') || '(nothing yet)';
   const req = {
     model: LIVE.model, max_tokens: 2000,
     output_config: { effort: 'low' },
@@ -1801,8 +1801,8 @@ let thTour = 0, thTip = null;
 function showHearTip() {
   thTour = 1; $('hear').classList.add('lit');
   const t = document.createElement('div'); t.className = 'tip left'; t._own = true; t.setAttribute('role', 'note');
-  t.innerHTML = 'Some whispers are <b>a little far</b> to hear clearly. Pull the <b>hearing threshold</b> up to hear more of them.<div class="tn"><span>up = hear more</span><button type="button">got it</button></div>';
-  t.querySelector('button').onclick = () => hearTipDone();
+  t.innerHTML = 'Some whispers are <b>a little far</b> to hear clearly. Pull the <b>hearing threshold</b> up to hear more of them.<div class="tn"><span>1 of 2 · up = hear more</span><button type="button">next</button></div>';
+  t.querySelector('button').onclick = () => hearTip2();
   const ln = document.createElement('div'); ln.className = 'tipline'; t._line = ln;
   document.body.appendChild(t); document.body.appendChild(ln); thTip = t; placeHearTip();
 }
@@ -1814,7 +1814,14 @@ function placeHearTip() {
   Object.assign(thTip._line.style, { left: (left + w) + 'px', top: y + 'px', width: Math.max(0, b.left - 4 - left - w) + 'px', height: '' });
 }
 function hearTipDone() { thTour = 2; $('hear').classList.remove('lit'); if (thTip) { thTip._line.remove(); thTip.remove(); thTip = null; } focusSay(); }
-function hearRaised() { if (thTour === 1) { hearTipDone(); setAsst('wider now: fainter, farther whispers reach you.'); } }
+function hearTip2() {
+  if (!thTip || thTip._step2) return; thTip._step2 = true;
+  thTip.innerHTML = 'Only whispers <b>inside your hearing threshold</b> are heard by the oracle. What you can’t hear, it can’t hear either.<div class="tn"><span>2 of 2</span><button type="button">got it</button></div>';
+  thTip.querySelector('button').onclick = () => hearTipDone();
+  thTip.style.animation = 'none'; void thTip.offsetWidth; thTip.style.animation = '';
+  placeHearTip();
+}
+function hearRaised() { if (thTour === 1 && thTip && !thTip._step2) { hearTip2(); setAsst('wider now: fainter, farther whispers reach you, and the oracle.'); } }
 $('lx').addEventListener('click', closeLean);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLean(); closeGoOut(); } });
 
