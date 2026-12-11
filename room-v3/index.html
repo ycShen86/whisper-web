@@ -213,9 +213,17 @@ main{position:relative;min-height:0}
 #canary:not(.parked) .cn,#canary:not(.parked) .follow{display:none}
 /* hearing threshold: a vertical slider in the room's top right. Up hears more (a wider circle), down hears less */
 #hear{position:absolute;right:14px;top:14px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--mute);background:var(--bg);border:1px solid var(--dot);border-radius:999px;padding:10px 6px}
-#hear .hs{width:22px;height:150px;position:relative}
-#hear input{position:absolute;left:50%;top:50%;width:150px;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
-#hear #thv{color:var(--ink);font-size:12px}
+#hear{padding:12px 8px 14px;gap:8px}
+#hear .hl{font-size:10px;line-height:1.2;text-align:center;letter-spacing:.02em}
+#hear #th{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#hear #thv{display:none}
+/* the slider itself: a dot at the bottom, bars that widen, then sound waves at the top. Lit from the bottom up to where you are: higher hears more */
+#thw{display:block;width:44px;height:176px;cursor:ns-resize;touch-action:none;border-radius:20px;outline:none}
+#thw:focus-visible{box-shadow:0 0 0 2px var(--red)}
+#thw .e{fill:var(--dot);stroke:var(--dot);transition:fill .15s,stroke .15s}
+#thw .e.on{fill:var(--ink);stroke:var(--ink)}
+#thw path.e{fill:none;stroke-width:5;stroke-linecap:butt}
+#hear.lit{animation:blink 1s ease-in-out infinite}
 body.pre #hear{display:none}
 #park{position:absolute;left:12px;top:12px;min-height:32px;padding:2px 12px;font-size:12px;border-style:dashed;border-color:var(--red);color:var(--red)}
 #park[hidden],#canary[hidden]{display:none}
@@ -287,7 +295,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
 </div>
 <div class="stage">
 <main id="space">
-  <div id="hear" role="group" aria-label="Hearing threshold"><span class="hl">hear more</span><div class="hs"><input type="range" id="th" min="0" max="8" step="1" value="3" aria-label="Hearing threshold: up to hear more, down to hear less"></div><span class="hl">less</span><span id="thv">3/10</span></div>
+  <div id="hear" role="group" aria-label="Hearing threshold"><span class="hl">hearing<br>threshold</span><svg id="thw" viewBox="0 0 44 176" tabindex="0" role="slider" aria-label="Hearing threshold: up to hear more, down to hear less" aria-valuemin="0" aria-valuemax="8"></svg><input type="range" id="th" min="0" max="8" step="1" value="3" tabindex="-1" aria-hidden="true"><span id="thv">3/10</span></div>
   <p id="paused" hidden>Paused while you talk to the assistant.</p>
   <canvas id="room" tabindex="0" aria-label="The thinking space. Drag or use the arrow keys to walk. You only see and hear what is near you."></canvas>
   <div class="views" id="views" hidden>
@@ -1758,7 +1766,49 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 const keys = new Set();
 cv.addEventListener('focus', focusSay);
-$('th').addEventListener('input', e => { threshold = +e.target.value / 10; $('thv').textContent = e.target.value + '/10'; if (selected) fillLean(); });
+$('th').addEventListener('input', e => { threshold = +e.target.value / 10; $('thv').textContent = e.target.value + '/10'; paintHear(); if (selected) fillLean(); });
+/* the hearing slider: nine marks from the bottom (a dot) to the top (wide sound waves). Level 8 at the top hears the most
+   (threshold 0); level 0 at the bottom hears the least. Marks up to your level are lit. */
+const thw = $('thw'), TH_N = 9, TH_Y = i => 160 - i * 18;
+(function buildHear() {
+  const NS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < TH_N; i++) {
+    const y = TH_Y(i); let el;
+    if (i === 0) { el = document.createElementNS(NS, 'circle'); el.setAttribute('cx', 22); el.setAttribute('cy', y); el.setAttribute('r', 5); }
+    else if (i <= 4) { const w = 8 + i * 5; el = document.createElementNS(NS, 'rect'); el.setAttribute('x', 22 - w / 2); el.setAttribute('y', y - 3); el.setAttribute('width', w); el.setAttribute('height', 6); }
+    else { const w = 26 + (i - 5) * 4, c = 2 + (i - 5) * 2.2; el = document.createElementNS(NS, 'path'); el.setAttribute('d', `M${22 - w / 2},${y + c / 2} Q22,${y - c * 1.5} ${22 + w / 2},${y + c / 2}`); }
+    el.setAttribute('class', 'e'); thw.appendChild(el);
+  }
+})();
+function hearLevel() { return 8 - +$('th').value; }
+function setHearLevel(L) { L = Math.max(0, Math.min(8, Math.round(L))); if (L === hearLevel()) return; const up = L > hearLevel(); $('th').value = 8 - L; $('th').dispatchEvent(new Event('input')); if (snd && soundOn) snd.tick(up); if (up) hearRaised(); }
+function paintHear() { const L = hearLevel(); thw.querySelectorAll('.e').forEach((e, i) => e.classList.toggle('on', i <= L)); thw.setAttribute('aria-valuenow', L); thw.setAttribute('aria-valuetext', 'hearing ' + L + ' of 8'); }
+const hearFromY = y => { const r = thw.getBoundingClientRect(), v = (y - r.top) / r.height * 176; setHearLevel((160 - v) / 18); };
+thw.addEventListener('pointerdown', e => { thw.setPointerCapture(e.pointerId); hearFromY(e.clientY); });
+thw.addEventListener('pointermove', e => { if (thw.hasPointerCapture(e.pointerId)) hearFromY(e.clientY); });
+thw.addEventListener('pointerup', () => focusSay());
+thw.addEventListener('wheel', e => { e.preventDefault(); const n = wheelSteps(e); if (n) setHearLevel(hearLevel() + n); }, { passive: false });
+thw.addEventListener('keydown', e => { const d = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); setHearLevel(hearLevel() + d); } });
+paintHear();
+/* before "click a whisper", once: a whisper is a little far, so show where to hear more */
+let thTour = 0, thTip = null;
+function showHearTip() {
+  thTour = 1; $('hear').classList.add('lit');
+  const t = document.createElement('div'); t.className = 'tip left'; t._own = true; t.setAttribute('role', 'note');
+  t.innerHTML = 'Some whispers are <b>a little far</b> to hear clearly. Pull the <b>hearing threshold</b> up to hear more of them.<div class="tn"><span>up = hear more</span><button type="button">got it</button></div>';
+  t.querySelector('button').onclick = () => hearTipDone();
+  const ln = document.createElement('div'); ln.className = 'tipline'; t._line = ln;
+  document.body.appendChild(t); document.body.appendChild(ln); thTip = t; placeHearTip();
+}
+function placeHearTip() {
+  if (!thTip) return;
+  const b = thw.getBoundingClientRect(), w = thTip.offsetWidth, h = thTip.offsetHeight, y = b.top + b.height * 0.25;
+  const left = b.left - 30 - w;
+  const top = Math.max(8, y - h / 2); Object.assign(thTip.style, { left: left + 'px', top: top + 'px' }); thTip.style.setProperty('--ay', (y - top) + 'px');
+  Object.assign(thTip._line.style, { left: (left + w) + 'px', top: y + 'px', width: Math.max(0, b.left - 4 - left - w) + 'px', height: '' });
+}
+function hearTipDone() { thTour = 2; $('hear').classList.remove('lit'); if (thTip) { thTip._line.remove(); thTip.remove(); thTip = null; } focusSay(); }
+function hearRaised() { if (thTour === 1) { hearTipDone(); setAsst('wider now: fainter, farther whispers reach you.'); } }
 $('lx').addEventListener('click', closeLean);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLean(); closeGoOut(); } });
 
@@ -1796,7 +1846,8 @@ function updSteps() {
   const done = [userSent, asks > 0, leanedEver, decidedEver];
   let k = done.indexOf(false); if (k < 0) k = 4;
   const el = $('steps');
-  el.style.visibility = stayShown && !stayPeek ? 'hidden' : '';
+  if (k === 2 && !thTour && !pending.length && mode === 'local' && frags.some(f => f.kind === 'oracle' && !f.hidden && !f.fading)) showHearTip();
+  el.style.visibility = (stayShown && !stayPeek) || thTour === 1 ? 'hidden' : '';
   if (!el.hidden && el.classList.contains('near')) {   // beside where you stand; for "click a whisper", beside the whisper
     let ys = toScreen(you.x, you.y), dx = 26, dy = 22;
     if (k === 2 && mode === 'local') {
@@ -1977,7 +2028,7 @@ function placeTip(t) {
     Object.assign(t._line.style, { left: (b.left + b.width / 2) + 'px', top: (b.bottom + 2) + 'px', height: '6px', width: '' }); t._line.className = 'tipline v';
   }
 }
-function placeTips() { document.querySelectorAll('.tip').forEach(t => { if (t._btn && t._btn.isConnected && $('lean').classList.contains('on')) placeTip(t); else { if (t._line) t._line.remove(); t.remove(); } }); }
+function placeTips() { placeHearTip(); document.querySelectorAll('.tip').forEach(t => { if (t._own) return; if (t._btn && t._btn.isConnected && $('lean').classList.contains('on')) placeTip(t); else { if (t._line) t._line.remove(); t.remove(); } }); }
 /* the small map: a plain top view of where things are around you. Round dots are your lines, squares the oracle's,
    bright ones you can hear from here, dim ones you cannot. The dashed circle is how far you hear. The arrow is the way you last walked. */
 let statsT = 0;
