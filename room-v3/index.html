@@ -133,7 +133,8 @@ main{position:relative;min-height:0}
 #lean.on{display:block}
 #lean h2{font-size:15px;margin:0;font-weight:600}
 .lhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.lhead button{min-height:36px;padding:4px 12px}
+.lhead button{width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:var(--dot);display:grid;place-items:center;flex:none}
+.lhead button:hover{background:var(--mute);color:var(--bg)}
 #lc{width:100%;height:110px;display:block;margin-top:8px}
 #la{width:100%;height:44px;display:block}
 .reads{font-size:14px;margin:6px 0 10px;overflow-wrap:anywhere}
@@ -147,12 +148,15 @@ main{position:relative;min-height:0}
 .spread i{display:inline-block;width:9px;height:9px;background:var(--red);margin-right:3px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 /* your volume on a line: a wedge of bars between a soft and a loud speaker. Drag, click or use the arrow keys. */
-.lvl{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ink);border-radius:999px;padding:0 6px;min-height:40px}
-.lvl button{border:0;background:none;min-height:36px;padding:4px 6px;border-radius:999px}
+.acts.vrow{align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+.acts button.reg{min-height:44px;padding:8px 18px;white-space:nowrap}
+.acts button.reg.whisper{border-style:dotted;border-width:2px;padding:7px 17px}   /* whisper: an unsure line, so a dashed edge; say it: solid */
+.lvl{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.lvl button{border:0;background:none;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
 .lvl button:hover{background:var(--panel)}
-.lvl .wedge{display:inline-flex;align-items:flex-end;gap:3px;height:24px;padding:2px 4px;cursor:ew-resize;touch-action:none;border-radius:4px}
-.lvl .wedge i{width:7px;border:1px solid var(--ink);display:block;box-sizing:border-box}
-.lvl .wedge i.f{background:var(--ink)}
+.lvl .wedge{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 2px;cursor:ew-resize;touch-action:none;border-radius:4px}
+.lvl .wedge i{width:8px;border:1px solid var(--mute);border-radius:1px;display:block;box-sizing:border-box}
+.lvl .wedge i.f{background:var(--ink);border-color:var(--ink)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 #canary{position:absolute;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);pointer-events:none;white-space:nowrap;z-index:3}
 #canary i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;flex:none}
@@ -276,7 +280,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
     </div>
   </div>
   <aside id="lean" aria-live="polite">
-    <div class="lhead"><h2 id="lt">oracle · whisper</h2><button id="lx" type="button">close</button></div>
+    <div class="lhead"><h2 id="lt">oracle · whisper</h2><button id="lx" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <canvas id="lc"></canvas>
     <canvas id="la"></canvas>
     <p class="reads" id="lr"></p>
@@ -734,9 +738,12 @@ function drawRegions(t, fa) {
     drawElements(g, q.x + Math.sin(t * 2.6) * tg * 1.5, q.y, R, sh, a);
     if (near) {
       g.globalAlpha = a; g.font = '12px "IBM Plex Sans", sans-serif'; g.textAlign = 'center'; g.fillStyle = p.lost ? C.red : C.mute;
-      const lab = sh.state + (p.lost ? ' · canary lost' : ''), lw = g.measureText(lab).width;
-      g.fillStyle = C.bg; g.globalAlpha = a * 0.85; g.fillRect(q.x - lw / 2 - 4, q.y + R + 3, lw + 8, 16);
-      g.globalAlpha = a; g.fillStyle = p.lost ? C.red : C.mute; g.fillText(lab, q.x, q.y + R + 15);
+      // an empty region says nothing: no 'nobody yet'
+      const lab = [sh.state === 'nobody yet' ? '' : sh.state, p.lost ? 'canary lost' : ''].filter(Boolean).join(' · '), lw = g.measureText(lab).width;
+      if (lab) {
+        g.fillStyle = C.bg; g.globalAlpha = a * 0.85; g.fillRect(q.x - lw / 2 - 4, q.y + R + 3, lw + 8, 16);
+        g.globalAlpha = a; g.fillStyle = p.lost ? C.red : C.mute; g.fillText(lab, q.x, q.y + R + 15);
+      }
     }
   }
   g.globalAlpha = 1;
@@ -1696,7 +1703,7 @@ function fillLean() {
   if (f._reg && f._reg._s && f.kind !== 'topic') m += `<div class="row">In the region of “${esc(f._reg.q)}”: ${esc(f._reg._s.state)}, ${Math.round(f._reg._s.share * 100)}% yours.</div>`;
   $('lm').innerHTML = m;
   const go = $('goOut'); if (go) go.addEventListener('click', () => startAway(f.url ? hostOf(f.url) : 'a web search'));
-  const B = $('lb'); B.innerHTML = '';
+  const B = $('lb'); B.innerHTML = ''; B.classList.remove('vrow');
   const btn = (txt, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.disabled = !!dis; b.onclick = fn; B.appendChild(b); };
   if (f.kind === 'oracle' && f.img) {
     btn('Go out to ' + f.src, () => openGoOut(f));
@@ -1706,7 +1713,11 @@ function fillLean() {
     btn('Make it mine', () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); decidedEver = true; fillLean(); }, f.reg !== 'full');
     btn('Let it fade', () => { f.fading = now(); gest.fade(); decidedEver = true; closeLean(); });
   } else if ((f.kind === 'user' && !f.img) || f.adoptT) {
-    if (f.kind === 'user' && !f.media) btn(f.reg === 'whisper' ? 'Say it' : 'Whisper it', () => { if (f.reg === 'whisper') { f.reg = 'full'; gest.confirm(); decidedEver = true; } else { f.reg = 'whisper'; gest.drop(true); } fillLean(); });
+    B.classList.add('vrow');
+    if (f.kind === 'user' && !f.media) {
+      btn(f.reg === 'whisper' ? 'Say it' : 'Whisper it', () => { if (f.reg === 'whisper') { f.reg = 'full'; gest.confirm(); decidedEver = true; } else { f.reg = 'whisper'; gest.drop(true); } fillLean(); });
+      B.lastChild.className = 'reg' + (f.reg === 'whisper' ? '' : ' whisper');   // the button shows what it turns the line into
+    }
     B.appendChild(volWedge(f));
   }
   $('ln').textContent = f.adoptT ? 'Hover it in the room to see the oracle’s squares over your version. The italic stays as a trace of where it came from.' : f.kind === 'oracle' && f.reg !== 'full' ? 'Not accepted yet. Walk on without it and it dissolves into grain.' : '';
@@ -1720,7 +1731,7 @@ function volWedge(f) {
   const hi = document.createElement('button'); hi.type = 'button'; hi.innerHTML = SPK_HI; hi.title = 'Louder'; hi.setAttribute('aria-label', 'Louder');
   const wd = document.createElement('span'); wd.className = 'wedge'; wd.tabIndex = 0; wd.setAttribute('role', 'slider');
   wd.setAttribute('aria-label', 'Your volume'); wd.setAttribute('aria-valuemin', '5'); wd.setAttribute('aria-valuemax', '100');
-  const bars = Array.from({ length: 10 }, (_, i) => { const b = document.createElement('i'); b.style.height = (6 + i * 2) + 'px'; wd.appendChild(b); return b; });
+  const bars = Array.from({ length: 10 }, (_, i) => { const b = document.createElement('i'); b.style.height = Math.round(6 + i * 3.1) + 'px'; wd.appendChild(b); return b; });
   const paint = () => {
     const k = Math.round(f.vol * 10);
     bars.forEach((b, i) => b.classList.toggle('f', i < k));
