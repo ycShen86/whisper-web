@@ -171,6 +171,7 @@ main{position:relative;min-height:0}
 .tipline::after{content:"";position:absolute;right:-4px;top:-4.75px;width:8px;height:8px;border-radius:50%;background:var(--red)}
 .tipline.v{width:0;height:auto;border-top:0;border-left:1.5px solid var(--red)}
 .tipline.v::after{right:auto;top:auto;left:-4.75px;bottom:-4px}
+.tipline.v.up::after{top:-4px;bottom:auto}
 .tip.below::before{top:-7px;left:var(--ax,28px);border-right:0;border-bottom:0;transform:translateX(-50%) rotate(45deg)}
 .tip b{font-weight:600}
 .tip .tn{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;color:var(--mute);font-size:12px}
@@ -1765,7 +1766,9 @@ function fillLean() {
     }
     B.appendChild(volWedge(f));
   }
-  $('ln').textContent = f.adoptT ? 'Hover it in the room to see the oracle’s squares over your version. The italic stays as a trace of where it came from.' : '';
+  $('ln').textContent = '';
+  // the first line you make yours: a hint floats under it in the room, pointing at the line itself
+  if (f.adoptT && !tour.mine) tipFor(fragAnchor(f), 'Hover this line in the room to see the oracle’s squares over your version.', 'Got it', () => { tour.mine = 1; fillLean(); });
 }
 /* your volume as a wedge: ten bars rising from a soft speaker to a loud one */
 const SPK_LO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M5.5 9.5h3l4-3.5v12l-4-3.5h-3z"/><path d="M16 10.5a2.2 2.2 0 0 1 0 3"/></svg>';
@@ -1797,7 +1800,12 @@ function volWedge(f) {
   return box;
 }
 /* first-time hints for the oracle's decisions, once per visit */
-const tour = { confirm: 0, choice: 0 };
+const tour = { confirm: 0, choice: 0, mine: 0 };
+/* a stand-in for a button: the box of a line on the room canvas, so a hint can point at it */
+function fragAnchor(f) {
+  return { _f: f, classList: { add() {} }, get isConnected() { return frags.includes(f) && !f.hidden; },
+    getBoundingClientRect() { const r = cv.getBoundingClientRect(), b = boxOf(f), l = r.left + f.sx - b.w / 2, t = r.top + f.sy - b.h / 2; return { left: l, top: t, right: l + b.w, bottom: t + b.h, width: b.w, height: b.h }; } };
+}
 function tipFor(btnEl, html, next, onNext, count) {
   const t = document.createElement('div'); t.className = 'tip'; t.setAttribute('role', 'note');
   t.innerHTML = html + (next ? `<div class="tn"><span>${count || ''}</span><button type="button">${next}</button></div>` : '');
@@ -1809,6 +1817,15 @@ function tipFor(btnEl, html, next, onNext, count) {
 }
 /* the hint floats above the interface, outside the panel: to the left of the button, or below it if there is no room */
 function placeTip(t) {
+  if (t._btn._f) {   // pointing at a line in the room: float under it, arrow up at its middle
+    if (hovered === t._btn._f) { tour.mine = 1; t._line.remove(); t.remove(); return; }   // they did it: the hint has done its job
+    const b = t._btn.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, mid = b.left + b.width / 2;
+    const left = Math.max(8, Math.min(innerWidth - w - 8, mid - w / 2)), top = Math.min(innerHeight - h - 8, b.bottom + 22);
+    t.className = 'tip below'; t.style.left = left + 'px'; t.style.top = top + 'px';
+    t.style.setProperty('--ax', Math.max(16, Math.min(w - 16, mid - left)) + 'px');
+    Object.assign(t._line.style, { left: mid + 'px', top: (b.bottom + 4) + 'px', height: Math.max(0, top - 7 - b.bottom - 4) + 'px', width: '' }); t._line.className = 'tipline v up';
+    return;
+  }
   if (t._pair) {   // under both buttons, centred on the pair, arrow up at the middle
     const a = t._pair[0].getBoundingClientRect(), z = t._pair[1].getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
     const mid = (a.right + z.left) / 2   /* the middle of the gap between the two buttons */, left = Math.max(8, Math.min(innerWidth - w - 8, mid - w / 2));
