@@ -98,7 +98,11 @@ main{position:relative;min-height:0}
 .guided-cta{width:100%;border-color:var(--red);color:var(--red)}
 #steps{position:absolute;left:16px;bottom:14px;z-index:3;width:max-content;max-width:min(320px,calc(100% - 200px));background:var(--bg);border:1px solid var(--dot);border-radius:10px;padding:10px 14px 12px;font-size:13px;line-height:1.4}
 #steps[hidden]{display:none}
-#steps .sh{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:12px;margin-bottom:6px}
+/* the first round: the steps float beside you, one at a time */
+#steps.near{bottom:auto;border-color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:260px}
+#steps.near li:not(.now){display:none}
+#steps.near li.now{font-size:14px}
+#steps .sh{display:flex;gap:12px;justify-content:space-between;align-items:center;color:var(--mute);font-size:12px;margin-bottom:6px}
 #steps .sh button{min-height:24px;padding:0 8px;font-size:12px;border-color:var(--dot);color:var(--mute)}
 #steps ol{margin:0;padding:0;list-style:none;display:grid;gap:5px}
 #steps li{display:grid;grid-template-columns:18px 1fr;gap:6px;color:var(--mute)}
@@ -286,7 +290,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <button type="button" id="hearOracle" class="vh kb">Hear the oracle</button>
   <div class="slot" id="slot" hidden><span id="slott"></span><button id="slotx" type="button" aria-label="Put it back in materials">×</button></div>
 <div id="coachDot" hidden></div><div id="coach" hidden role="status"><div class="cn" id="coachN"></div><div id="coachT"></div><div class="cb" id="coachB"></div></div>
-<div id="steps" hidden aria-live="polite"><div class="sh"><span id="stepsN">first steps · 1 of 4</span><button type="button" id="stepsX">hide</button></div><ol>
+<div id="steps" class="near" hidden aria-live="polite"><div class="sh"><span id="stepsN">first steps · 1 of 4</span><button type="button" id="stepsX">hide</button></div><ol>
 <li><i>1</i><span>Type a thought.</span></li>
 <li><i>2</i><span>Hold Enter. Let go past the red line.</span></li>
 <li><i>3</i><span>Click a whisper.</span></li>
@@ -1729,10 +1733,16 @@ function updSteps() {
   if (!entered || stepsOff || guided) return;
   const done = [userSent, asks > 0, leanedEver, decidedEver];
   let k = done.indexOf(false); if (k < 0) k = 4;
+  const el = $('steps');
+  if (!el.hidden && el.classList.contains('near')) {   // beside where you stand, just below and to the right of you
+    const ys = toScreen(you.x, you.y), w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.max(8, Math.min(Wd - w - 8, ys.x + 26)) + 'px';
+    el.style.top = Math.max(8, Math.min(Ht - h - 8, ys.y + 22)) + 'px';
+  }
   if (k === stepAt) return; stepAt = k;
   document.querySelectorAll('#steps li').forEach((li, i) => { li.className = done[i] ? 'done' : i === k ? 'now' : ''; li.querySelector('i').textContent = done[i] ? '✓' : String(i + 1); });
   $('stepsN').textContent = k >= 4 ? 'all done' : 'first steps · ' + (k + 1) + ' of 4';
-  if (k >= 4) setTimeout(() => { $('steps').hidden = true; }, 2500);
+  if (k >= 4) setTimeout(() => { $('steps').hidden = true; $('steps').classList.remove('near'); }, 2500);
 }
 /* lean in */
 function openLean(f) { selected = f; if (f.kind === 'oracle') leanedEver = true; $('lean').classList.add('on'); fillLean(); fitCanvas('lc'); fitCanvas('la'); }
