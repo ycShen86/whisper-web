@@ -343,15 +343,15 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
     <p id="gotext"></p>
     <div class="erow"><a id="golink" href="#" target="_blank" rel="noopener">Go out</a><button type="button" id="gostay">Stay in the room</button><button type="button" class="link" id="golean">lean in instead</button></div>
   </div>
-  <div id="hello" hidden role="status"><p><b>10 minutes</b> by default. Then the room asks: stay, or leave.</p><button type="button" id="helloOk">Got it</button></div>
+  <div id="hello" hidden role="status"><p><b>5 minutes</b> a round. Then the room asks: stay, or leave.</p><button type="button" id="helloOk">Got it</button></div>
   <div id="stay" hidden role="dialog" aria-labelledby="stayH">
-    <p id="stayH"><b>10 minutes in the room.</b> Stay, or leave?</p>
+    <p id="stayH"><b>5 minutes in the room.</b> Stay, or leave?</p>
     <div class="erow"><button type="button" class="red" id="stayGo">Stay</button><button type="button" id="stayLeave">Leave</button><button type="button" class="link" id="stayPeek">look at the room</button></div>
     <p class="peek">Nothing new can start until you choose.</p>
   </div>
   <div id="again" hidden>
     <p><b>You left.</b> The whispers went quiet. Your words, your walk and what you confirmed stay in the room.</p>
-    <div class="len" role="radiogroup" aria-label="Next round length" hidden>Next round: <label><input type="radio" name="len2" value="5"> 5 min</label><label><input type="radio" name="len2" value="10" checked> 10 min</label><label><input type="radio" name="len2" value="20"> 20 min</label></div>
+    <div class="len" role="radiogroup" aria-label="Next round length" hidden>Next round: <label><input type="radio" name="len2" value="5" checked> 5 min</label><label><input type="radio" name="len2" value="10"> 10 min</label><label><input type="radio" name="len2" value="20"> 20 min</label></div>
     <div class="erow"><button type="button" class="red" id="againGo">Go back in</button><button type="button" class="link" id="againStay">stay with the share of voice</button></div>
   </div>
   <div id="entry">
@@ -363,7 +363,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
         <div id="roll" aria-hidden="true"><div id="rollCol"></div></div>
         <button type="button" id="shuffle" aria-label="pick a random topic" title="pick a random topic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>
       </div>
-      <div class="len" role="radiogroup" aria-label="Session length" hidden>How long: <label><input type="radio" name="len" value="5"> 5 min</label><label><input type="radio" name="len" value="10" checked> 10 min</label><label><input type="radio" name="len" value="20"> 20 min</label></div>
+      <div class="len" role="radiogroup" aria-label="Session length" hidden>How long: <label><input type="radio" name="len" value="5" checked> 5 min</label><label><input type="radio" name="len" value="10"> 10 min</label><label><input type="radio" name="len" value="20"> 20 min</label></div>
       <button type="button" class="guided-cta" id="guided" hidden>New here? Take a guided first round</button>
     <div class="erow"><button type="button" id="enter" class="red">Enter the room</button><button type="button" class="link" id="sample">or open a sample room, mid-session</button></div>
     </div>
@@ -424,8 +424,9 @@ const now = () => (pausedAt != null ? pausedAt : real()) - pausedTotal;
    and the global view reads either as the map of the walk or as every region placed on the overlap index. */
 /* Yanchen Shen's mapping: the user's words are italic (they read as handwriting); every AI voice is regular. */
 const styleOf = f => f.kind === 'oracle' || f.kind === 'creature' ? 'regular' : 'italic';
-let T0 = null, SESSION = Infinity, entered = false, timeUp = false;   // no hard limit: the clock counts up, and every 10 minutes the room asks: stay or leave?
-let awaiting = 0, nextAsk = 600, stayShown = false, stayPeek = false;
+let T0 = null, SESSION = Infinity, entered = false, timeUp = false;   // no hard limit: the clock counts up, and every 5 minutes (ROUND) the room asks: stay or leave?
+const ROUND = 300;
+let awaiting = 0, nextAsk = ROUND, stayShown = false, stayPeek = false;
 let sendCount = 0, asks = 0, userSent = false, walked = 0;
 
 /* colours */
@@ -2468,14 +2469,14 @@ $('cform').addEventListener('submit', e => {
 });
 
 /* after the time is up: set another round in the same room */
-$('againGo').addEventListener('click', () => {   // go back in after leaving: the clock keeps counting, the next ask is 10 minutes on
-  timeUp = false; $('again').hidden = true; emb = null; cv.style.cursor = ''; nextAsk = Math.ceil((now() - T0 + 1) / 600) * 600;
+$('againGo').addEventListener('click', () => {   // go back in after leaving: the clock keeps counting, the next ask is a round on
+  timeUp = false; $('again').hidden = true; emb = null; cv.style.cursor = ''; nextAsk = Math.ceil((now() - T0 + 1) / ROUND) * ROUND;
   waves.push({ x: you.x, y: you.y, t0: now() });
   setMode('local'); updateWhole(); lastClock = 0;
   setAsst('back in. the room kept your words and walk.');
 });
 $('stayPeek').addEventListener('click', () => { stayPeek = !stayPeek; $('stayPeek').textContent = stayPeek ? 'show the chart' : 'look at the room'; });
-$('stayGo').addEventListener('click', () => { $('stay').hidden = true; stayShown = false; say.disabled = false; nextAsk += 600; setAsst('staying. the room will ask again in 10 minutes.'); focusSay(); });
+$('stayGo').addEventListener('click', () => { $('stay').hidden = true; stayShown = false; say.disabled = false; nextAsk += ROUND; setAsst('staying. the room will ask again in 5 minutes.'); focusSay(); });
 $('stayLeave').addEventListener('click', () => { $('stay').hidden = true; stayShown = false; say.disabled = false; leaveRoom(); });
 $('againStay').addEventListener('click', () => { $('again').hidden = true; });
 
@@ -2548,7 +2549,7 @@ const gest = (() => {
 /* clock and the end of the session */
 function tickClock(t) {
   if (!entered) return;
-  if (!isFinite(SESSION)) {   // counts up; at every 10 minutes, once you are not typing or waiting for the oracle, ask: stay or leave?
+  if (!isFinite(SESSION)) {   // counts up; at every round (5 minutes), once you are not typing or waiting for the oracle, ask: stay or leave?
     const el = Math.max(0, t - T0), m = Math.floor(el / 60), s = Math.floor(el % 60);
     $('clock').textContent = m + ':' + String(s).padStart(2, '0'); $('clockL').textContent = 'in the room';
     const busy = carry || $('say').value.trim() || awaiting > 0 || pending.length;
