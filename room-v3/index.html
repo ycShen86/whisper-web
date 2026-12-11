@@ -225,7 +225,7 @@ main{position:relative;min-height:0}
 #thw:focus-visible{box-shadow:0 0 0 2px var(--red)}
 #thw .e{fill:var(--dot);stroke:var(--dot);transition:fill .15s,stroke .15s}
 #thw .e.on{fill:var(--ink);stroke:var(--ink)}
-#thw path.e{fill:none;stroke-width:5;stroke-linecap:butt}
+#thw path.e{fill:none;stroke-width:6;stroke-linecap:butt}
 #hear.lit{animation:blink 1s ease-in-out infinite}
 body.pre #hear{display:none}
 #park{position:absolute;left:12px;top:12px;min-height:32px;padding:2px 12px;font-size:12px;border-style:dashed;border-color:var(--red);color:var(--red)}
@@ -1779,8 +1779,10 @@ const thw = $('thw'), TH_N = 9, TH_Y = i => 160 - i * 18;
   for (let i = 0; i < TH_N; i++) {
     const y = TH_Y(i); let el;
     if (i === 0) { el = document.createElementNS(NS, 'circle'); el.setAttribute('cx', 22); el.setAttribute('cy', y); el.setAttribute('r', 5); }
-    else if (i <= 4) { const w = 8 + i * 5; el = document.createElementNS(NS, 'rect'); el.setAttribute('x', 22 - w / 2); el.setAttribute('y', y - 3); el.setAttribute('width', w); el.setAttribute('height', 6); }
-    else { const w = 26 + (i - 5) * 4, c = 2 + (i - 5) * 2.2; el = document.createElementNS(NS, 'path'); el.setAttribute('d', `M${22 - w / 2},${y + c / 2} Q22,${y - c * 1.5} ${22 + w / 2},${y + c / 2}`); }
+    else {   // one family of strokes: each a little wider and a little more curved than the one below, flat bars easing into waves
+      const w = 12 + (i - 1) * 4, c = Math.pow(Math.max(0, i - 1.5), 1.6) * 0.55;
+      el = document.createElementNS(NS, 'path'); el.setAttribute('d', `M${22 - w / 2},${y + c / 2} Q22,${y - c * 1.5} ${22 + w / 2},${y + c / 2}`);
+    }
     el.setAttribute('class', 'e'); thw.appendChild(el);
   }
 })();
