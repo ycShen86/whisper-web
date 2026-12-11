@@ -1693,9 +1693,24 @@ cv.addEventListener('click', e => { if (suppressClick) { suppressClick = false; 
 function onClick(e) { const r = cv.getBoundingClientRect();
   if (mode === 'share') { const p = regionHit(e.clientX - r.left, e.clientY - r.top); if (p) { walked += Math.hypot(p.x - you.x, p.y + 2 - you.y); you.x = p.x; you.y = p.y + 2; setMode('local'); setAsst('back at “' + p.q + '”. ' + p._s.state + '.'); } return; }
   const f = hit(e.clientX - r.left, e.clientY - r.top); if (f && f.kind === 'oracle' && f.url) openGoOut(f); else if (f) { closeGoOut(); openLean(f); } else { closeLean(); closeGoOut(); } }
+/* a trackpad swipe as volume: follow the dominant axis (right or up is louder), add the distance up and step every
+   ~30px, and ignore the tiny opposite twitches a trackpad sends at the end of a swipe, so a swipe never bounces back */
+let wheelAcc = 0, wheelDir = 0, wheelT = 0;
+function wheelSteps(e) {
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dx = e.deltaX * k, dy = e.deltaY * k;
+  const d = Math.abs(dx) > Math.abs(dy) ? dx : -dy, t = performance.now();
+  if (Math.abs(d) < 0.5) return 0;
+  const dir = Math.sign(d);
+  if (dir !== wheelDir) {
+    if (t - wheelT < 250 && Math.abs(d) < 12) { wheelT = t; return 0; }   // a twitch against the swipe: not a change of mind
+    wheelDir = dir; wheelAcc = 0;
+  }
+  wheelT = t; wheelAcc += Math.abs(d);
+  const n = Math.floor(wheelAcc / 30); wheelAcc -= n * 30; return n * dir;
+}
 cv.addEventListener('wheel', e => {
   e.preventDefault();
-  if (hovered && hovered.kind === 'user' && !hovered.img) { const up = e.deltaY < 0; hovered.vol = Math.max(0.05, Math.min(1, hovered.vol + (up ? 0.05 : -0.05))); if (selected === hovered) fillLean(); return; }
+  if (hovered && hovered.kind === 'user' && !hovered.img) { const n = wheelSteps(e); if (n) { hovered.vol = Math.max(0.05, Math.min(1, Math.round((hovered.vol + n * 0.05) * 20) / 20)); if (selected === hovered) fillLean(); } return; }
   if (mode === 'share') return;
   const lim = mode === 'local' ? [0.8, 1.9] : [0.12, 1.9];
   zTarget = Math.max(lim[0], Math.min(lim[1], zTarget * Math.exp(-e.deltaY * 0.0012))); if (mode === 'map') camFree = true;
@@ -1857,6 +1872,7 @@ function volWedge(f) {
     else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); setV(e.key === 'Home' ? 0.05 : 1); }
   });
   lo.onclick = () => setV(f.vol - 0.1); hi.onclick = () => setV(f.vol + 0.1);
+  wd.addEventListener('wheel', e => { e.preventDefault(); const n = wheelSteps(e); if (n) setV(f.vol + n * 0.05); }, { passive: false });
   box.append(lo, wd, hi); paint();
   return box;
 }
