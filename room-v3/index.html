@@ -176,6 +176,9 @@ main{position:relative;min-height:0}
 .tip .tn{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;color:var(--mute);font-size:12px}
 .tip .tn button{min-height:32px;padding:2px 14px;font-size:13px}
 .acts button.tour{animation:tipIn .3s ease-out}
+.acts button.blink{animation:blink 1.1s ease-in-out infinite}
+@keyframes blink{0%,100%{border-color:var(--ink);box-shadow:none}50%{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 30%,transparent)}}
+.tip.pair{width:auto;max-width:300px}
 .acts button.lit{box-shadow:0 0 0 3px var(--panel),0 0 0 4px var(--red)}
 @keyframes tipIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 #canary{position:absolute;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);pointer-events:none;white-space:nowrap;z-index:3}
@@ -1749,7 +1752,10 @@ function fillLean() {
       const bFade = step >= 1 ? B.lastChild : null;
       if (step === 0) { bMine.disabled = false; bMine.onclick = null; bMine.classList.add('tour', 'lit'); tipFor(bMine, '<b>Make it mine</b>: the line leaves the oracle and becomes your own words. Its dots turn round like yours, and you set how loud it is.', 'Next', () => { tour.choice = 1; fillLean(); }, '1 of 2'); }
       else if (step === 1) { bFade.disabled = false; bFade.onclick = null; bFade.classList.add('tour', 'lit'); tipFor(bFade, '<b>Let it fade</b>: you heard it but let it go. It dissolves now, and the room remembers that you chose not to keep it.', 'Next', () => { tour.choice = 2; fillLean(); }, '2 of 2'); }
-      else if (step === 2) tipFor(bMine, 'Your call: keep it as yours, or let it go.', null, null);
+      else if (step === 2) {   // the choice itself: no ring on either; both blink together and the card sits under both, neutral
+        bMine.classList.add('blink'); bFade.classList.add('blink');
+        tipFor([bMine, bFade], 'Your call: keep it as yours, or let it go.', null, null);
+      }
     }
   } else if ((f.kind === 'user' && !f.img) || f.adoptT) {
     B.classList.add('vrow');
@@ -1796,12 +1802,20 @@ function tipFor(btnEl, html, next, onNext, count) {
   const t = document.createElement('div'); t.className = 'tip'; t.setAttribute('role', 'note');
   t.innerHTML = html + (next ? `<div class="tn"><span>${count || ''}</span><button type="button">${next}</button></div>` : '');
   if (next) t.querySelector('button').onclick = onNext;
-  btnEl.classList.add('lit');
-  const ln = document.createElement('div'); ln.className = 'tipline'; t._line = ln;
-  document.body.appendChild(t); document.body.appendChild(ln); t._btn = btnEl; placeTip(t);
+  const pair = Array.isArray(btnEl);
+  if (!pair) btnEl.classList.add('lit');
+  const ln = document.createElement('div'); ln.className = 'tipline'; t._line = ln; if (pair) ln.hidden = true;
+  document.body.appendChild(t); document.body.appendChild(ln); t._btn = pair ? btnEl[0] : btnEl; t._pair = pair ? btnEl : null; placeTip(t);
 }
 /* the hint floats above the interface, outside the panel: to the left of the button, or below it if there is no room */
 function placeTip(t) {
+  if (t._pair) {   // under both buttons, centred on the pair, arrow up at the middle
+    const a = t._pair[0].getBoundingClientRect(), z = t._pair[1].getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+    const mid = (a.left + z.right) / 2, left = Math.max(8, Math.min(innerWidth - w - 8, mid - w / 2));
+    t.className = 'tip below'; t.style.left = left + 'px'; t.style.top = Math.min(innerHeight - h - 8, Math.max(a.bottom, z.bottom) + 12) + 'px';
+    t.style.setProperty('--ax', (mid - left) + 'px');
+    return;
+  }
   const b = t._btn.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, P = $('lean').getBoundingClientRect();
   if (P.left - w - 18 > 8) {
     t.className = 'tip left';
