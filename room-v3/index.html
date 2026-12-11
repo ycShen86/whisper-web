@@ -146,7 +146,7 @@ main{position:relative;min-height:0}
 .erow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .link{background:none;border:0;padding:0;min-height:0;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;font-size:14px}
 .link:hover{background:none}
-#lean{position:absolute;right:16px;top:16px;width:340px;max-height:calc(100% - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:14px 16px 16px;display:none}
+#lean{position:absolute;right:76px;top:16px;width:340px;max-height:calc(100% - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:14px 16px 16px;display:none}
 #lean.on{display:block}
 #lean h2{font-size:15px;margin:0;font-weight:600}
 .lhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -210,6 +210,12 @@ main{position:relative;min-height:0}
 #canary button{min-height:32px;padding:2px 10px;font-size:12px}
 #canary .cn{font-size:12px;color:var(--mute);margin:0}
 #canary:not(.parked) .cn,#canary:not(.parked) .follow{display:none}
+/* hearing threshold: a vertical slider in the room's top right. Up hears more (a wider circle), down hears less */
+#hear{position:absolute;right:14px;top:14px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--mute);background:var(--bg);border:1px solid var(--dot);border-radius:999px;padding:10px 6px}
+#hear .hs{width:22px;height:150px;position:relative}
+#hear input{position:absolute;left:50%;top:50%;width:150px;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
+#hear #thv{color:var(--ink);font-size:12px}
+body.pre #hear{display:none}
 #park{position:absolute;left:12px;top:12px;min-height:32px;padding:2px 12px;font-size:12px;border-style:dashed;border-color:var(--red);color:var(--red)}
 #park[hidden],#canary[hidden]{display:none}
 #again{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:8px;background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:12px 16px;width:min(420px,calc(100% - 24px));z-index:4}
@@ -252,7 +258,6 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <span class="name">whisper</span><span class="ver">v3</span> <button type="button" class="src" id="srcBtn" title="Change who thinks in this room">local sample</button>
   <span class="topic" id="topicBar">a blank room</span>
   <span class="ctl"><span class="clock" id="clock">–</span><span id="clockL">not started</span></span>
-  <label class="ctl" for="th">hearing threshold <input type="range" id="th" min="0" max="8" step="1" value="3"><span id="thv">3/10</span></label>
   <button id="whole" type="button" class="red" disabled>Whole space after 3 rounds</button>
   <span class="vol" role="group" aria-label="Sound"><button id="snd" type="button" aria-pressed="true" aria-label="Sound on" title="Sound on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg></button><input type="range" id="vol" min="0" max="100" step="5" value="60" aria-label="Volume" title="Volume"></span>
 </header>
@@ -279,6 +284,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
 </div>
 <div class="stage">
 <main id="space">
+  <div id="hear" role="group" aria-label="Hearing threshold"><span class="hl">hear more</span><div class="hs"><input type="range" id="th" min="0" max="8" step="1" value="3" aria-label="Hearing threshold: up to hear more, down to hear less"></div><span class="hl">less</span><span id="thv">3/10</span></div>
   <p id="paused" hidden>Paused while you talk to the assistant.</p>
   <canvas id="room" tabindex="0" aria-label="The thinking space. Drag or use the arrow keys to walk. You only see and hear what is near you."></canvas>
   <div class="views" id="views" hidden>
@@ -1931,12 +1937,25 @@ function drawMini() {
   // faint grid, fixed to the room so it slides as you walk
   g.fillStyle = C.dot; const step = 4 * sc, ox = ((cx - you.x * sc) % step + step) % step, oy = ((cy - you.y * sc) % step + step) % step;
   for (let x = ox; x < w; x += step) for (let y = oy; y < h; y += step) g.fillRect(x - 0.5, y - 0.5, 1, 1);
-  g.strokeStyle = C.mute; g.setLineDash([3, 3]); g.beginPath(); g.arc(cx, cy, hr * sc, 0, 6.2832); g.stroke(); g.setLineDash([]);
+  // radar: a beam sweeps the hearing circle, leaving a fading wake; the circle itself flickers
+  const rt = real(), sw = (rt * 1.7) % 6.2832, rr = hr * sc;
+  for (let k = 0; k < 18; k++) {
+    const a0 = sw - (k + 1) * 0.05, a1 = sw - k * 0.05;
+    g.globalAlpha = 0.22 * (1 - k / 18); g.fillStyle = C.ink;
+    g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, rr, a0, a1); g.closePath(); g.fill();
+  }
+  g.globalAlpha = 0.8; g.strokeStyle = C.ink; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(sw) * rr, cy + Math.sin(sw) * rr); g.stroke();
+  const flick = 0.55 + 0.25 * Math.sin(rt * 9) * Math.sin(rt * 2.3) + (hash(Math.floor(rt * 8)) > 0.85 ? 0.25 : 0);
+  g.globalAlpha = Math.max(0.2, Math.min(1, flick)); g.strokeStyle = C.mute; g.setLineDash([3, 3]); g.beginPath(); g.arc(cx, cy, rr, 0, 6.2832); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
   for (const f of frags) {
     if (f.hidden || (f.fading && f.presence <= 0.05)) continue;
     const [x, y] = mp(f.wx, f.wy); if (x < -8 || y < -8 || x > w + 8 || y > h + 8) continue;
     const on = f._lvl == null || heard(f);
-    g.fillStyle = on ? C.ink : C.mute; g.strokeStyle = g.fillStyle; g.globalAlpha = on ? 0.95 : 0.45;
+    // a blip lights up as the beam passes over it, then dims until the next sweep
+    const inR = Math.hypot(x - cx, y - cy) <= rr + 2, behind = ((sw - Math.atan2(y - cy, x - cx)) % 6.2832 + 6.2832) % 6.2832;
+    const ping = inR ? Math.max(0, 1 - behind / 2.2) : 0;
+    g.fillStyle = on ? C.ink : C.mute; g.strokeStyle = g.fillStyle; g.globalAlpha = on ? 0.45 + 0.55 * ping : 0.45;
+    if (ping > 0.6) { const ga = g.globalAlpha; g.globalAlpha = (ping - 0.6) * 0.8; g.beginPath(); g.arc(x, y, 6 + 6 * (1 - ping), 0, 6.2832); g.stroke(); g.globalAlpha = ga; }
     if (f.kind === 'topic') { g.beginPath(); g.arc(x, y, 5, 0, 6.2832); g.fill(); }
     else if (f.kind === 'user' || f.adoptT) { g.beginPath(); g.arc(x, y, 3, 0, 6.2832); g.fill(); }
     else if (f.kind === 'creature') { g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
