@@ -250,7 +250,12 @@ body.pre #hear{display:none}
 #again p{margin:0;font-size:14px}
 .views{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
 .views[hidden]{display:none}
-.views button{min-height:36px;padding:4px 12px;font-size:13px}
+.views button{position:relative;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+.views button svg{display:block}
+.views button::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);white-space:nowrap;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--ink);border:1px solid var(--line,#444);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.views button:hover::after,.views button:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+.views button:first-child::after{left:0;transform:translate(0,4px)}
+.views button:first-child:hover::after,.views button:first-child:focus-visible::after{transform:translate(0,0)}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media(max-width:760px){
  header{gap:6px 12px}.topic{flex-basis:100%;order:3}
@@ -302,9 +307,9 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
   <p id="paused" hidden>Paused while you talk to the assistant.</p>
   <canvas id="room" tabindex="0" aria-label="The thinking space. Drag or use the arrow keys to walk. You only see and hear what is near you."></canvas>
   <div class="views" id="views" hidden>
-    <button type="button" id="vMap" aria-pressed="true">Map of the walk</button>
-    <button type="button" id="vGal" aria-pressed="false">Share of voice</button>
-    <button type="button" id="vBack">Back to where I am</button>
+    <button type="button" id="vMap" aria-pressed="true" aria-label="map of the walk" data-tip="map of the walk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M7.5 16.5C10 13 6 10 10 8.5s6 3 6.5-1" stroke-dasharray="2 2.4"/></svg></button>
+    <button type="button" id="vGal" aria-pressed="false" aria-label="share of voice" data-tip="share of voice"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6.4 4.8"/></svg></button>
+    <button type="button" id="vBack" aria-label="back to where i am" data-tip="back to where i am"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19 20l-7-3.6L5 20Z"/></svg></button>
   </div>
   <input id="say" class="vh" autocomplete="off" maxlength="120" aria-label="Write where you stand. Hold Enter to let it carry: release inside your own range to set it down, past the oracle's line to ask." disabled>
   <button type="button" id="hearOracle" class="vh kb">Hear the oracle</button>
