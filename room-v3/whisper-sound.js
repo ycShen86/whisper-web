@@ -109,7 +109,7 @@
       while (hNext < T() + 0.25) {
         var o = ac.createOscillator(), g = ac.createGain();
         o.type = 'sine'; o.frequency.value = hEffort > 0.5 ? 1320 : 880;   // the two slider ticks: up and down
-        var pk = (0.04 + 0.12 * hEffort) * (hSoft ? 0.35 : 1);   // a whisper: the same tick, much softer
+        var pk = (0.07 + 0.2 * hEffort) * (hSoft ? 0.5 : 1);   // a whisper: the same tick, much softer
         g.gain.setValueAtTime(0.0001, hNext); g.gain.exponentialRampToValueAtTime(pk, hNext + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, hNext + 0.08);
         o.connect(g); g.connect(hOut); o.start(hNext); o.stop(hNext + 0.1);
         hNext += (hSoft ? 0.62 : 0.42) * (1 + (hSoft ? Math.max(hShaky, 0.5) : hShaky) * (Math.random() - 0.5) * 1.2);   // a whisper hesitates
