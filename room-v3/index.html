@@ -303,7 +303,7 @@ addEventListener('storage',function(e){if(e.key==='whisper-mode')ap(e.newValue);
 </div>
 <script src="whisper-glyphs.js?v=202612071725"></script>
 <script src="whisper.js?v=202612071725"></script>
-<script src="whisper-sound.js?v=202612071725"></script>
+<script src="whisper-sound.js?v=202612110230"></script>
 <script>
 {
 const W = window.Whisper;
@@ -1814,7 +1814,7 @@ $('sample').addEventListener('click', () => {
 let snd = null, soundOn = true, VOL = 0.6, tickOut = null, sndBus = null;
 /* the room's sound: one clear voice for what you hover or click, and a quiet bed under it.
    The bed is every line within your hearing threshold, each sounding by its distance to you, also while you walk. */
-const BED_N = 6, BED_GAIN = 0.32, BED_DUCK = 0.35;
+const BED_N = 6, BED_GAIN = 1.5, BED_DUCK = 0.3, FOCUS_GAIN = 1.6;
 const bed = [];   // { v: voice, f: fragment or null }
 function setBus(v) { if (sndBus) sndBus.gain.setTargetAtTime(v, sndBus.context.currentTime, 0.05); }
 function muteAll() { if (snd) snd.mute(true); for (const b of bed) { b.v.mute(true); b.f = null; } }
@@ -1825,7 +1825,7 @@ function ensureSnd() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !window.WhisperSound) { soundOn = false; $('snd').textContent = 'No audio here'; return; }
     const ac = new AC(); sndBus = ac.createGain(); sndBus.gain.value = VOL; sndBus.connect(ac.destination);
-    snd = WhisperSound.create({ context: ac, destination: sndBus, master: 1 });
+    snd = WhisperSound.create({ context: ac, destination: sndBus, master: FOCUS_GAIN });
     for (let i = 0; i < BED_N; i++) bed.push({ v: WhisperSound.create({ context: ac, destination: sndBus, master: 0 }), f: null });
   }
   if (snd.context.state !== 'running') snd.context.resume();
@@ -1877,8 +1877,10 @@ function updateSound(t) {
     let b = bed.find(x => x.f === f) || bed.find(x => !x.f); if (!b) continue; b.f = f;
     // above the threshold it rises with how much reaches you; at the edge it is barely there
     const over = Math.max(0, Math.min(1, (f._lvl - threshold) / Math.max(0.15, 1 - threshold)));
-    const g = BED_GAIN * (0.18 + 0.82 * over) * (focus ? BED_DUCK : 1) * (f.presence == null ? 1 : f.presence);
-    b.v.update(W.resolve(soundParams(f, t)), { lean: 0 });
+    const g = BED_GAIN * (0.35 + 0.65 * over) * (focus ? BED_DUCK : 1) * (f.presence == null ? 1 : f.presence);
+    // the bed keeps some brightness even far off, so a quiet line still reads as itself and not as a hum
+    const bp = soundParams(f, t); bp.distance = (bp.distance || 0) * 0.55;
+    b.v.update(W.resolve(bp), { lean: 0 });
     b.v.setMaster(g); b.v.setPan(pan(f) * 0.8);
   }
 }
