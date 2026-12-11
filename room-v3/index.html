@@ -1749,14 +1749,13 @@ function fillLean() {
   let m = '';
   if (f.kind === 'oracle') {
     const k = Math.round(f.st * 10);
-    m += `<div class="row"><span class="sq">${Array.from({ length: 10 }, (_, i) => `<i class="${i < k ? 'f' : ''}"></i>`).join('')}</span> said this in ${k} of 10 samples${heard(f) ? '' : ', under your hearing threshold from here'}</div>`;
+    m += `<div class="row"><span class="sq" id="lsq">${Array.from({ length: 10 }, (_, i) => `<i class="${i < k ? 'f' : ''}"></i>`).join('')}</span> ${k} of 10 samples${heard(f) ? '' : ' · under your hearing threshold'}</div>`;
     if (f.nr) {
       const q = encodeURIComponent(f.text);
       m += `<div class="row">The samples disagree on one word. It stays noisy, and confirming does not smooth it.</div><div class="spread">${f.noisy[1].map(([v, n]) => `<span>${esc(v)}</span><span>${'<i></i>'.repeat(n)} ${n}</span>`).join('')}</div><div class="row"><a href="https://duckduckgo.com/?q=${q}" target="_blank" rel="noopener" id="goOut">Check it outside the room</a> The room notes how long you are away.</div>`;
     }
     if (f.line) m += `<div class="row">From the page: “${esc(f.line)}”</div>`;
     if (f.found) m += `<div class="row">Found on the web just now, through your search connector. The picture is drawn here; click the image to go out to the page.</div>`;
-    if (!f.adoptT) m += `<div class="row">Prompted ${ago(f)}. Grain ${Math.round(grainOf(f, now()) * 100)}%: the further you walk, the more it dissolves.</div>`;
     if (f.viaGallery) m += `<div class="row">You are far away but standing on the line it travelled, so it still reaches you.</div>`;
     if (!f.canary) m += `<div class="row" style="color:var(--red)">This line lost the canary word ${esc(canaryWord)}: the oracle may be forgetting the room.</div>`;
   } else if (f.kind === 'creature') {
@@ -1769,7 +1768,6 @@ function fillLean() {
     if (f.src) m += `<div class="row">Carries its source as an echo: from ${esc(f.src)}.</div>`;
     if (!f.img) m += `<div class="row" id="lvv">Your volume ${Math.round(f.vol * 100)}%. Scroll over it in the room, or drag the bars.</div>`;
   } else m += `<div class="row">Everything in this room spreads out from the topic.</div>`;
-  if (f._reg && f._reg._s && f.kind !== 'topic') m += `<div class="row">In the region of “${esc(f._reg.q)}”: ${esc(f._reg._s.state)}, ${Math.round(f._reg._s.share * 100)}% yours.</div>`;
   $('lm').innerHTML = m;
   const go = $('goOut'); if (go) go.addEventListener('click', () => startAway(f.url ? hostOf(f.url) : 'a web search'));
   const B = $('lb'); B.innerHTML = ''; B.classList.remove('vrow'); document.querySelectorAll('.tip, .tipline').forEach(e => e.remove());
@@ -1782,7 +1780,10 @@ function fillLean() {
     // make it mine, or let it fade. Each layer explains itself the first time you meet it.
     if (f.reg !== 'full') {
       btn('Confirm into full voice', () => { f.reg = 'full'; f.confirmed = true; f.quiet = false; gest.confirm(); decidedEver = true; tour.confirm = 1; fillLean(); });
-      if (!tour.confirm) tipFor(B.lastChild, '<b>Confirm into full voice</b> if this whisper is worth keeping. It turns solid and stays in the room. A whisper you leave alone dissolves into grain as you walk on.', 'Got it', () => { tour.confirm = 1; fillLean(); });
+      if (!tour.samples) {   // the first time: where an oracle line comes from
+        const k = Math.round(f.st * 10);
+        tipFor($('lsq'), `Out of the dark came <b>10 whispers</b>. <b>${k} of them</b> pointed to the same thing, and that became the oracle’s line. The more squares are filled, the more the samples agree.`, 'Got it', () => { tour.samples = 1; fillLean(); });
+      } else if (!tour.confirm) tipFor(B.lastChild, '<b>Confirm into full voice</b> if this whisper is worth keeping. It turns solid and stays in the room. A whisper you leave alone dissolves into grain as you walk on.', 'Got it', () => { tour.confirm = 1; fillLean(); });
     } else {
       const step = tour.choice;   // 0: meet "make it mine" · 1: meet "let it fade" · 2: choose · 3: done
       const mine = () => { f.adoptT = now(); f.vol = 0.3; gest.mine(); decidedEver = true; tour.choice = 3; fillLean(); };
@@ -1840,7 +1841,7 @@ function volWedge(f) {
   return box;
 }
 /* first-time hints for the oracle's decisions, once per visit */
-const tour = { confirm: 0, choice: 0, mine: 0 };
+const tour = { samples: 0, confirm: 0, choice: 0, mine: 0 };
 /* a stand-in for a button: the box of a line on the room canvas, so a hint can point at it */
 function fragAnchor(f) {
   return { _f: f, classList: { add() {} }, get isConnected() { return frags.includes(f) && !f.hidden; },
