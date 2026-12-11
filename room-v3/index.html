@@ -1811,7 +1811,7 @@ function tipFor(btnEl, html, next, onNext, count) {
 function placeTip(t) {
   if (t._pair) {   // under both buttons, centred on the pair, arrow up at the middle
     const a = t._pair[0].getBoundingClientRect(), z = t._pair[1].getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-    const mid = (a.left + z.right) / 2, left = Math.max(8, Math.min(innerWidth - w - 8, mid - w / 2));
+    const mid = (a.right + z.left) / 2   /* the middle of the gap between the two buttons */, left = Math.max(8, Math.min(innerWidth - w - 8, mid - w / 2));
     t.className = 'tip below'; t.style.left = left + 'px'; t.style.top = Math.min(innerHeight - h - 8, Math.max(a.bottom, z.bottom) + 12) + 'px';
     t.style.setProperty('--ax', (mid - left) + 'px');
     return;
