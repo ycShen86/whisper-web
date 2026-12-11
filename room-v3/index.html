@@ -1743,7 +1743,7 @@ function fillLean() {
       if (step >= 1) btn('Let it fade', fade, step < 2);
       const bFade = step >= 1 ? B.lastChild : null;
       if (step === 0) { bMine.disabled = false; bMine.onclick = null; bMine.classList.add('tour', 'lit'); tipFor(bMine, '<b>Make it mine</b>: the line leaves the oracle and becomes your own words. Its dots turn round like yours, and you set how loud it is.', 'Next', () => { tour.choice = 1; fillLean(); }, '1 of 2'); }
-      else if (step === 1) { bFade.disabled = false; bFade.onclick = null; bFade.classList.add('tour', 'lit'); tipFor(bFade, '<b>Let it fade</b>: you heard it and let it go. It dissolves now, and the room remembers that you chose not to keep it.', 'Next', () => { tour.choice = 2; fillLean(); }, '2 of 2'); }
+      else if (step === 1) { bFade.disabled = false; bFade.onclick = null; bFade.classList.add('tour', 'lit'); tipFor(bFade, '<b>Let it fade</b>: you heard it but let it go. It dissolves now, and the room remembers that you chose not to keep it.', 'Next', () => { tour.choice = 2; fillLean(); }, '2 of 2'); }
       else if (step === 2) tipFor(bMine, 'Your call: keep it as yours, or let it go.', null, null);
     }
   } else if ((f.kind === 'user' && !f.img) || f.adoptT) {
