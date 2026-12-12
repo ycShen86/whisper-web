@@ -122,7 +122,6 @@ for i,(iid,ix_title,ix_desc,tags,ix_body,full) in enumerate(INTER,1):
              f'<p>{ix_desc}{op}</p></div><div class="ls-live">{ix_body}</div></div>')
 missing=[k for k in CHMAP if k not in FIRST]
 if missing:
-    lsrows+='<p class="ix-miss">Not yet in an interface study: '+', '.join(f'<a href="#ch-{k}">{CHMAP[k][1]}</a> ({CHMAP[k][2].lower()})' for k in missing)+'.</p>'
 import re as _re2
 def _ib(m):
     k=m.group(1)
@@ -200,6 +199,7 @@ h4.blk{{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:34px
 .morph{{position:relative;width:100%;aspect-ratio:1}}.cap{{font-style:italic;color:#444;font-size:16px;line-height:1.55;margin:0;max-width:560px;min-height:4.7em}}.morph img{{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s ease}}.morph img.on{{opacity:1}}.morph img.base{{opacity:.3;transition:none}}
 .spec img{{width:100%;background:var(--card);border:1px solid var(--line)}}
 .gallery{{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}}.gallery img{{width:100%;border:1px solid var(--line);background:#fff}}.gallery figure{{margin:0}}.gallery figcaption{{font-size:12px;color:var(--mute)}}
+.wp{{margin:18px 0 0}}.wp img{{width:100%;height:auto;display:block;border:1px solid var(--line)}}
 {roles.CSS}{roles.GAL_CSS}img{{-webkit-user-drag:none;user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}}.build-h{{display:flex;align-items:center;gap:40px;flex-wrap:wrap}}.build-h .sec{{margin:0}}.build-intro{{max-width:820px;font-size:18px;margin:22px 0 30px}}.frame{{height:max(640px,88vh);border:1px solid var(--ink);background:#000}}.frame iframe{{width:100%;height:100%;border:0}}
 .wf-s{{font-family:WDot;font-size:20px;white-space:nowrap}}
 footer{{padding:60px 32px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);text-align:center}}
@@ -264,6 +264,8 @@ document.addEventListener('DOMContentLoaded',function(){{apply(WT.mode);
 <p style="max-width:760px;font-size:18px">Each study is one interface action. Its tags name the chapters of the catalog it carries; one action can carry more than one parameter.</p>
 {lsrows}
 </section>
+
+<section class="top" id="process"><div class="label">Work process</div><figure class="wp"><a href="assets/img/workprocess.png" target="_blank" rel="noopener"><img src="assets/img/workprocess.png?v={VER}" alt="The working board: proposal, visual research, SCAMPER ideation, weekly crits, the type system and the room builds, laid out side by side." loading="lazy"></a></figure></section>
 
 <section class="top" id="build"><div class="label">06 · Interaction build</div><div class="build-h"><h2 class="sec">whisper room</h2><a class="btn" href="room-v3/index.html" target="_blank" rel="noopener">Open full screen</a></div>
 <p class="build-intro">A brainstorming room you share with an AI. Name a topic and step in: your words appear where you stand, and how long you hold to send them decides how they leave you, as a whisper, said aloud, or asked of the AI. The AI answers in whispers drawn from ten samples, quieter where the samples disagree. Walk closer to hear a fragment, confirm the ones you want to keep, and let the rest fade. A canary word shows whether the AI is still following your instructions. Before you enter, choose who answers: bring your own Claude API key to brainstorm with Claude live, or run the local sample, where the AI's lines are prepared data and no model is called.</p>{ROLES_HTML}
