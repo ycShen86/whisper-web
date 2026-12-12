@@ -6,7 +6,7 @@ CSS = '''
 .roles .k{fill:var(--ink)}.roles .m{fill:var(--mute)}.roles .r{fill:var(--red)}
 .roles .sk{stroke:var(--ink);fill:none}.roles .sm{stroke:var(--mute);fill:none}.roles .sr{stroke:var(--red);fill:none}
 .roles .pf{fill:var(--paper)}
-.roles-more{margin-top:16px}.roles-more summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none}.roles-more summary::-webkit-details-marker{display:none}.roles-more summary::before{content:'+ ';}.roles-more[open] summary::before{content:'\\2212  ';}.roles-more summary:hover{color:var(--ink)}
+.roles-more{margin-top:16px}.roles-more summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none}.roles-more summary::-webkit-details-marker{display:none}.roles-more summary::before{content:'+ ';}.roles-more[open] summary::before{content:'\\2212  ';}.roles-more summary:hover{color:var(--ink)}.roles-more .cmp{margin:14px 0 0}.roles-more .cmp img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
 .roles table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px;line-height:1.4}
 .roles th,.roles td{text-align:left;vertical-align:top;padding:7px 12px 7px 0;border-top:1px solid var(--line)}
 .roles th{font-weight:normal;color:var(--mute);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
@@ -86,7 +86,7 @@ ROWS = [
 def html():
   rows = ''.join('<tr><td class="%s">%s</td><td>%s</td><td>%s</td></tr>' % (c, n, d, w) for n, c, d, w in ROWS)
   return ('<div class="roles"><h4 class="blk">Who is in the room</h4>' + SVG +
-          '<details class="roles-more"><summary>Detailed explanation</summary><table><thead><tr><th>Who</th><th>Does</th><th>Where</th></tr></thead><tbody>' + rows + '</tbody></table></details></div>')
+          '<details class="roles-more" open><summary>Chatbot vs Whisper room</summary><figure class="cmp"><a href="assets/img/chatbot-vs-whisper-room.webp" target="_blank" rel="noopener"><img loading="lazy" src="assets/img/chatbot-vs-whisper-room.webp" width="1600" height="2795" alt="Six comparisons between a chatbot interface and the Whisper room: expressing certainty, the space of conversation, the rhythm of turn-taking, controlling attention, memory and retention, authority and trust"></a></figure></details></div>')
 
 STAGES = [
   ('00-brain', 'Who answers', 'Bring your own Claude API key (the default), or run the local sample.'),
