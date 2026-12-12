@@ -89,15 +89,17 @@ def html():
           '<details class="roles-more"><summary>Detailed explanation</summary><table><thead><tr><th>Who</th><th>Does</th><th>Where</th></tr></thead><tbody>' + rows + '</tbody></table></details></div>')
 
 STAGES = [
-  ('00-brain', 'Who answers', 'Bring your own Claude API key, or run the local sample.'),
-  ('01-entry', 'Entry', 'Name a topic and choose how long.'),
-  ('02-room', 'In the room', 'Mid-session: you stand in your own range among earlier whispers.'),
+  ('00-brain', 'Who answers', 'Bring your own Claude API key (the default), or run the local sample.'),
+  ('01-entry', 'Entry', 'Design briefs roll by. Take the one in the window, roll the die, or type your own.'),
+  ('02-room', 'In the room', 'Mid-session: you stand in your own range among earlier whispers. The hearing threshold sits at the top right.'),
   ('03-draft', 'Writing', 'Typed words appear where you stand.'),
   ('04-carry', 'Carry', 'Holding Enter widens the ring toward the oracle’s line.'),
-  ('05-asked', 'Asked', 'Released past the line: the oracle answers in whispers.'),
-  ('06-lean', 'Lean in', 'One whisper up close: 9 of 10 samples agree. Confirm, make it yours, or let it fade.'),
+  ('05-asked', 'Asked', 'Released past the line: the oracle’s ten samples gather beside you as grains.'),
+  ('06-lean', 'Lean in', 'One whisper up close: 4 of 10 samples agree. Confirm it, or let it fade.'),
   ('07-map', 'Map of the walk', 'The whole space and the path you took.'),
   ('08-share', 'Share of voice', 'Each region placed by how much was yours and how much was the oracle’s.'),
+  ('09-stay', 'Stay or leave', 'Every 5 minutes the room asks, with the share of voice behind.'),
+  ('10-leave', 'Leaving', 'Whispers fade and the session becomes an emblem: the square is the oracle, the circle is you.'),
 ]
 GAL_CSS = '''
 .room-gal{margin-top:22px}
